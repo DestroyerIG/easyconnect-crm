@@ -26,6 +26,7 @@ const membros = [
 ];
 
 vi.mock("@/hooks/auth/AuthProvider", () => ({
+  usePermission: () => true,
   useAuth: () => ({ user: { id: "eu-mesmo-0000" } }),
   usePaisDaOrgAtiva: () => null,
 }));
@@ -93,8 +94,7 @@ describe("#4312 — o aviso do negócio aberto no diálogo de Transferir", () =>
     await escolherAna();
 
     const aviso = await screen.findByTestId("aviso-negocio-fica");
-    expect(aviso).toHaveTextContent("O negócio aberto deste contato continua com Ana Lima");
-    expect(aviso).toHaveTextContent("a conversa vai sem ele");
+    expect(aviso).toHaveTextContent("O negócio do cliente continua com Ana Lima.");
     // O outro aviso do negócio não aparece: uma resposta só.
     expect(screen.queryByTestId("aviso-negocio-acompanha")).toBeNull();
   });
@@ -114,7 +114,7 @@ describe("#4312 — o aviso do negócio aberto no diálogo de Transferir", () =>
     await escolherAna();
 
     const aviso = await screen.findByTestId("aviso-negocio-fica");
-    expect(aviso).toHaveTextContent("O negócio aberto deste contato fica onde está — a conversa vai sem ele.");
+    expect(aviso).toHaveTextContent("O negócio do cliente fica onde está.");
     expect(aviso).not.toHaveTextContent("outro atendente");
     expect(screen.queryByTestId("aviso-negocio-acompanha")).toBeNull();
   });
@@ -125,7 +125,7 @@ describe("#4312 — o aviso do negócio aberto no diálogo de Transferir", () =>
     await escolherAna();
 
     const aviso = await screen.findByTestId("aviso-negocio-acompanha");
-    expect(aviso).toHaveTextContent("O negócio aberto deste contato vai junto com a conversa.");
+    expect(aviso).toHaveTextContent("O negócio do cliente vai junto.");
     expect(screen.queryByTestId("aviso-negocio-fica")).toBeNull();
   });
 

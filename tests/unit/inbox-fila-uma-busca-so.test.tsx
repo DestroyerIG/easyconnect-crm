@@ -109,6 +109,7 @@ vi.mock("@/hooks/inbox/useClaimConversation", () => ({
   useClaimConversation: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock("@/hooks/inbox/useCloseConversation", () => ({
+  useReopenConversation: () => ({ mutate: vi.fn(), isPending: false }),
   useCloseConversation: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock("@/components/inbox/CRMSidePanel", () => ({ CRMSidePanel: () => null }));
@@ -189,6 +190,7 @@ afterEach(() => cleanup());
 
 describe("a lista do inbox consulta UMA vez quando o filtro efetivo muda (#2365)", () => {
   it("⭐ org SEM automático: a Fila espera o fato da org e busca uma vez só", async () => {
+    window.history.replaceState(null, "", "/app/inbox?filter=unassigned");
     montar();
 
     // A pergunta org-wide sai primeiro — e é ELA que decide o filtro da Fila.
@@ -227,6 +229,7 @@ describe("a lista do inbox consulta UMA vez quando o filtro efetivo muda (#2365)
   });
 
   it("org COM automático: a Fila pede `aguardando` e `ninguem` — uma busca, filtro igual", async () => {
+    window.history.replaceState(null, "", "/app/inbox?filter=unassigned");
     montar();
     await waitFor(() => expect(chamadas.some((c) => c.url === AUTOMATICO)).toBe(true));
 

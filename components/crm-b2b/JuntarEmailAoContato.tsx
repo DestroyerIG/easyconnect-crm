@@ -90,13 +90,13 @@ export function JuntarEmailAoContato({
           <DialogHeader>
             <DialogTitle>{t("Juntar o e-mail a qual contato?")}</DialogTitle>
           </DialogHeader>
-          <p className="text-sm text-muted-foreground">{email}</p>
-          <ul className="space-y-1">
+          <p className="text-text-muted">{email}</p>
+          <ul className="m-0 grid list-none gap-2 p-0">
             {candidatos.map((c) => (
               <li key={c.id}>
                 <Button
                   variant="outline"
-                  className="w-full justify-start font-mono"
+                  className="w-full justify-start tabular-nums"
                   disabled={salvando}
                   onClick={() => void juntar(c.id)}
                 >

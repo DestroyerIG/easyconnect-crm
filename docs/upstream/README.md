@@ -1,4 +1,4 @@
-> **Cópia do README do projeto original ([DeskcommCRM](https://github.com/melgarafael/DeskcommCRM), de Rafael Melgaço, licença MIT)**, guardada aqui pelo fork ArvisX CRM. Comandos de clone, links de instalação e canais citados abaixo são os do upstream. O README do ArvisX CRM está em [`../../README.md`](../../README.md).
+> **Cópia do README do projeto original ([DeskcommCRM](https://github.com/melgarafael/DeskcommCRM), de Rafael Melgaço, licença MIT)**, guardada aqui pelo fork EasyConnect CRM. Comandos de clone, links de instalação e canais citados abaixo são os do upstream. O README do EasyConnect CRM está em [`../../README.md`](../../README.md).
 
 <div align="center">
 

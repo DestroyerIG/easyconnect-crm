@@ -147,7 +147,7 @@ export const ESCOPO_DAS_ESCRITAS: Readonly<Record<string, Readonly<Record<string
   // o silêncio do bot), nunca escrita no cadastro nem no negócio.
   crm_pause_ai: { conversation_id: "conversa" },
   crm_resume_ai: { conversation_id: "conversa" },
-  // O `crm_close_conversation` registrado é o do ArvisX (`./fechar-conversa`,
+  // O `crm_close_conversation` registrado é o do EasyConnect (`./fechar-conversa`,
   // AJ-1), que só recebe a conversa; as pré-condições do upstream
   // (`expected_*`) moram no homônimo de `comandos-de-conversa.ts`, que não é
   // registrado.
@@ -213,7 +213,7 @@ export const ESCOPO_DAS_ESCRITAS: Readonly<Record<string, Readonly<Record<string
     assigned_to: "configuracao",
   },
   crm_complete_task: { task_id: "tarefa" },
-  // A edição do ArvisX não troca contato nem negócio da tarefa (só título,
+  // A edição do EasyConnect não troca contato nem negócio da tarefa (só título,
   // descrição, prazo, prioridade, responsável e demanda).
   crm_update_task: {
     task_id: "tarefa",
@@ -227,7 +227,7 @@ export const ESCOPO_DAS_ESCRITAS: Readonly<Record<string, Readonly<Record<string
 
   // ---- sem registro de cliente ----
   crm_save_org_memory: {},
-  // #5900 (upstream): `crm_create_contact` também é dele — a entrada é a do ArvisX, acima.
+  // #5900 (upstream): `crm_create_contact` também é dele — a entrada é a do EasyConnect, acima.
 };
 
 export type VereditoDaEscrita =

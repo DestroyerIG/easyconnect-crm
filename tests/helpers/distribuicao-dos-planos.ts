@@ -1,8 +1,8 @@
 /**
- * A DISTRIBUIÇÃO DAS TELAS NOS QUATRO PLANOS (ArvisX, tarefa 2 dos planos),
+ * A DISTRIBUIÇÃO DAS TELAS NOS QUATRO PLANOS (EasyConnect, tarefa 2 dos planos),
  * escrita À MÃO, de propósito: não deriva do código. Os planos reais são criados
  * pelo dono em /admin/cobranca (sem seed); estas listas são a referência do que
- * marcar lá (docs/arvisx/PLANOS.md) e a base dos testes
+ * marcar lá (docs/easyconnect/PLANOS.md) e a base dos testes
  * `planos-distribuicao-das-telas` (a cerca) e `planos-comparativo` (a tela).
  */
 /** ESSENCIAL — atender e organizar (13). */

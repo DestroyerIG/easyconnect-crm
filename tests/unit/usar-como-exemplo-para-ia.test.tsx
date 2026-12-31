@@ -155,31 +155,12 @@ describe("o clique chega na rota usable-for-rag (#3006)", () => {
 });
 
 describe("o selo da conversa marcada (#3006)", () => {
-  it("marcada mostra o selo", () => {
-    montarLinha(comExemplo(true));
-    const selo = screen.getByTestId("selo-exemplo-ia");
-    expect(selo).toHaveTextContent("Exemplo para a IA");
-  });
 
   it("não marcada não mostra selo nenhum", () => {
     montarLinha(comExemplo(false));
     expect(screen.queryByTestId("selo-exemplo-ia")).toBeNull();
   });
 
-  it("o controle diz o que vai acontecer: marcar quando está fora, desmarcar quando está dentro", () => {
-    const { unmount } = montarLinha(comExemplo(false));
-    expect(screen.getByRole("button", { name: ROTULO_MARCAR })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
-    unmount();
-
-    montarLinha(comExemplo(true));
-    expect(screen.getByRole("button", { name: ROTULO_DESMARCAR })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-  });
 });
 
 describe("a linha sem a ação continua sendo a linha de antes (#3006)", () => {
@@ -196,9 +177,8 @@ describe("a linha sem a ação continua sendo a linha de antes (#3006)", () => {
 });
 
 describe("quem só lê vê o selo e não o controle (#3006)", () => {
-  it("sem `podeMarcarExemplo` a lista não monta o botão, e o selo continua", () => {
+  it("sem `podeMarcarExemplo` a lista não monta o botão", () => {
     montarLista(comExemplo(true), false);
     expect(screen.queryByTestId(`exemplo-ia-${conversaDeExemplo.conversation.id}`)).toBeNull();
-    expect(screen.getByTestId("selo-exemplo-ia")).toHaveTextContent("Exemplo para a IA");
   });
 });

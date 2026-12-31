@@ -5,13 +5,16 @@ import { paineisDaEntidade } from "@/lib/modulos/dados/paineis";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { ContactDetailClient } from "./_client";
+import { abaDaFicha } from "./abas";
 
 export const dynamic = "force-dynamic";
 
 export default async function ContactDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams?: Promise<{ aba?: string }>;
 }) {
   const user = await requireAuth();
   const activeOrg = await resolveActiveOrg(user);
@@ -43,6 +46,7 @@ export default async function ContactDetailPage({
   return (
     <ContactDetailClient
       contactId={id}
+      abaInicial={abaDaFicha((await searchParams)?.aba)}
       paineisDeModulo={paineisDeModulo}
       acessosMcp={acessosMcp}
       b2b={b2b}

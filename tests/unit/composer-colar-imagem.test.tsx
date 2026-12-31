@@ -152,7 +152,7 @@ describe("Composer — colar imagem", () => {
     // abriu a colagem para a nota; o que não mudou — e é o que este caso passa
     // a guardar — é o Ctrl+V de texto e o DESTINO do arquivo.
     renderComposer();
-    fireEvent.click(screen.getByRole("button", { name: /nota interna/i }));
+    fireEvent.click(screen.getByRole("button", { name: /nota para a equipe/i }));
     const seguiu = fireEvent.paste(campo(), { clipboardData: clipboard({ files: [png()] }) });
 
     // Diferente do caso de texto (logo abaixo): a IMAGEM foi interceptada, e

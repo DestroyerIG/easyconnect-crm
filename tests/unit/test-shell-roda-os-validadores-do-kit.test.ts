@@ -20,7 +20,7 @@ describe("test:shell", () => {
     ["", "https://github.com/example/upstream.git"],
   ])("prepares both kit tags before workers start with local release %s", (local, remote) => {
     const ci = readFileSync(".github/workflows/ci.yml", "utf8");
-    // ArvisX: o passo também leva CONFERENCIA_KIT_REPO_PAI (o fork não tem release nem `parent`).
+    // EasyConnect: o passo também leva CONFERENCIA_KIT_REPO_PAI (o fork não tem release nem `parent`).
     const kitStep = ci.indexOf("- name: Kit self-host (bash)");
     expect(kitStep).toBeGreaterThan(0);
     expect(ci.slice(0, kitStep)).toMatch(

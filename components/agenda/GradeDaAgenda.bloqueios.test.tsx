@@ -100,12 +100,12 @@ describe("#5852 — o dia com aparelho locado NÃO aparece livre", () => {
   it("mostra a faixa na hora certa, com o nome do aparelho e o motivo", () => {
     grade([APARELHO_LOCADO]);
     const faixa = coluna("2026-11-05").getByTestId("bloqueio-bloqueio-aparelho");
-    // ArvisX: 56px por hora (régua do protótipo aprovado), janela começando às 07h:
-    // 10:00 → 3h × 56 = 168px; 2h = 112px.
-    expect(faixa.style.top).toBe("168px");
-    expect(faixa.style.height).toBe("112px");
+    // EasyConnect: 50px por hora (régua do protótipo aprovado), janela começando às 07h:
+    // 10:00 → 3h × 50 = 150px; 2h = 100px.
+    expect(faixa.style.top).toBe("150px");
+    expect(faixa.style.height).toBe("100px");
     expect(faixa).toHaveTextContent(
-      "Indisponível · Laser CO2 portátil · Locado para outro consultório",
+      "Indisponível, Laser CO2 portátil, Locado para outro consultório",
     );
     expect(faixa).toHaveTextContent("10:00–12:00");
     expect(faixa.dataset.tipo).toBe("recurso");
@@ -122,9 +122,9 @@ describe("#5852 — o dia com aparelho locado NÃO aparece livre", () => {
     grade([SERVICO_FORA]);
     const faixa = coluna("2026-11-03").getByTestId("bloqueio-bloqueio-servico");
     expect(faixa.style.top).toBe("0px");
-    // ArvisX: 07h às 22h = 15 horas × 56px.
-    expect(faixa.style.height).toBe("840px");
-    expect(faixa).toHaveTextContent("Indisponível · Laser CO2 · Manutenção");
+    // EasyConnect: 07h às 22h = 15 horas × 50px.
+    expect(faixa.style.height).toBe("750px");
+    expect(faixa).toHaveTextContent("Indisponível, Laser CO2, Manutenção");
     expect(faixa.dataset.tipo).toBe("servico");
   });
 });
@@ -134,7 +134,7 @@ describe("#5852 — a agenda externa diz QUAL agenda fechou", () => {
     grade([AGENDA_EXTERNA]);
     const faixa = coluna("2026-11-06").getByTestId("bloqueio-tipo:agenda:1:2");
     expect(faixa.dataset.tipo).toBe("agenda");
-    expect(faixa).toHaveTextContent("Indisponível · Laser CO2 · Aparelhos locados");
+    expect(faixa).toHaveTextContent("Indisponível, Laser CO2, Aparelhos locados");
   });
 });
 
@@ -149,15 +149,14 @@ describe("#5852 — «profissional fechado» e «serviço fora» se distinguem",
     expect(fora).toHaveTextContent("Indisponível");
     expect(fora).not.toHaveTextContent("Fechado");
 
-    // 2. A HACHURA: a do fechamento é neutra (135°), a do bloqueio é de aviso (45°).
-    expect(fechado.style.background).toContain("135deg");
+    // 2. A HACHURA: a do fechamento é neutra (113°), a do bloqueio é de aviso (45°).
+    expect(fechado.style.background).toContain("113deg");
     expect(fora.style.background).toContain("45deg");
     expect(fora.style.background).not.toBe(fechado.style.background);
 
-    // 3. A BORDA: o bloqueio marca o serviço com a cor de aviso; o fechamento
-    //    usa o filete da pessoa (que só aparece com duas pessoas na grade).
-    expect(fora.className).toContain("border-warning");
-    expect(fechado.className).not.toContain("border-warning");
+    // 3. A COR: o bloqueio usa o tom de aviso; o fechamento, o neutro.
+    expect(fora.style.background).toContain("--color-warning");
+    expect(fechado.style.background).not.toContain("--color-warning");
   });
 
   it("a faixa NÃO intercepta o ponteiro — marcar os outros serviços segue possível", () => {
@@ -195,7 +194,7 @@ describe("#5852 — a visão de mês também marca o dia", () => {
       within(screen.getByTestId("celula-mes-2026-11-03")).getByTestId(
         "bloqueio-mes-bloqueio-servico",
       ),
-    ).toHaveTextContent("Indisponível · Laser CO2 · Manutenção");
+    ).toHaveTextContent("Indisponível, Laser CO2, Manutenção");
     expect(
       within(screen.getByTestId("celula-mes-2026-11-06")).getByTestId(
         "bloqueio-mes-tipo:agenda:1:2",

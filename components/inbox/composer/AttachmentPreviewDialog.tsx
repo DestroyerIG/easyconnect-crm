@@ -136,9 +136,9 @@ export function AttachmentPreviewDialog({
     <Dialog open onOpenChange={(open) => !open && !sending && onCancel()}>
       <DialogContent className="max-w-md" disableCloseButton={sending}>
         <DialogHeader>
-          <DialogTitle>{t("Enviar anexo")}</DialogTitle>
+          <DialogTitle>{isImage ? t("Enviar foto") : isVideo ? t("Enviar vídeo") : t("Enviar arquivo")}</DialogTitle>
         </DialogHeader>
-        <div className="relative flex items-center justify-center rounded-lg bg-muted/40 p-3">
+        <div className="relative flex items-center justify-center quina bg-surface-elevated p-3">
           {remover(0)}
           {isImage && capa.url && (
             <img src={capa.url} alt={capa.file.name} className="max-h-64 rounded-md object-contain" />
@@ -196,7 +196,7 @@ export function AttachmentPreviewDialog({
           />
         )}
         <DialogFooter>
-          <Button variant="ghost" onClick={onCancel} disabled={sending}>
+          <Button variant="outline" onClick={onCancel} disabled={sending}>
             {t("Cancelar")}
           </Button>
           <Button onClick={enviar} disabled={sending}>

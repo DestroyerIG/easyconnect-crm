@@ -10,7 +10,7 @@ import { GuiaFlutuante, type MissaoNaTela } from "./GuiaFlutuante";
 
 /**
  * O GUIA DE MONTAGEM — o painel que acompanha a pessoa pelo CRM enquanto a
- * empresa ainda não terminou o onboarding (roteiro guiado, ArvisX).
+ * empresa ainda não terminou o onboarding (roteiro guiado, EasyConnect).
  *
  * Só é renderizado pelo layout de `/app` quando o roteiro guiado está ligado,
  * as boas-vindas já foram aceitas, `onboarded_at` é nulo e quem olha administra

@@ -177,7 +177,7 @@ describe("Redes sociais — a mesma confirmação ao pausar", () => {
       },
     });
 
-    // ArvisX: a conexão por parceiro fica escondida na tela (CONEXAO_POR_PARCEIRO_VISIVEL);
+    // EasyConnect: a conexão por parceiro fica escondida na tela (CONEXAO_POR_PARCEIRO_VISIVEL);
     // o teste a liga pela propriedade, como os outros testes do bloco.
     render(wrap(<RedesSociaisClient porParceiroVisivel />));
 

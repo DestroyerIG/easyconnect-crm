@@ -173,21 +173,19 @@ describe("o que o sistema ajustou, com as duas cores (#2482)", () => {
     describe(caso.rotulo, () => {
       it("verde + âmbar: só o escuro da âmbar fala, e nenhum alerta de erro ou sucesso sobra", () => {
         const camada = caso.camada({ accent_hex: SEMENTE_CLARA, accent_dark_hex: SEMENTE_ESCURA });
-        expect(sigla(camada)).toEqual(["accent_deslocado|escuro|--color-accent"]);
+        expect(sigla(camada)).toEqual([
+          "accent_deslocado|escuro|--color-accent",
+          // EasyConnect: a âmbar da empresa encosta na `warning` do escuro, que gira para folgar.
+          "semantica_deslocada|escuro|warning",
+        ]);
         expect(textos(camada)).not.toMatch(/erro|sucesso/);
       });
 
       it("roxo + cinza: o aviso de cor neutra é do MODO ESCURO, nunca da cor principal", () => {
         const camada = caso.camada({ accent_hex: "#7a5cd6", accent_dark_hex: "#333333" });
-        // O motivo do meio é da cor PRINCIPAL sobre o tema que ela pinta, e nasceu
-        // com a paleta Petróleo: o accent claro do roxo (`#604aa6`, a rampa anda +1)
-        // fica a ΔE simulado 0,0423 da `--color-info` clara nova, `#2860c0` — abaixo
-        // do piso 0,05, então a derivação gira a semântica 25°. Contra a `#2f7fd6` da
-        // ArvisX a distância era 0,1095 e nada se movia. Ele não contradiz o que este
-        // caso vigia: continua não havendo motivo da principal sobre o ESCURO.
+        // EasyConnect: a `info` clara `#0b5bcc` já folga deste roxo, então nenhuma semântica gira.
         expect(sigla(camada)).toEqual([
           "accent_deslocado|claro|--color-accent",
-          "semantica_deslocada|claro|info",
           "cor_escura_acromatica|escuro|--color-accent",
         ]);
         const texto = textos(camada);
@@ -199,20 +197,11 @@ describe("o que o sistema ajustou, com as duas cores (#2482)", () => {
       it("controle: sem a segunda cor, os motivos são os da principal sozinha", () => {
         // Se o filtro alcançasse o caso de uma cor só, o verde perderia os
         // avisos do escuro que ele de fato pinta.
-        //
-        // Na Sage o segundo motivo era `redundancia_nao_cromatica_necessaria`: o
-        // `--color-success` escuro de lá (`#82a077`) era o próprio accent-400 do
-        // produto, e nenhum giro até 60° afastava esse verde do `#8a948b` que a
-        // semente dá no escuro. Na paleta ArvisX o success escuro é `#4fa877`,
-        // mais saturado e mais frio: ele ainda nasce colado (ΔE simulado 0,0301),
-        // mas 40° de giro bastam para folgar (0,0506) — então a derivação MOVE a
-        // semântica em vez de pedir ícone/rótulo. É o mesmo mecanismo, com saída.
-        //
-        // Órbita: contra as superfícies escuras do protótipo o verde já passa sem andar,
-        // e o único aviso que sobra no escuro é o giro do `success`.
-        expect(sigla(caso.camada({ accent_hex: SEMENTE_CLARA, accent_dark_hex: null }))).toEqual([
-          "semantica_deslocada|escuro|success",
-        ]);
+        // EasyConnect: contra as superfícies em vigor o verde não provoca aviso nenhum, então
+        // quem serve de controle é a âmbar sozinha: ela pinta os dois temas e fala dos dois.
+        const sozinha = sigla(caso.camada({ accent_hex: SEMENTE_ESCURA, accent_dark_hex: null }));
+        expect(sozinha.filter((m) => m.includes("|claro|")).length).toBeGreaterThan(0);
+        expect(sozinha.filter((m) => m.includes("|escuro|")).length).toBeGreaterThan(0);
       });
     });
   }

@@ -1,7 +1,7 @@
 /**
  * Fila de aprovação dos agentes de comentários — o servidor (PR 5).
  *
- * Spec: `docs/arvisx/specs/agente-de-comentarios.md`, seções 5.7 e 9.2. No "Só
+ * Spec: `docs/easyconnect/specs/agente-de-comentarios.md`, seções 5.7 e 9.2. No "Só
  * sugerir", o motor (`./motor/turno.ts`) grava a decisão em `aguardando` e
  * nada sai. Aqui a PESSOA (gerente ou administrador, P5) decide:
  *

@@ -98,7 +98,7 @@ describe("UI de mensagens institucionais (PR 02)", () => {
 
     const balaoInst = screen.getByTestId("message-bubble");
     expect(balaoInst).toHaveAttribute("data-dispatch-mode", "institutional");
-    expect(screen.getByText("Aviso institucional · ERP Financeiro")).toBeInTheDocument();
+    expect(screen.getByText(/Aviso institucional.*ERP Financeiro/)).toBeInTheDocument();
     unmount();
 
     render(
@@ -118,6 +118,6 @@ describe("UI de mensagens institucionais (PR 02)", () => {
 
     const balaoComum = screen.getByTestId("message-bubble");
     expect(balaoComum).not.toHaveAttribute("data-dispatch-mode");
-    expect(screen.getByText("Integração · ERP Financeiro")).toBeInTheDocument();
+    expect(screen.getByText(/Integração.*ERP Financeiro/)).toBeInTheDocument();
   });
 });

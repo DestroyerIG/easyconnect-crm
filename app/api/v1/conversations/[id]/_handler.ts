@@ -300,7 +300,7 @@ export async function retomarIaHandler(
         actor: ctx.actor,
         requestId: ctx.requestId,
       },
-      // "Devolver ao automático" é decisão de uma pessoa (`limparClassificacaoDaIa`).
+      // "Devolver para a IA" é decisão de uma pessoa (`limparClassificacaoDaIa`).
       { conversationId, expectedAssignee: dono, limparClassificacaoDaIa: true },
     );
 
@@ -576,7 +576,7 @@ export async function fecharConversaHandler(
 
   let devolucao: DesfechoDaDevolucao | null = null;
   if (opcoes.devolverAoAutomatico === true) {
-    // A MESMA regra do botão "Devolver ao automático" (`retomarIaHandler`):
+    // A MESMA regra do botão "Devolver para a IA" (`retomarIaHandler`):
     // desde 11/12/2026 qualquer pessoa da equipe (`agent`+, exigido pela rota)
     // devolve, mesmo conversa assumida por outro atendente — fechar com
     // "devolver" marcado é o mesmo gesto por outra porta, e as duas portas
@@ -615,7 +615,7 @@ export async function fecharConversaHandler(
     devolucao = resultado.ok ? { ok: true } : { ok: false, motivo: resultado.erro };
   }
 
-  // Regra 2.31 (ArvisX) dentro do banco: quem não é pessoa viaja como
+  // Regra 2.31 (EasyConnect) dentro do banco: quem não é pessoa viaja como
   // `p_ator = 'agente'`, e a função recusa (`PT403`, com a linha travada)
   // fechar conversa aberta que uma pessoa assumiu. A pessoa não manda o
   // parâmetro: vale o default da função, como em `lib/inbox/fechar-conversa.ts`.

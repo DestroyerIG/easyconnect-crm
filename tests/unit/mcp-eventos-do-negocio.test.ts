@@ -974,7 +974,7 @@ describe("⭐ no catálogo: quem alcança e por qual pacote aparece", () => {
     expect(allTools.map((t) => t.name)).toContain(NOME);
   });
 
-  // Atualização 1.145 (ArvisX): o `reter` estourou o teto de 31 no merge; a leitura ficou nele,
+  // Atualização 1.145 (EasyConnect): o `reter` estourou o teto de 31 no merge; a leitura ficou nele,
   // de marcação manual (aparece na jornada e só entra marcada uma a uma).
   it("mora no `reter`, de marcação manual: nenhum pacote a liga sozinho", () => {
     expect(catalogEntry(NOME)!.pacotes).toEqual(["reter"]);

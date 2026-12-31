@@ -83,8 +83,8 @@ type Excecao = `${string} -> ${string}`;
 
 /**
  * O congelamento das violações de 17/12/2026 no head base (013ff7f576).
- * ArvisX: mais 24 relações do próprio ArvisX (trava do plano em `cobranca`, Equipe de IA pronta,
- * tools de proposta e de financeiro), declaradas na seção "ArvisX" da doc em 26/12/2026.
+ * EasyConnect: mais 24 relações do próprio EasyConnect (trava do plano em `cobranca`, Equipe de IA pronta,
+ * tools de proposta e de financeiro), declaradas na seção "EasyConnect" da doc em 26/12/2026.
  * Os motivos de cada linha estão em `docs/architecture/fronteira-de-imports-de-lib.md`.
  * Ao limpar um arquivo (mover o utilitário para o núcleo, trocar o import), APAGUE a linha:
  * exceção que sobra derruba o teste.

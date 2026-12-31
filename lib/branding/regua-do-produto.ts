@@ -25,24 +25,24 @@ import type { Regua } from "./contraste";
 
 export const REGUA_DO_PRODUTO: Regua = {
   rampaDoProduto: [
-    "#eff7f3",
-    "#dbede3",
-    "#b6d9c6",
-    "#86bea1",
-    "#56a47f",
-    "#318b65",
-    "#1c6e4d",
-    "#1e583f",
-    "#1d4835",
-    "#1c3d2e",
-    "#0e2118",
+    "#f0f5ff",
+    "#dce7ff",
+    "#b5cdff",
+    "#81a9ff",
+    "#5083ff",
+    "#255bff",
+    "#0b34e0",
+    "#0c31af",
+    "#0e2d8c",
+    "#102a73",
+    "#081844",
   ],
   claro: {
     nome: "claro",
     base: [
       {
         chave: "--color-bg",
-        hex: "#eff0f2",
+        hex: "#f4f7fd",
       },
       {
         chave: "--color-surface",
@@ -50,7 +50,7 @@ export const REGUA_DO_PRODUTO: Regua = {
       },
       {
         chave: "--color-surface-elevated",
-        hex: "#e7e9ec",
+        hex: "#e9effb",
       },
     ],
     tingidas: [
@@ -143,33 +143,33 @@ export const REGUA_DO_PRODUTO: Regua = {
     semanticas: [
       {
         nome: "success",
-        hex: "#1b7650",
+        hex: "#0a7a5c",
       },
       {
         nome: "warning",
-        hex: "#9a5e0c",
+        hex: "#8f5600",
       },
       {
         nome: "error",
-        hex: "#b42f2f",
+        hex: "#b92c12",
       },
       {
         nome: "info",
-        hex: "#2860c0",
+        hex: "#0b5bcc",
       },
     ],
     neutros: [
-      "#f6f7f8",
-      "#eceef0",
-      "#e2e4e7",
-      "#d6d9dd",
-      "#bcc0c6",
-      "#8f949b",
-      "#5e636b",
-      "#474c54",
-      "#2c3036",
-      "#1a1d21",
-      "#0f1113",
+      "#f7f9fe",
+      "#eef3fc",
+      "#e1e9f8",
+      "#cfdaf1",
+      "#b0bedf",
+      "#8392ba",
+      "#56628c",
+      "#4a5680",
+      "#1f2d63",
+      "#0a1648",
+      "#050c2e",
     ],
     indices: {
       accent: 6,
@@ -183,15 +183,15 @@ export const REGUA_DO_PRODUTO: Regua = {
     base: [
       {
         chave: "--color-bg",
-        hex: "#121315",
+        hex: "#0a1130",
       },
       {
         chave: "--color-surface",
-        hex: "#1a1b1e",
+        hex: "#131e4a",
       },
       {
         chave: "--color-surface-elevated",
-        hex: "#212327",
+        hex: "#1b2859",
       },
     ],
     tingidas: [
@@ -199,7 +199,7 @@ export const REGUA_DO_PRODUTO: Regua = {
         chave: "--color-accent-soft",
         fonte: {
           tipo: "literal",
-          hex: "#86bea1",
+          hex: "#81a9ff",
           alfa: 0.16,
         },
       },
@@ -255,7 +255,7 @@ export const REGUA_DO_PRODUTO: Regua = {
         contra: null,
       },
       {
-        token: '[data-theme="dark"] ::selection/color',
+        token: "[data-theme=\"dark\"] ::selection/color",
         tipo: "texto",
         fonte: {
           tipo: "grau",
@@ -271,7 +271,7 @@ export const REGUA_DO_PRODUTO: Regua = {
         ],
       },
       {
-        token: '[data-theme="dark"] :focus-visible/outline-color',
+        token: "[data-theme=\"dark\"] :focus-visible/outline-color",
         tipo: "componente",
         fonte: {
           tipo: "grau",
@@ -284,33 +284,33 @@ export const REGUA_DO_PRODUTO: Regua = {
     semanticas: [
       {
         nome: "success",
-        hex: "#4fa877",
+        hex: "#6be3be",
       },
       {
         nome: "warning",
-        hex: "#e0a14a",
+        hex: "#ffc46b",
       },
       {
         nome: "error",
-        hex: "#e07070",
+        hex: "#ff8a72",
       },
       {
         nome: "info",
-        hex: "#4ea8ff",
+        hex: "#6fb6ff",
       },
     ],
     neutros: [
-      "#ecedef",
-      "#d3d5d9",
-      "#b6b9bf",
-      "#9a9ea5",
-      "#5e636b",
-      "#40434a",
-      "#2d2f34",
-      "#212327",
-      "#1a1b1e",
-      "#121315",
-      "#0b0c0d",
+      "#ecf1ff",
+      "#d3dcf5",
+      "#b3bfe2",
+      "#9dabd6",
+      "#62719f",
+      "#3d4f94",
+      "#2a3a78",
+      "#1b2859",
+      "#131e4a",
+      "#0a1130",
+      "#060a20",
     ],
     indices: {
       accent: 3,

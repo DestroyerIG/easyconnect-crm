@@ -981,7 +981,7 @@ export async function tickProspecting(pool: pg.Pool, admin: SupabaseClient, requ
       error: error instanceof Error ? error.message : String(error),
     });
   }
-  // PLANO SEM PROSPECÇÃO (ArvisX, migration 9802): a empresa cujo plano não
+  // PLANO SEM PROSPECÇÃO (EasyConnect, migration 9802): a empresa cujo plano não
   // libera `/app/prospecting` não busca, não prepara e não aborda; as campanhas
   // dela ficam como estão (nada apagado) e voltam com um plano que a libere.
   // Falha de leitura = segue. Custo declarado: a org pulada continua na ordem

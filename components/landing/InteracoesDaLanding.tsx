@@ -4,8 +4,8 @@ import { useEffect } from "react";
 
 /**
  * O comportamento da landing (`app/page.tsx`), igual aos <script> dos protótipos
- * aprovados (docs/arvisx/prototipo/landing/novo-modelo-v3-claro.html e, desde
- * 22/12/2026, docs/arvisx/prototipo/landing-v2/assets/v2.js e setor.js):
+ * aprovados (docs/easyconnect/prototipo/landing/novo-modelo-v3-claro.html e, desde
+ * 22/12/2026, docs/easyconnect/prototipo/landing-v2/assets/v2.js e setor.js):
  *
  *  1. as capturas fora da hero e do carrossel entram ao aparecer na tela;
  *  2. o carrossel "Veja o seu novo CRM em ação" (abas, setas, pontos, teclado,
@@ -14,7 +14,7 @@ import { useEffect } from "react";
  *  3. a lista de chamadas (voz, vídeo, Cold Call), no slide das chamadas, que
  *     troca a captura a cada 6,5 s, com a barra de progresso, até alguém clicar;
  *  4. a navbar flutuante: menu do celular, fundo ao rolar e barra de leitura
- *     (o mesmo comportamento do arvisx.com.br);
+ *     (o mesmo comportamento do easyconnectcg.com.br);
  *  5. a chave Mensal | Anual dos planos (`data-ciclo-ativo` em #plano);
  *  6. "Um CRM que se adapta ao seu setor": o funil reescreve as etapas, o
  *     cartão ganha campos e o "Modelo aplicado" acende, em loop, só depois de a

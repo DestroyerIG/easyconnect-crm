@@ -148,7 +148,7 @@ describe("Editar contato (a ficha)", () => {
   it("com campo do contato, a caixa de sempre e nenhuma dica", () => {
     edicao({ customFieldDefs: [CAMPO_DO_CONTATO] });
     expect(dica()).toBeNull();
-    expect(screen.getByText("Campos definidos no funil padrão da organização.")).toBeInTheDocument();
+    expect(screen.getByLabelText(new RegExp(CAMPO_DO_CONTATO.label))).toBeInTheDocument();
   });
 });
 
@@ -175,7 +175,7 @@ describe("Novo contato", () => {
     funilLido([CAMPO_DO_CONTATO]);
     cadastro();
     expect(dica()).toBeNull();
-    expect(screen.getByText("Campos personalizados")).toBeInTheDocument();
+    expect(screen.getByLabelText(new RegExp(CAMPO_DO_CONTATO.label))).toBeInTheDocument();
   });
 
   it("campo só do negócio não conta: a ficha do contato continua sem campo e a dica aparece", () => {

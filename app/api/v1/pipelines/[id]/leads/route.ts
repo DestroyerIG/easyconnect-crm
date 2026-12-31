@@ -56,6 +56,8 @@ import { redigirContatoParaModulo } from "@/lib/modulo/redigir-contato";
 import { IDIOMA_PADRAO } from "@/lib/i18n/idiomas";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { donoDoFiltro, lerFiltrosDaLista } from "@/lib/kanban/filtros-da-lista";
+import { moduloSemContato } from "@/lib/modulo/redigir-contato";
+import { termoSemAcento } from "@/lib/inbox/termo-de-busca";
 import type { Lead } from "@/lib/types/leads";
 
 export const dynamic = "force-dynamic";
@@ -172,6 +174,39 @@ export async function GET(req: NextRequest, ctx: RouteCtx): Promise<Response> {
       dono === "ninguem"
         ? consulta.is("owner_user_id", null).is("owner_agent_id", null)
         : consulta.eq(dono.coluna, dono.id);
+  }
+  if (filtros.atrasadosEm) {
+    consulta = consulta.eq("status", "open").lt("expected_close_date", filtros.atrasadosEm);
+  }
+  if (filtros.soComIa) consulta = consulta.eq("owner_kind", "ai");
+  if (filtros.motivo) consulta = consulta.eq("lost_reason", filtros.motivo);
+  if (filtros.busca) {
+    // Só letras, números e o que aparece em nome, e-mail e telefone: vírgula, parêntese e
+    // asterisco têm significado próprio no `or` do PostgREST.
+    const limpa = (texto: string) => texto.replace(/[^\p{L}\p{N}@.+\- ]/gu, " ").trim();
+    const termo = limpa(filtros.busca);
+    if (!termo) return ok([], { requestId, meta: { page: pagina, per_page: porPagina, has_more: false } });
+    const lados = [`title.ilike.*${termo}*`];
+    // Token de módulo sem acesso a contato não descobre contato pela busca.
+    if (!moduloSemContato(authz)) {
+      const digitos = termo.replace(/\D/g, "");
+      const { data: achados, error: erroDaBusca } = await supabase
+        .from("contacts")
+        .select("id")
+        .eq("organization_id", orgId)
+        .or(
+          [
+            `busca_sem_acento.like.*${limpa(termoSemAcento(termo))}*`,
+            `email.ilike.*${termo}*`,
+            ...(digitos.length >= 4 ? [`phone_number.ilike.*${digitos}*`] : []),
+          ].join(","),
+        )
+        .limit(200);
+      if (erroDaBusca) return fail("internal_error", erroDaBusca.message, 500, { requestId });
+      const ids = (achados ?? []).map((c) => c.id as string);
+      if (ids.length > 0) lados.push(`contact_id.in.(${ids.join(",")})`);
+    }
+    consulta = consulta.or(lados.join(","));
   }
   const { data, error } = await consulta
     .order("position_in_stage")

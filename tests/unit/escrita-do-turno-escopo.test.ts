@@ -49,7 +49,7 @@ const MENSAGEM_DE_B = "ffffffff-2222-4222-8222-222222222222";
 const PROPOSTA_DO_TURNO = "abababab-1111-4111-8111-111111111111";
 const PROPOSTA_DE_B = "abababab-2222-4222-8222-222222222222";
 // #4516 (upstream): a tarefa presa só ao NEGÓCIO é a mesma linha que o PR 1
-// (ArvisX) já semeia em `TAREFA_SO_DO_NEGOCIO_DO_TURNO`.
+// (EasyConnect) já semeia em `TAREFA_SO_DO_NEGOCIO_DO_TURNO`.
 const TAREFA_PELO_NEGOCIO = TAREFA_SO_DO_NEGOCIO_DO_TURNO;
 
 type Linha = Record<string, unknown>;

@@ -5,7 +5,7 @@ import { useT } from "@/hooks/i18n/useT";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Clock, FileText, ImageSquare, Paperclip, Storefront, UserCircle } from "@/lib/ui/icons";
+import { Clock, FileText, ImageSquare, Plus, Storefront, UserCircle } from "@/lib/ui/icons";
 
 /**
  * O item do menu "Anexar", do jeito do `.menu__item` do protótipo: ícone em
@@ -83,11 +83,11 @@ export function AttachMenu({
                   type="button"
                   size="icon"
                   variant="ghost"
-                  className="shrink-0"
+                  className="size-11 shrink-0 bg-cta-leve text-cta-forte hover:bg-cta-leve hover:brightness-95 lg:size-11"
                   aria-label={t("Anexar")}
                   disabled={disabled}
                 >
-                  <Paperclip size={18} weight="regular" aria-hidden />
+                  <Plus size={20} aria-hidden />
                 </Button>
               </PopoverTrigger>
             </TooltipTrigger>

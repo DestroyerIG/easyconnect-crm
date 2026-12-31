@@ -1,5 +1,5 @@
 /**
- * O EQUIPE COMPLETA DEPOIS DO PAGAMENTO (ArvisX, tarefa 2 dos planos; migration 9804).
+ * O EQUIPE COMPLETA DEPOIS DO PAGAMENTO (EasyConnect, tarefa 2 dos planos; migration 9804).
  *
  * O plano com `inclui_agentes_arvisx` era o de telas completas mais 4 agentes de IA que a
  * equipe cria para a empresa depois da assinatura. O CRM não cria nem liga

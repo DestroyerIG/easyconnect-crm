@@ -47,7 +47,7 @@ export interface PlanoDaTela {
   destaques: string[] | null;
   limites: string[] | null;
   como_funciona: string | null;
-  /** Equipe Completa: os 4 agentes feitos pela equipe da Arvisx. Informativo. */
+  /** Equipe Completa: os 4 agentes feitos pela equipe da EasyConnect. Informativo. */
   inclui_agentes_arvisx: boolean;
   /** Migration 9807: o plano não é vendido por Managed Payments (usa Stripe Tax). */
   fora_do_managed_payments: boolean;
@@ -114,7 +114,7 @@ const frases = (v: string) => {
 /**
  * O corpo que as rotas de plano recebem. Campo de limite vazio = sem limite (null).
  * O teto de IA é a exceção que a tela avisa: vazio = sem teto, e plano sem teto
- * BLOQUEIA a IA incluída (`decidirTetoDoPlano`, docs/arvisx/IA-POR-PLANO.md). Quem
+ * BLOQUEIA a IA incluída (`decidirTetoDoPlano`, docs/easyconnect/IA-POR-PLANO.md). Quem
  * usa a própria chave de IA não é afetado. Teto e franquia vão sempre no corpo:
  * na edição, voltam do que estava gravado (`camposDe`).
  */

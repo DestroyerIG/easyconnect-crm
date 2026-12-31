@@ -1,5 +1,5 @@
 /**
- * "Devolver ao automático" — QUALQUER PESSOA DA EQUIPE DEVOLVE (11/12/2026).
+ * "Devolver para a IA" — QUALQUER PESSOA DA EQUIPE DEVOLVE (11/12/2026).
  *
  * A #3436 recusava (403) o `agent` que tentava devolver conversa assumida por
  * OUTRO atendente; só `manager`+ podia. Decisão do dono do CRM, para todas as

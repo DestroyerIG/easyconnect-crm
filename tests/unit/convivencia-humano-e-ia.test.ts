@@ -211,7 +211,7 @@ describe("o agente externo fica sabendo: os dois eventos", () => {
   it("são gatilhos de automação, com a CONVERSA como entidade, no fim da fonte única", () => {
     expect(ENTIDADE_ESPERADA_POR_GATILHO[EVENTO_IA_PAUSADA]).toBe("conversation");
     expect(ENTIDADE_ESPERADA_POR_GATILHO[EVENTO_IA_RETOMADA]).toBe("conversation");
-    // ArvisX: o upstream (1.15x) acrescentou os gatilhos de pedido/carrinho
+    // EasyConnect: o upstream (1.15x) acrescentou os gatilhos de pedido/carrinho
     // depois dos nossos, então o par deixou de ser o fim da lista. O que vale é
     // estar na fonte única, juntos e nesta ordem.
     const i = TRIGGER_EVENTS.indexOf("conversation.ai_paused");
@@ -375,7 +375,7 @@ describe("o gatilho do banco (migration 9811)", () => {
   });
 
   it("a migration está na lista do que o deploy aplica depois do baseline", () => {
-    const lista = readFileSync(join(raiz, "deploy/arvisx/crm/migracoes-pos-baseline.txt"), "utf8");
+    const lista = readFileSync(join(raiz, "deploy/easyconnect/crm/migracoes-pos-baseline.txt"), "utf8");
     expect(lista).toContain("20261120150100_9811_ia_pausada_e_retomada_viram_evento.sql");
   });
 });

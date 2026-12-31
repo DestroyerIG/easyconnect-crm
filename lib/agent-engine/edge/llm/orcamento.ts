@@ -133,7 +133,7 @@ export function corpoDoBloqueio(gastoCents: number, tetoCents: number, idioma: I
   const pct = tetoCents > 0 ? Math.round((gastoCents / tetoCents) * 100) : 0;
   return preencher(
     traduzir(
-      'O gasto de IA deste mês chegou a {gasto} de um limite de {teto} ({pct}%), e você escolheu que a IA parasse ao chegar nele. As conversas que estavam sendo atendidas foram para a FILA DE ATENDIMENTO HUMANO — ninguém ficou sem próximo passo, mas alguém precisa responder. Aumentar o limite ou desligar a parada em Uso de IA › Orçamento evita paradas NOVAS; cada conversa já parada volta ao automático pelo botão "Devolver ao automático" no cabeçalho dela.',
+      'O gasto de IA deste mês chegou a {gasto} de um limite de {teto} ({pct}%), e você escolheu que a IA parasse ao chegar nele. As conversas que estavam sendo atendidas foram para a FILA DE ATENDIMENTO HUMANO — ninguém ficou sem próximo passo, mas alguém precisa responder. Aumentar o limite ou desligar a parada em Uso de IA › Orçamento evita paradas NOVAS; cada conversa já parada volta ao automático pelo botão "Devolver para a IA" no cabeçalho dela.',
       idioma,
     ),
     { gasto: emDolares(gastoCents, idioma), teto: emDolares(tetoCents, idioma), pct },
@@ -478,7 +478,7 @@ select (select teto from orc)         as teto,
 
 /**
  * Por que o plano parou a IA. Três causas, três textos — e o remédio é o mesmo
- * nas três: falar com a ArvisX ou cadastrar a própria chave.
+ * nas três: falar com a EasyConnect ou cadastrar a própria chave.
  *
  *   • `plano_sem_teto` — FALHA FECHADA. A empresa tem assinatura num plano sem
  *     teto de IA em dólar. Antes disso a chave da plataforma seguia SEM LIMITE;
@@ -500,7 +500,7 @@ export const HANDOFF_REASON_IA_DO_PLANO = 'ia_do_plano';
 
 /** As duas saídas, numa frase só, para todo texto do plano dizer a mesma coisa. */
 export const SAIDAS_DA_IA_DO_PLANO =
-  'Para a IA voltar: fale com a ArvisX para contratar um pacote extra, ou cadastre uma chave de IA própria em IA › Credenciais.';
+  'Para a IA voltar: fale com a EasyConnect para contratar um pacote extra, ou cadastre uma chave de IA própria em IA › Credenciais.';
 
 export const TITULO_TETO_DO_PLANO = 'O uso de IA do plano acabou';
 /** O título do aviso quando o plano não tem limite de IA configurado (falha fechada). */
@@ -525,7 +525,7 @@ export const TITULO_DO_BLOQUEIO_DO_PLANO: Record<CausaDoBloqueioDoPlano, string>
 
 /**
  * Os textos do bloqueio do plano no idioma da organização. Em `pt-BR` são as
- * constantes acima, por causa (as saídas da ArvisX: pacote extra ou chave
+ * constantes acima, por causa (as saídas da EasyConnect: pacote extra ou chave
  * própria). Nos outros idiomas, a tradução do dicionário — a chave fica LITERAL
  * dentro do `traduzir`, para o guarda de i18n ver.
  */
@@ -552,15 +552,15 @@ const ONDE_VER = '(agent_inbox_items kind=budget_exceeded ref_kind=plano)';
 
 /** Vai para `llm_calls.error_message` e para o `last_error` da fila — a instrução numa linha. */
 export const MOTIVO_DO_BLOQUEIO_DO_PLANO: Record<CausaDoBloqueioDoPlano, string> = {
-  plano_sem_teto: `o plano da empresa não tem limite de IA configurado e a IA incluída não foi liberada — ${RECUSADA}; fale com a ArvisX ou cadastre uma chave de IA própria em IA › Credenciais ${ONDE_VER}`,
-  teto_do_plano: `uso de IA incluído no plano da empresa esgotado neste ciclo — ${RECUSADA}; fale com a ArvisX para um pacote extra ou cadastre uma chave de IA própria em IA › Credenciais ${ONDE_VER}`,
-  franquia_do_plano: `conversas com IA incluídas no plano esgotadas neste ciclo — ${RECUSADA}; fale com a ArvisX para um pacote extra ou cadastre uma chave de IA própria em IA › Credenciais ${ONDE_VER}`,
+  plano_sem_teto: `o plano da empresa não tem limite de IA configurado e a IA incluída não foi liberada — ${RECUSADA}; fale com a EasyConnect ou cadastre uma chave de IA própria em IA › Credenciais ${ONDE_VER}`,
+  teto_do_plano: `uso de IA incluído no plano da empresa esgotado neste ciclo — ${RECUSADA}; fale com a EasyConnect para um pacote extra ou cadastre uma chave de IA própria em IA › Credenciais ${ONDE_VER}`,
+  franquia_do_plano: `conversas com IA incluídas no plano esgotadas neste ciclo — ${RECUSADA}; fale com a EasyConnect para um pacote extra ou cadastre uma chave de IA própria em IA › Credenciais ${ONDE_VER}`,
 };
 /** Compatibilidade: o motivo do caso de sempre (teto em dólar atingido). */
 export const MOTIVO_TETO_DO_PLANO = MOTIVO_DO_BLOQUEIO_DO_PLANO.teto_do_plano;
 
 const ASSUMA = 'o lead NÃO pediu atendimento humano. Assuma a conversa.';
-const DEPOIS = 'Depois, use "Devolver ao automático" no cabeçalho da conversa.';
+const DEPOIS = 'Depois, use "Devolver para a IA" no cabeçalho da conversa.';
 
 /**
  * O que o atendente lê quando assume uma conversa que o PLANO devolveu. Texto

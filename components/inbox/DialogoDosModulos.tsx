@@ -48,7 +48,7 @@ import {
   modulosPadrao,
   type ModuloDaLateral,
 } from "@/lib/inbox/modulos-da-lateral";
-import { ArrowsClockwise, DragHandle, SlidersHorizontal } from "@/lib/ui/icons";
+import { ArrowsClockwise, DragHandle } from "@/lib/ui/icons";
 
 import { salvarModulosDaLateral, type ErroDosModulosDaLateral } from "@/app/actions/inbox/modulosDaLateral";
 
@@ -132,17 +132,16 @@ export function DialogoDosModulos({ modulos, onSalvos, capacidades = NENHUMA_CAP
       {/* O botão do protótipo: ícone de ajustes + o texto "Personalizar
           lateral", fantasma e pequeno, no topo do painel do contato. */}
       <DialogTrigger asChild>
-        <Button type="button" variant="ghost" size="sm" className="gap-1.5 px-2.5 text-[13px] font-semibold text-text">
-          <SlidersHorizontal size={16} aria-hidden />
-          {t("Personalizar lateral")}
+        <Button type="button" variant="ghost" size="sm" className="px-0 text-[15px] font-semibold text-cta-forte">
+          {t("Escolher o que aparece aqui")}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{t("Personalizar lateral")}</DialogTitle>
+          <DialogTitle>{t("O que aparece ao lado")}</DialogTitle>
           <DialogDescription>
             {t(
-              "Escolha o que aparece nesta lateral e em que ordem. Vale para você — os colegas continuam com a deles.",
+              "Escolha os blocos e a ordem. Só muda para você.",
             )}
           </DialogDescription>
         </DialogHeader>
@@ -206,7 +205,7 @@ export function DialogoDosModulos({ modulos, onSalvos, capacidades = NENHUMA_CAP
 
         {escondidos > 0 && (
           <p className="text-xs text-muted-foreground">
-            {t("Módulos ocultos continuam existindo: nada é apagado nem desativado no CRM.")}
+            {t("Ocultar não apaga nada.")}
           </p>
         )}
 
@@ -218,7 +217,7 @@ export function DialogoDosModulos({ modulos, onSalvos, capacidades = NENHUMA_CAP
             disabled={salvando}
           >
             <ArrowsClockwise size={14} className="mr-1" aria-hidden />
-            {t("Restaurar padrão")}
+            {t("Voltar ao padrão")}
           </Button>
           <div className="flex gap-2">
             <Button type="button" variant="outline" onClick={() => setAberto(false)} disabled={salvando}>

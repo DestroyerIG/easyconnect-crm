@@ -26,6 +26,7 @@ import {
 } from "@/lib/campanhas/conteudo-do-canal";
 import { colunasDaMidia } from "@/lib/campanhas/midia";
 import { gravarPool } from "@/lib/campanhas/pool-de-numeros";
+import { resumoDasCampanhas, type ResumoDaCampanha } from "@/lib/campanhas/resumo-da-lista";
 import { conferirIntervalo } from "@/lib/campanhas/ritmo";
 import {
   codificarCursor,
@@ -79,6 +80,7 @@ export async function GET(req: NextRequest): Promise<Response> {
     .limit(q.limit + 1);
 
   if (q.status) query = query.eq("status", q.status);
+  if (q.busca) query = query.ilike("name", `%${q.busca.replace(/[\\%_]/g, "\\$&")}%`);
   if (q.cursor) {
     const c = decodificarCursor(q.cursor);
     if (!c) return fail("invalid_cursor", t("Cursor inválido."), 400, { requestId });
@@ -93,7 +95,23 @@ export async function GET(req: NextRequest): Promise<Response> {
   const pagina = temMais ? linhas.slice(0, q.limit) : linhas;
   const ultima = pagina[pagina.length - 1] as { created_at: string; id: string } | undefined;
 
-  return ok(pagina, {
+  let resumos: Map<string, ResumoDaCampanha> | null = null;
+  if (q.resumo && authz.via !== "token") {
+    try {
+      resumos = await resumoDasCampanhas(
+        supabase,
+        org.orgId,
+        pagina as unknown as { id: string; started_at: string | null; snapshot_eligible: number }[],
+      );
+    } catch (e) {
+      return fail("internal_error", e instanceof Error ? e.message : "campaign_summary_failed", 500, { requestId });
+    }
+  }
+  const saida = resumos
+    ? (pagina as unknown as { id: string }[]).map((c) => ({ ...c, resumo: resumos.get(c.id) ?? null }))
+    : pagina;
+
+  return ok(saida, {
     requestId,
     meta: {
       cursor: temMais && ultima ? codificarCursor(ultima) : null,

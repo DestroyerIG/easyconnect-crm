@@ -9,25 +9,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { useMoveLeadToPipeline } from "@/hooks/kanban/useUpdateLead";
 import {
   etapasAbertasDoDestino,
   useDestinosDeFunil,
 } from "@/hooks/kanban/useDestinosDeFunil";
+import { DestinoDoNegocio } from "./DestinoDoNegocio";
 
 interface MoveToOtherPipelineDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   leadId: string;
   pipelineId: string;
+  /** O negócio NOVO já existe: quem está na página do antigo vai para ele. */
+  aoCriar?: (leadId: string) => void;
 }
 
 /**
@@ -62,6 +58,7 @@ export function MoveToOtherPipelineDialog({
   onOpenChange,
   leadId,
   pipelineId,
+  aoCriar,
 }: MoveToOtherPipelineDialogProps) {
   const t = useT();
   const [targetPipelineId, setTargetPipelineId] = useState("");
@@ -78,7 +75,7 @@ export function MoveToOtherPipelineDialog({
   const handleSubmit = async () => {
     if (disabled) return;
     try {
-      await mutation.mutateAsync({
+      const resposta = await mutation.mutateAsync({
         leadId,
         targetPipelineId,
         targetStageId: targetStageId || null,
@@ -86,6 +83,8 @@ export function MoveToOtherPipelineDialog({
       setTargetPipelineId("");
       setTargetStageId("");
       onOpenChange(false);
+      const novo = resposta?.data?.lead?.id;
+      if (novo) aoCriar?.(novo);
     } catch {
       // error already toasted
     }
@@ -106,68 +105,31 @@ export function MoveToOtherPipelineDialog({
         <DialogHeader>
           <DialogTitle>{t("Levar para outro funil")}</DialogTitle>
           <DialogDescription>
-            {t(
-              'O negócio é recriado no funil escolhido e este encerra como perdido, com o motivo "Levado para outro funil" — o histórico dos dois lados fica registrado na linha do tempo.',
-            )}
+            {t("Um negócio novo é criado lá, e este termina com o motivo “Levado para outro funil”.")}
           </DialogDescription>
         </DialogHeader>
 
-        {/*
-          Instalação nova nasce com UM funil só: sem esta frase o diálogo abre
-          com uma lista vazia e um botão que nunca habilita, sem dizer por quê.
-        */}
-        {destinos.data?.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {t("Este é o único funil. Crie outro funil para poder levar o negócio até ele.")}
-          </p>
-        ) : (
-          <Select
-            value={targetPipelineId}
-            onValueChange={(next) => {
-              setTargetPipelineId(next);
+        <div className="grid gap-4">
+          <DestinoDoNegocio
+            destinos={destinos.data}
+            funilId={targetPipelineId}
+            etapaId={targetStageId}
+            etapas={etapas}
+            semEtapaAberta={funilSemEtapaAberta}
+            aoMudarFunil={(id) => {
+              setTargetPipelineId(id);
               // A etapa é do funil: manter a anterior mandaria um `stage_id` de
               // OUTRO funil, que o servidor recusa com 422.
               setTargetStageId("");
             }}
-          >
-            <SelectTrigger aria-label={t("Funil de destino")}>
-              <SelectValue placeholder={t("Escolha o funil de destino")} />
-            </SelectTrigger>
-            <SelectContent>
-              {(destinos.data ?? []).map((pipeline) => (
-                <SelectItem key={pipeline.id} value={pipeline.id}>
-                  {pipeline.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-
-        {funilSemEtapaAberta ? (
-          <p className="text-sm text-destructive" role="alert">
-            {t(
-              "Este funil não tem etapa aberta para receber o negócio. Escolha outro funil.",
-            )}
-          </p>
-        ) : destino ? (
-          <div className="space-y-1">
-            <Select value={targetStageId} onValueChange={setTargetStageId}>
-              <SelectTrigger aria-label={t("Etapa de entrada")}>
-                <SelectValue placeholder={t("Primeira etapa aberta (padrão)")} />
-              </SelectTrigger>
-              <SelectContent>
-                {etapas.map((etapa) => (
-                  <SelectItem key={etapa.id} value={etapa.id}>
-                    {etapa.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">
-              {t("Sem escolha, o negócio entra na primeira etapa aberta do funil.")}
+            aoMudarEtapa={setTargetStageId}
+          />
+          {destinos.data?.length !== 0 && (
+            <p className="-mt-1.5 text-[14.5px] text-text-muted">
+              {t("O histórico dos dois continua guardado.")}
             </p>
-          </div>
-        ) : null}
+          )}
+        </div>
 
         <DialogFooter>
           <Button
@@ -178,7 +140,7 @@ export function MoveToOtherPipelineDialog({
             {t("Cancelar")}
           </Button>
           <Button onClick={handleSubmit} disabled={disabled}>
-            {mutation.isPending ? t("Salvando...") : t("Confirmar")}
+            {mutation.isPending ? t("Levando…") : t("Levar")}
           </Button>
         </DialogFooter>
       </DialogContent>

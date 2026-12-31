@@ -14,7 +14,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * (`tokenScopes` ausente, `lib/ai/runtime/agent.ts`) fica no piso do
  * `requiresRole`.
  *
- * ArvisX: a família de tarefas do MCP é a do ArvisX — concluir é a ferramenta
+ * EasyConnect: a família de tarefas do MCP é a do EasyConnect — concluir é a ferramenta
  * própria `crm_complete_task` (guarda o `result`, decide no UPDATE condicionado
  * e abre a próxima ocorrência da série), e `crm_update_task` não recebe
  * `status`. O bloco do catálogo abaixo mede ESSA família; a regra do upstream

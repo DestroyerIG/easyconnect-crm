@@ -110,9 +110,9 @@ export interface OpcoesDeChamada {
  * eles e ignorar qualquer identificador vindo da conversa.
  */
 export const CABECALHOS_DO_CONTATO = {
-  id: "X-Arvisx-Contato-Id",
-  telefone: "X-Arvisx-Contato-Telefone",
-  canal: "X-Arvisx-Canal",
+  id: "X-EasyConnect-Contato-Id",
+  telefone: "X-EasyConnect-Contato-Telefone",
+  canal: "X-EasyConnect-Canal",
 } as const;
 
 /**
@@ -130,7 +130,7 @@ export const CABECALHOS_DO_CONTATO_LEGADOS = {
 const TIMEOUT_PADRAO_MS = 15_000;
 
 /** O `clientInfo.name` que o cliente MCP declara no `initialize` (identificador técnico). */
-export const NOME_DO_CLIENTE_MCP = "arvisx-crm";
+export const NOME_DO_CLIENTE_MCP = "easyconnect-crm";
 
 /**
  * O que a saída do processo confere antes de sair byte — injetável para o

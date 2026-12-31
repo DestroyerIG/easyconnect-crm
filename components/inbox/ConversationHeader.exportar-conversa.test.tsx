@@ -22,7 +22,7 @@ vi.mock("@/hooks/voice/useVoiceSessionStatus", () => ({
  * `?formato=pdf`, gate `requireRole("agent")`, 404 para conversa invisível,
  * audit `conversation.exported`) e o montador do PDF também
  * (`lib/conversas/exporta-pdf.ts`). O que não existia era TELA: medido em
- * `origin/main`, `git grep -n "Exportar conversa" -- app components lib` saía
+ * `origin/main`, `git grep -n "Baixar em PDF" -- app components lib` saía
  * vazio e `formato=pdf` só aparecia dentro da própria rota. O operador não
  * tinha por onde baixar — a rota era um endereço sem porta.
  *
@@ -100,7 +100,8 @@ vi.mock("@/components/inbox/ParticipantesDaConversa", () => ({
   DialogoDeConvite: () => null,
 }));
 vi.mock("@/components/inbox/SnoozeButton", () => ({
-  SnoozeButton: () => <button type="button">Lembrar</button>,
+  DialogoLembrar: () => null,
+  ItemLembrar: () => <button type="button">Lembrar</button>,
 }));
 // A folha de reserva é montada no fim do cabeçalho e lê react-query: com
 // `activeOrg` de atendente o `podeReservar` é verdadeiro e, sem o dublê, o
@@ -165,7 +166,7 @@ describe("#1982 — exportar conversa em PDF pelo menu ⋯", () => {
 
     const item = within(menu).getByTestId("exportar-conversa");
     // Nome acessível é o rótulo visível — a guia vai no `title`, não no nome.
-    expect(item.textContent?.trim()).toContain("Exportar conversa");
+    expect(item.textContent?.trim()).toContain("Baixar em PDF");
     expect(item.getAttribute("title")?.trim()).not.toBe("");
 
     // Âncora de download, não `fetch`: o browser faz o GET com o cookie da

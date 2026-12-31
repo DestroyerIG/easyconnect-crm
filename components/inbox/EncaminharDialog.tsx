@@ -76,7 +76,7 @@ export function EncaminharDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t("Encaminhar mensagem")}</DialogTitle>
-          <DialogDescription>{t("Escolha a conversa que vai receber esta mensagem.")}</DialogDescription>
+          <DialogDescription>{t("Escolha quem vai receber.")}</DialogDescription>
         </DialogHeader>
 
         <Input
@@ -99,7 +99,7 @@ export function EncaminharDialog({
                 variant="ghost"
                 disabled={enviando}
                 onClick={() => onEscolher(destino.id)}
-                className="w-full justify-start truncate font-normal"
+                className="min-h-12 w-full justify-start truncate border-b border-border font-normal last:border-0"
               >
                 {destino.rotulo}
               </Button>
@@ -108,7 +108,7 @@ export function EncaminharDialog({
         </div>
 
         <DialogFooter>
-          <Button type="button" variant="ghost" disabled={enviando} onClick={() => onOpenChange(false)}>
+          <Button type="button" variant="outline" disabled={enviando} onClick={() => onOpenChange(false)}>
             {t("Cancelar")}
           </Button>
         </DialogFooter>

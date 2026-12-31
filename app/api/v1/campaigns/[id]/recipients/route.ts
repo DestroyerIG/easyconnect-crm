@@ -25,6 +25,7 @@ import {
   fraseDaFalha,
 } from "@/lib/channels/erro-da-plataforma";
 import { campanhasQuePrendem } from "@/lib/campanhas/consulta-de-audiencia";
+import { conversasDosDestinatarios, type ConversaDoDestinatario } from "@/lib/campanhas/resumo-da-lista";
 import {
   legendaDaCampanhaQuePrende,
   TEXTO_DA_EXCLUSAO,
@@ -41,6 +42,13 @@ const COLUNAS_SEM_CONTATO =
   "id, contact_id, channel_session_id, status, eligibility_status, exclusion_reason, sent_at, delivered_at, " +
   "read_at, replied_at, opted_out_at, last_error_code, last_error_detail, created_at";
 const COLUNAS = `${COLUNAS_SEM_CONTATO}, contacts(name, display_name)`;
+
+const CARIMBO_DO_GRUPO = {
+  enviadas: "sent_at",
+  entregues: "delivered_at",
+  lidas: "read_at",
+  responderam: "replied_at",
+} as const;
 
 export async function GET(
   req: NextRequest,
@@ -67,10 +75,12 @@ export async function GET(
   }
   const q = parsed.data;
 
+  const comConversa = q.conversa === "1" && authz.via !== "token";
+
   const supabase = authz.supabase;
   let query = supabase
     .from("campaign_recipients")
-    .select(authz.via === "token" ? COLUNAS_SEM_CONTATO : COLUNAS)
+    .select(authz.via === "token" ? COLUNAS_SEM_CONTATO : comConversa ? `${COLUNAS}, conversation_id` : COLUNAS)
     .eq("organization_id", org.orgId)
     .eq("campaign_id", id)
     .order("created_at", { ascending: true })
@@ -78,6 +88,8 @@ export async function GET(
     .limit(q.limit + 1);
 
   if (q.status) query = query.eq("status", q.status);
+  if (q.grupo === "fila") query = query.in("status", ["pending", "queued", "sending"]);
+  else if (q.grupo) query = query.not(CARIMBO_DO_GRUPO[q.grupo], "is", null);
   if (q.cursor) {
     const c = decodificarCursor(q.cursor);
     if (!c) return fail("invalid_cursor", t("Cursor inválido."), 400, { requestId });
@@ -113,9 +125,23 @@ export async function GET(
       })
     : new Map<string, CampanhaQuePrende>();
 
+  let conversas = new Map<string, ConversaDoDestinatario>();
+  if (comConversa) {
+    try {
+      conversas = await conversasDosDestinatarios(
+        supabase,
+        org.orgId,
+        pagina as unknown as { conversation_id: string | null; sent_at: string | null }[],
+      );
+    } catch (e) {
+      return fail("internal_error", e instanceof Error ? e.message : "campaign_replies_failed", 500, { requestId });
+    }
+  }
+
   return ok(
     pagina.map((l) => ({
       ...l,
+      ...(comConversa ? { conversa: conversas.get(String(l.conversation_id)) ?? null } : {}),
       legenda_da_exclusao: legenda(l.exclusion_reason, l.contact_id, presos, t),
       // A falha em frase, quando a plataforma disse por quê (131050, 131049…):
       // "falhou" sozinho não diz se tentar de novo adianta.

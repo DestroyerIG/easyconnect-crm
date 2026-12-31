@@ -92,7 +92,7 @@ export function CommandPalette({
   const { modulos, abrir } = usePainelDoModulo();
   const rotuloAoLado = t("Abrir ao lado");
 
-  // O assistente (ArvisX), quando existe nesta tela, entra na paleta como uma
+  // O assistente (EasyConnect), quando existe nesta tela, entra na paleta como uma
   // AÇÃO: o ⌘K é da navegação, e é por aqui que ele também leva ao assistente
   // (que tem o atalho próprio, ⌘J).
   const vixPresente = useVixPresente();

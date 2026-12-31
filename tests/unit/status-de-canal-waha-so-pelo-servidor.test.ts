@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
  * O gatilho `trg_channel_sessions_vaga_e_do_servidor` recusa (42501) a sessão
  * que muda `status` ou `phone_number` de uma conexão WAHA: são as colunas que
  * contam a vaga de canal do plano. O banco está coberto por
- * `tests/invariants/arvisx-canais-vaga-so-pelo-servidor.test.ts`; esta cerca
+ * `tests/invariants/easyconnect-canais-vaga-so-pelo-servidor.test.ts`; esta cerca
  * cobre o OUTRO lado — as rotas que gravam essas colunas precisam usar o
  * service role. Rota que voltar a gravar com o cliente da sessão não falha em
  * teste nenhum com banco de mentira: falha em produção, com 42501 no meio de

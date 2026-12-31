@@ -1,36 +1,36 @@
-# Ajustes de texto das lições (Arvisx CRM)
+# Ajustes de texto das lições (EasyConnect CRM)
 
 Todo o resto do texto foi mantido: as lições já usam a Clínica Bem Viver e linguagem neutra de marca.
 
 | Módulo | Antes | Depois | Ocorrências | Motivo |
 |---|---|---|---|---|
-| automacoes | `div.rounded-lg` | `div.rounded-xl` | 6 | alvo CSS dos cartões no tema do Arvisx |
-| chamadas | `foi cadastrada em Configurações › Trunk SIP. Sem isso` | `foi cadastrada (o Trunk SIP é um serviço de telefonia que não faz parte do que o Arvisx CR` | 1 | Trunk SIP só citado, fora da oferta |
-| contatos | `div.rounded-lg` | `div.rounded-xl` | 1 | alvo CSS dos cartões no tema do Arvisx |
-| dados-externos | `div.rounded-lg` | `div.rounded-xl` | 21 | alvo CSS dos cartões no tema do Arvisx |
-| desempenho | `div.rounded-lg` | `div.rounded-xl` | 6 | alvo CSS dos cartões no tema do Arvisx |
-| desempenho | `fora do Deskcomm` | `fora do Arvisx CRM` | 1 | marca |
-| equipe | `div.rounded-lg` | `div.rounded-xl` | 3 | alvo CSS dos cartões no tema do Arvisx |
-| etapas-do-funil | `Ações do lead` | `Ações do negócio` | 1 | rótulo do menu do cartão no Arvisx |
-| funis | `"Novo Lead"` | `"Novo negócio"` | 3 | o botão no Arvisx se chama Novo negócio |
+| automacoes | `div.rounded-lg` | `div.rounded-xl` | 6 | alvo CSS dos cartões no tema do EasyConnect |
+| chamadas | `foi cadastrada em Configurações › Trunk SIP. Sem isso` | `foi cadastrada (o Trunk SIP é um serviço de telefonia que não faz parte do que o EasyConnect CR` | 1 | Trunk SIP só citado, fora da oferta |
+| contatos | `div.rounded-lg` | `div.rounded-xl` | 1 | alvo CSS dos cartões no tema do EasyConnect |
+| dados-externos | `div.rounded-lg` | `div.rounded-xl` | 21 | alvo CSS dos cartões no tema do EasyConnect |
+| desempenho | `div.rounded-lg` | `div.rounded-xl` | 6 | alvo CSS dos cartões no tema do EasyConnect |
+| desempenho | `fora do Deskcomm` | `fora do EasyConnect CRM` | 1 | marca |
+| equipe | `div.rounded-lg` | `div.rounded-xl` | 3 | alvo CSS dos cartões no tema do EasyConnect |
+| etapas-do-funil | `Ações do lead` | `Ações do negócio` | 1 | rótulo do menu do cartão no EasyConnect |
+| funis | `"Novo Lead"` | `"Novo negócio"` | 3 | o botão no EasyConnect se chama Novo negócio |
 | funis | `Clique em \"Novo Lead\"` | `Clique em \"Novo negócio\"` | 1 | idem |
 | funis | `O botão \"Novo Lead\"` | `O botão \"Novo negócio\"` | 1 | idem |
-| funis | `Criar lead` | `Criar negócio` | 4 | o botão no Arvisx se chama Criar negócio |
-| funis | `Ações do lead` | `Ações do negócio` | 4 | rótulo do menu do cartão no Arvisx |
-| funis | `Lead: ` | `Negócio: ` | 26 | rótulo acessível do cartão no Arvisx |
-| inbox | `"Novo Lead"` | `"Novo negócio"` | 1 | o botão no Arvisx se chama Novo negócio |
+| funis | `Criar lead` | `Criar negócio` | 4 | o botão no EasyConnect se chama Criar negócio |
+| funis | `Ações do lead` | `Ações do negócio` | 4 | rótulo do menu do cartão no EasyConnect |
+| funis | `Lead: ` | `Negócio: ` | 26 | rótulo acessível do cartão no EasyConnect |
+| inbox | `"Novo Lead"` | `"Novo negócio"` | 1 | o botão no EasyConnect se chama Novo negócio |
 | inbox | `\"Novo Lead\" abre` | `\"Novo negócio\" abre` | 1 | idem |
-| lgpd | `div.rounded-lg` | `div.rounded-xl` | 5 | alvo CSS dos cartões no tema do Arvisx |
+| lgpd | `div.rounded-lg` | `div.rounded-xl` | 5 | alvo CSS dos cartões no tema do EasyConnect |
 | lgpd | `Eles só chegam aqui se a sua loja Nuvemshop estiver conectada ao CRM` | `Eles só chegam aqui se você usar uma loja Nuvemshop conectada ao CRM (a Nuvemshop não faz ` | 1 | Nuvemshop só citada, fora da oferta |
 | lgpd | `quando alguém desinstala o aplicativo do CRM da loja Nuvemshop` | `quando alguém desinstala o aplicativo do CRM da loja Nuvemshop (só quem usa essa integraçã` | 1 | Nuvemshop só citada, fora da oferta |
-| meta-de-vendas | `div.rounded-lg` | `div.rounded-xl` | 2 | alvo CSS dos cartões no tema do Arvisx |
-| modelos-de-proposta | `div.rounded-lg` | `div.rounded-xl` | 2 | alvo CSS dos cartões no tema do Arvisx |
-| organizacao | `div.rounded-lg` | `div.rounded-xl` | 2 | alvo CSS dos cartões no tema do Arvisx |
-| perfil | `(\"Trunk SIP\")` | `(\"Trunk SIP\", um serviço de telefonia que não faz parte do que o Arvisx CRM vende)` | 1 | Trunk SIP só citado, fora da oferta |
-| planos-de-tarefa | `div.rounded-lg` | `div.rounded-xl` | 12 | alvo CSS dos cartões no tema do Arvisx |
-| seguranca | `div.rounded-lg` | `div.rounded-xl` | 5 | alvo CSS dos cartões no tema do Arvisx |
-| tags | `div.rounded-lg` | `div.rounded-xl` | 3 | alvo CSS dos cartões no tema do Arvisx |
-| webhooks | `div.rounded-lg` | `div.rounded-xl` | 2 | alvo CSS dos cartões no tema do Arvisx |
+| meta-de-vendas | `div.rounded-lg` | `div.rounded-xl` | 2 | alvo CSS dos cartões no tema do EasyConnect |
+| modelos-de-proposta | `div.rounded-lg` | `div.rounded-xl` | 2 | alvo CSS dos cartões no tema do EasyConnect |
+| organizacao | `div.rounded-lg` | `div.rounded-xl` | 2 | alvo CSS dos cartões no tema do EasyConnect |
+| perfil | `(\"Trunk SIP\")` | `(\"Trunk SIP\", um serviço de telefonia que não faz parte do que o EasyConnect CRM vende)` | 1 | Trunk SIP só citado, fora da oferta |
+| planos-de-tarefa | `div.rounded-lg` | `div.rounded-xl` | 12 | alvo CSS dos cartões no tema do EasyConnect |
+| seguranca | `div.rounded-lg` | `div.rounded-xl` | 5 | alvo CSS dos cartões no tema do EasyConnect |
+| tags | `div.rounded-lg` | `div.rounded-xl` | 3 | alvo CSS dos cartões no tema do EasyConnect |
+| webhooks | `div.rounded-lg` | `div.rounded-xl` | 2 | alvo CSS dos cartões no tema do EasyConnect |
 
 ## Ajustes estruturais (alvos e frases)
 
@@ -39,7 +39,7 @@ Todo o resto do texto foi mantido: as lições já usam a Clínica Bem Viver e l
 - **agenda**: chip '+N' localizado pelo texto
 - **agentes**: p5 mostra a lista de materiais marcáveis em vez do estado vazio
 - **alertas-da-ia**: alertas-conhecendo-a-tela/p2: a lista é mais alta que a tela; destaca o 1º aviso
-- **aviso-no-whatsapp**: título da lista no Arvisx
+- **aviso-no-whatsapp**: título da lista no EasyConnect
 - **campanhas**: campanhas-acompanhar/p3: 'Respondeu' aparece no filtro e na coluna; usa o primeiro
 - **campanhas**: campanhas-acompanhar/p3: 'Respondeu' aparece no filtro e na coluna; usa o primeiro
 - **comandas**: p1: rola até os atendimentos sem comanda (lista longa)
@@ -53,10 +53,10 @@ Todo o resto do texto foi mantido: as lições já usam a Clínica Bem Viver e l
 - **memoria**: o contador também mostra tokens depois dos caracteres
 - **notificacoes**: p5 descreve o bloqueio como possibilidade; a foto não o mostra
 - **organizacao**: cartões usam shadow-sm
-- **respostas-rapidas**: imagem-e-audio/p1: o Arvisx não tem seletor Texto/Áudio; texto, imagens e áudio são seções da mesma janela
-- **respostas-rapidas**: imagem-e-audio/p2: o Arvisx não tem seletor Texto/Áudio; texto, imagens e áudio são seções da mesma janela
-- **respostas-rapidas**: imagem-e-audio/p3: o Arvisx não tem seletor Texto/Áudio; texto, imagens e áudio são seções da mesma janela
-- **respostas-rapidas**: imagem-e-audio/p4: o Arvisx não tem seletor Texto/Áudio; texto, imagens e áudio são seções da mesma janela
+- **respostas-rapidas**: imagem-e-audio/p1: o EasyConnect não tem seletor Texto/Áudio; texto, imagens e áudio são seções da mesma janela
+- **respostas-rapidas**: imagem-e-audio/p2: o EasyConnect não tem seletor Texto/Áudio; texto, imagens e áudio são seções da mesma janela
+- **respostas-rapidas**: imagem-e-audio/p3: o EasyConnect não tem seletor Texto/Áudio; texto, imagens e áudio são seções da mesma janela
+- **respostas-rapidas**: imagem-e-audio/p4: o EasyConnect não tem seletor Texto/Áudio; texto, imagens e áudio são seções da mesma janela
 - **roteadores**: roteadores-intencoes/p2: dois seletores na linha; usa o primeiro
 - **servidor-mcp-externo**: conhecendo-a-tela/p2: campo endpoint localizado por #mcp-endpoint
 - **servidor-mcp-externo**: conhecendo-a-tela/p3: campo endpoint localizado por #mcp-endpoint

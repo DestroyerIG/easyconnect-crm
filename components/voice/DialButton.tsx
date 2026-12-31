@@ -33,7 +33,7 @@ export function DialButton({ contactId, hasPhone, comoItemDeMenu = false }: Prop
   if (!sessionStatus?.configured || !sessionStatus.paired || !hasPhone) return null;
 
   const jaEmLigacao = !!call && call.status !== "ended";
-  const rotulo = jaEmLigacao ? t("Em ligação") : t("Chamar");
+  const rotulo = jaEmLigacao ? t("Em ligação") : t("Ligar");
   /**
    * A guia diz o EFEITO (#3003), não o gesto repetido: "Chamar" sozinho não
    * conta que a chamada sai pelo navegador de quem atende, nem que ela toca o
@@ -49,7 +49,6 @@ export function DialButton({ contactId, hasPhone, comoItemDeMenu = false }: Prop
         title={guia}
         onSelect={() => void startCall(contactId)}
       >
-        <Phone size={16} weight="bold" aria-hidden className="mr-2" />
         {rotulo}
       </DropdownMenuItem>
     );

@@ -137,7 +137,7 @@ export async function dadosDoPasso(orgId: string, negocio: string): Promise<Dado
     oQueFaz = "";
   }
 
-  // ArvisX: plano sem IA = quadro direto do pacote que casa com o que a pessoa
+  // EasyConnect: plano sem IA = quadro direto do pacote que casa com o que a pessoa
   // contou do negócio. Nenhuma chamada de IA, e nenhum "não consegui pedir uma
   // sugestão" — não houve tentativa para falhar.
   if (!(await iaNoPlanoDaOrg(orgId))) {

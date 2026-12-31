@@ -64,6 +64,8 @@ import {
   type EmpresaDoQuadro,
   type VinculoDaPessoa,
 } from "@/lib/kanban/empresa-no-card";
+import type { Comando } from "@/lib/inbox/comando-da-conversa";
+import { pedacosDaConversa, type FatosDaFita } from "@/lib/inbox/fita-da-conversa";
 import { logger } from "@/lib/logger";
 import { buscaEmLotes } from "@/lib/supabase/em-lotes";
 import { lerPaginado, lerPaginadoEmLotes } from "@/lib/supabase/pagina";
@@ -278,6 +280,21 @@ async function withScores(
   };
 }
 
+/** Quem está com a conversa, desde quando o cliente espera e a fita do cartão. Só fatos gravados. */
+function atendimentoDaConversa(
+  conversa: FatosDaFita,
+  quem: Comando["quem"] | null | undefined,
+  agora: Date,
+): Pick<NonNullable<Lead["conversa"]>, "quem" | "esperando_desde" | "fita"> {
+  if (!quem) return {};
+  const pedacos = pedacosDaConversa(conversa, quem, agora);
+  return {
+    quem,
+    esperando_desde: pedacos.find((p) => p.trecho === "espera")?.desde ?? null,
+    fita: pedacos.map(({ cor, peso }) => ({ cor, peso })),
+  };
+}
+
 /**
  * Anexa a conversa mais recente do contato — o atalho do quadro para o inbox.
  *
@@ -305,7 +322,8 @@ async function withConversas(
   const contactIds = [...new Set(leads.map((l) => l.contact_id).filter((c): c is string => !!c))];
   if (contactIds.length === 0) return { leads, error: null, truncado: false };
 
-  type BoardConversation = {
+  type BoardConversation = FatosDaFita & {
+    comando_da_conversa: Comando["quem"] | null;
     id: string;
     contact_id: string;
     last_message_preview: string | null;
@@ -321,7 +339,7 @@ async function withConversas(
       supabase
         .from("conversations")
         .select(
-          "id, contact_id, last_message_preview, last_message_at, unread_count_for_assignee, tags, channel_session_id",
+          "id, contact_id, last_message_preview, last_message_at, unread_count_for_assignee, tags, channel_session_id, status, assigned_at, awaiting_since, last_inbound_at, last_handoff_at, service_started_at, service_closed_at, created_at, comando_da_conversa",
           contar ? { count: "exact" } : undefined,
         )
         .eq("organization_id", organizationId)
@@ -336,6 +354,7 @@ async function withConversas(
   ]);
   if (erro) return { leads, error: erro, truncado: false };
 
+  const agora = new Date();
   const porContato = new Map<string, NonNullable<Lead["conversa"]>>();
   const marcadoresPorContato = new Map<string, Set<string>>();
   for (const row of linhas) {
@@ -356,6 +375,7 @@ async function withConversas(
       // #5469: o card do funil pinta o rótulo do canal pela cor do número; o id
       // é o que liga o card à lista de canais (mesma cor da Inbox).
       channel_session_id: row.channel_session_id ?? null,
+      ...atendimentoDaConversa(row, row.comando_da_conversa, agora),
     });
   }
 

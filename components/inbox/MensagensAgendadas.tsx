@@ -189,7 +189,8 @@ function useOcorrencias(conversationId: string, ativo: boolean) {
  */
 export function ContagemDeAgendadas({ conversationId }: { conversationId: string }) {
   const consulta = useAgendamentos(conversationId);
-  const pendentes = (consulta.data?.data ?? []).filter((a) => a.status === "agendada").length;
+  const lista = consulta.data?.data;
+  const pendentes = (Array.isArray(lista) ? lista : []).filter((a) => a.status === "agendada").length;
   if (!pendentes) return null;
   return (
     <span className="ml-auto min-w-5 rounded-full bg-surface-elevated px-1.5 text-center text-xs tabular-nums text-text-muted">
@@ -260,12 +261,12 @@ function MensagensAgendadasDialog({
 
   const titulo = editando
     ? editando === "novo"
-      ? t("Criar agendamento")
+      ? t("Agendar mensagem")
       : t("Editar agendamento")
     : verTodos
       ? t("Envios de todos os clientes")
       : relatorio
-        ? t("Relatório")
+        ? t("Já enviadas")
         : t("Mensagens agendadas");
 
   return (
@@ -306,7 +307,7 @@ function MensagensAgendadasDialog({
                 data-testid="agendadas-exibir-todos"
               >
                 <Users className="mr-1 size-4" aria-hidden />
-                {verTodos ? t("Só desta conversa") : t("Exibir todos")}
+                {verTodos ? t("Só desta conversa") : t("Todos os clientes")}
               </Button>
               <Button
                 type="button"
@@ -319,7 +320,7 @@ function MensagensAgendadasDialog({
                 }}
               >
                 <History className="mr-1 size-4" aria-hidden />
-                {relatorio ? t("Ocultar") : t("Relatório")}
+                {relatorio ? t("Ver as próximas") : t("Já enviadas")}
               </Button>
             </div>
 
@@ -334,7 +335,7 @@ function MensagensAgendadasDialog({
                     {t("Nenhum envio agendado nas conversas que você enxerga.")}
                   </p>
                 ) : (
-                  <ul className="divide-y rounded-md border">
+                  <ul className="divide-y quina-p border">
                     {listaDaEmpresa.map((a) => {
                       const d = desfechoDoAgendamento(a);
                       return (
@@ -391,7 +392,7 @@ function MensagensAgendadasDialog({
               ) : (
                 <div className="space-y-3">
                   {historicoDasSeries.length > 0 && (
-                    <ul className="divide-y rounded-md border">
+                    <ul className="divide-y quina-p border">
                       {historicoDasSeries.map((o) => {
                         const d = desfechoDoAgendamento({ status: o.status, mensagem: o.mensagem });
                         const motivo = rotuloDoMotivo(o.motivo, t);
@@ -412,7 +413,7 @@ function MensagensAgendadasDialog({
                     </ul>
                   )}
                   {historico.length > 0 && (
-                    <ul className="divide-y rounded-md border">
+                    <ul className="divide-y quina-p border">
                       {historico.map((a) => {
                         const d = desfechoDoAgendamento(a);
                         const motivo = rotuloDoMotivo(a.motivo, t);
@@ -436,7 +437,7 @@ function MensagensAgendadasDialog({
             ) : pendentes.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t("Nenhuma mensagem agendada nesta conversa.")}</p>
             ) : (
-              <ul className="divide-y rounded-md border">
+              <ul className="divide-y quina-p border">
                 {pendentes.map((a) => (
                   <li key={a.id} className="flex items-center gap-3 p-3 text-sm">
                     <div className="min-w-0 flex-1">
@@ -673,7 +674,7 @@ function FormularioDeAgendamento({
         <Label htmlFor="ag-recorrencia">{t("Recorrência")}</Label>
         <select
           id="ag-recorrencia"
-          className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+          className="h-9 w-full quina-p border bg-background px-2 text-sm"
           value={recorrencia}
           onChange={(e) => setRecorrencia(e.target.value)}
         >
@@ -711,7 +712,7 @@ function FormularioDeAgendamento({
         <Label htmlFor="ag-desconectado">{t("Se o WhatsApp estiver desconectado na hora")}</Label>
         <select
           id="ag-desconectado"
-          className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+          className="h-9 w-full quina-p border bg-background px-2 text-sm"
           value={seDesconectado}
           onChange={(e) => setSeDesconectado(e.target.value === "cancelar" ? "cancelar" : "esperar")}
         >

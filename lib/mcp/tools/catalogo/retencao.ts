@@ -129,7 +129,7 @@ export const TOOLS_RETENCAO = declararTools([
     // E o pacote de operação ("organizar") não tem folga: com as críticas ele
     // já exige 26 das 27 vagas por agente, e "atender" é o maior depois dele
     // (`tests/unit/pacote-reserva-vaga-da-critica.test.ts`).
-    // Atualização 1.145 (ArvisX): o teto de 31 por agente estourou no merge da 1.145 (reter chegou a 44: Amigo e hotelaria do upstream mais as da casa); igual ao upstream: atender sozinho volta a 31, o caso "faltam 1 vaga" da e2e.
+    // Atualização 1.145 (EasyConnect): o teto de 31 por agente estourou no merge da 1.145 (reter chegou a 44: Amigo e hotelaria do upstream mais as da casa); igual ao upstream: atender sozinho volta a 31, o caso "faltam 1 vaga" da e2e.
     pacotes: ["atender", "escalar"],
   },
   {
@@ -143,7 +143,7 @@ export const TOOLS_RETENCAO = declararTools([
       "Quando a pessoa pede claramente para não receber mais mensagens, envia uma despedida curta, bloqueia o contato (nada mais sai para ele, nem pela equipe), cancela os retornos agendados e deixa uma tarefa para a equipe. Não fecha o negócio. Só um gerente desbloqueia, pela ficha do contato.",
     oQueToca: "Privacidade e dados do cliente",
     risco: "critico",
-    // Atualização 1.145 (ArvisX): o teto de 31 por agente estourou no merge da 1.145 (reter chegou a 44: Amigo e hotelaria do upstream mais as da casa); sai do reter para o reter caber no teto.
+    // Atualização 1.145 (EasyConnect): o teto de 31 por agente estourou no merge da 1.145 (reter chegou a 44: Amigo e hotelaria do upstream mais as da casa); sai do reter para o reter caber no teto.
     pacotes: ["escalar"],
   },
   {

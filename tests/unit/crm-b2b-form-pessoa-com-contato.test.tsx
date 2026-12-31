@@ -47,7 +47,7 @@ describe("FormPessoaComContato", () => {
     fetchFalso.mockResolvedValue(resposta(201, { data: {} }));
     const { onSalvo } = montar();
     fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Ana Souza" } });
-    fireEvent.change(screen.getByLabelText("Telefone / WhatsApp"), { target: { value: "11999998888" } });
+    fireEvent.change(screen.getByLabelText("Telefone ou WhatsApp"), { target: { value: "11999998888" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => expect(onSalvo).toHaveBeenCalledTimes(1));

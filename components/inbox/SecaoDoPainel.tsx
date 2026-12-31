@@ -2,7 +2,7 @@
 
 /**
  * UMA SEÇÃO RECOLHÍVEL DO PAINEL DO CONTATO — o `sideSec` do protótipo aprovado
- * (docs/arvisx/prototipo/frontend-novo, `app.js` › `sideSec`, CSS `.side__sec`,
+ * (docs/easyconnect/prototipo/frontend-novo, `app.js` › `sideSec`, CSS `.side__sec`,
  * `.side__h`, `.side__toggle`, `.side__body`).
  *
  * O painel deixou de ter abas: é uma pilha de seções, cada uma com a seta, o
@@ -44,7 +44,6 @@ import {
 } from "react";
 
 import { CaretDown } from "@/lib/ui/icons";
-import { useTelaDeCelular } from "@/lib/ui/tela-larga";
 import { cn } from "@/lib/utils";
 
 /**
@@ -54,13 +53,16 @@ import { cn } from "@/lib/utils";
  * abrem com um toque. A escolha feita no celular vale até fechar a ficha: não
  * grava por cima da memória do computador (`CHAVE_DAS_SECOES_FECHADAS`).
  */
-export const SECOES_ABERTAS_NO_CELULAR: ReadonlySet<string> = new Set([
+export const SECOES_ABERTAS_DE_INICIO: ReadonlySet<string> = new Set([
   "contato",
   "tags-da-conversa",
   "lead-em-destaque",
   "demandas",
   "tarefas",
   "agenda",
+  "followup",
+  "memoria",
+  "anotacoes",
 ]);
 
 /** Onde o navegador guarda as seções que a pessoa fechou. */
@@ -127,26 +129,21 @@ interface Props {
   /** `data-testid` da seção — os blocos mantêm o que já tinham. */
   testId?: string;
   className?: string;
+  /** O conteúdo já se apresenta: o título fica só para o leitor de tela. */
+  tituloSoParaLeitor?: boolean;
   children: ReactNode;
 }
 
-export function SecaoDoPainel({ id, titulo, acao, testId, className, children }: Props) {
+export function SecaoDoPainel({ id, titulo, acao, testId, className, tituloSoParaLeitor = false, children }: Props) {
   const contexto = useContext(ContextoDasSecoes);
   const [fechadaLocal, setFechadaLocal] = useState(false);
-  const celular = useTelaDeCelular();
-  const [abertaNoCelular, setAbertaNoCelular] = useState(false);
-  const recolhidaNoCelular = celular && !SECOES_ABERTAS_NO_CELULAR.has(id);
-  const fechada = recolhidaNoCelular
-    ? !abertaNoCelular
-    : contexto
-      ? contexto.fechada(id)
-      : fechadaLocal;
-  const alternar = () =>
-    recolhidaNoCelular
-      ? setAbertaNoCelular((v) => !v)
-      : contexto
-        ? contexto.alternar(id)
-        : setFechadaLocal((v) => !v);
+  // O que não é de toda conversa começa fechado, e a memória guarda a EXCEÇÃO:
+  // "id" é uma seção de sempre que a pessoa fechou, "+id" uma que ela abriu.
+  const deSempre = SECOES_ABERTAS_DE_INICIO.has(id);
+  const chave = deSempre ? id : `+${id}`;
+  const mexida = contexto ? contexto.fechada(chave) : fechadaLocal;
+  const fechada = !tituloSoParaLeitor && (deSempre ? mexida : !mexida);
+  const alternar = () => (contexto ? contexto.alternar(chave) : setFechadaLocal((v) => !v));
   const idDoCorpo = `${useId()}-corpo`;
 
   return (
@@ -155,35 +152,36 @@ export function SecaoDoPainel({ id, titulo, acao, testId, className, children }:
       data-secao={id}
       data-estado={fechada ? "fechada" : "aberta"}
       className={cn(
-        "grid min-w-0 gap-3 border-b border-border px-5 py-4",
+        "grid min-w-0 gap-2 px-5 py-2",
         "[&:has(>[data-corpo]:empty)]:hidden",
         className,
       )}
     >
-      <div className="flex min-w-0 items-center justify-between gap-2">
-        <h2 className="min-w-0 font-sans text-[13px] leading-none font-medium text-text-muted">
+      <div className={tituloSoParaLeitor ? "sr-only" : "flex min-w-0 items-center justify-between gap-2"}>
+        <h2 className="min-w-0 font-display text-lg leading-tight font-semibold text-text">
           <button
             type="button"
+            disabled={tituloSoParaLeitor}
             aria-expanded={!fechada}
             aria-controls={idDoCorpo}
             onClick={alternar}
             data-secao-botao={id}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:min-h-6"
+            className="group/secao inline-flex min-h-11 items-center gap-1.5 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:min-h-6"
           >
+            <span className="min-w-0">{titulo}</span>
             <CaretDown
               size={14}
               aria-hidden
               className={cn(
-                "shrink-0 transition-transform duration-150 motion-reduce:transition-none",
-                fechada && "-rotate-90",
+                "shrink-0 text-text-muted transition-transform duration-150 motion-reduce:transition-none",
+                fechada ? "-rotate-90" : "opacity-0 group-hover/secao:opacity-100 pointer-coarse:opacity-100",
               )}
             />
-            <span className="min-w-0">{titulo}</span>
           </button>
         </h2>
         {acao ? <div className="flex shrink-0 items-center gap-1">{acao}</div> : null}
       </div>
-      <div id={idDoCorpo} data-corpo="" hidden={fechada} className="grid min-w-0 gap-2.5 text-[13px]">
+      <div id={idDoCorpo} data-corpo="" hidden={fechada} className="grid min-w-0 gap-2.5 text-[14.5px]">
         {children}
       </div>
     </section>

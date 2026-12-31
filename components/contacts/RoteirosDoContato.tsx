@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { QuadroDaTela } from "@/components/tela/QuadroDaTela";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useEscolherNegocioDoRoteiro } from "@/hooks/contacts/useEscolherNegocioDoRoteiro";
@@ -12,7 +12,6 @@ import { useRoteirosDoContato } from "@/hooks/contacts/useRoteirosDoContato";
 import { useT } from "@/hooks/i18n/useT";
 import { rotuloDoStatus, tomDoStatus } from "@/lib/followup/eventos-legiveis";
 import type { NegocioNaTela } from "@/lib/followup/negocio-do-roteiro";
-import { ListChecks } from "@/lib/ui/icons";
 
 interface Props {
   contactId: string;
@@ -118,8 +117,7 @@ export function RoteirosDoContato({ contactId, variante = "ficha" }: Props) {
   const compacto = variante === "painel";
   const conteudo = (
     <div className="space-y-4" data-testid="roteiros-do-contato">
-      <h3 className="flex items-center gap-2 text-sm font-semibold">
-        <ListChecks size={16} aria-hidden className="text-text-muted" />
+      <h3 className={compacto ? "text-sm font-semibold" : "font-display text-[23px] leading-[1.15] font-semibold"}>
         {t("Respostas dos roteiros de atendimento")}
       </h3>
       {data.map((roteiro) => (
@@ -151,5 +149,5 @@ export function RoteirosDoContato({ contactId, variante = "ficha" }: Props) {
     </div>
   );
 
-  return compacto ? conteudo : <Card className="p-5">{conteudo}</Card>;
+  return compacto ? conteudo : <QuadroDaTela className="lg:col-span-2">{conteudo}</QuadroDaTela>;
 }

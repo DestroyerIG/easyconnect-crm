@@ -5,7 +5,8 @@ import { showApiError } from "@/components/feedback/ApiErrorToast";
 
 interface SnoozeArgs {
   conversation_id: string;
-  duration_hours: 1 | 3 | 24;
+  /** Instante em que a conversa volta, ISO com fuso. */
+  until: string;
 }
 
 interface CancelArgs {
@@ -24,7 +25,7 @@ export function useSnoozeConversation() {
     mutationFn: async (args: SnoozeArgs) =>
       apiClient.post<{ data: { snooze_until: string } }>(
         `/api/v1/conversations/${args.conversation_id}/snooze`,
-        { duration_hours: args.duration_hours },
+        { until: args.until },
       ),
     onError: showApiError,
     onSuccess: (_data, args) => invalidate(args.conversation_id),

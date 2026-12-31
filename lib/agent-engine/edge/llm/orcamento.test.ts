@@ -120,7 +120,7 @@ describe("os textos do plano trazem as duas saídas", () => {
     "%s: aviso da Central e resumo ao atendente falam em pacote extra e em chave própria, e não em orçamento da empresa",
     (causa) => {
       for (const texto of [CORPO_DO_BLOQUEIO_DO_PLANO[causa], RESUMO_DO_HANDOFF_PELO_PLANO[causa]]) {
-        expect(texto).toContain("fale com a ArvisX para contratar um pacote extra");
+        expect(texto).toContain("fale com a EasyConnect para contratar um pacote extra");
         expect(texto).toContain("cadastre uma chave de IA própria em IA › Credenciais");
         expect(texto).not.toMatch(/Uso de IA › Orçamento/);
       }

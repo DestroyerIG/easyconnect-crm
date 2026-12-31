@@ -47,7 +47,7 @@
         {
           "id": "p2",
           "titulo": "Dados e acesso",
-          "texto": "Rolando até o fim aparece \"Dados e acesso\": os pedidos de dados feitos pelos clientes (\"LGPD\"), as chaves para outros sistemas conversarem com o seu (\"API Tokens\"), os dados da linha telefônica para a IA fazer chamadas de voz (\"Trunk SIP\", um serviço de telefonia que não faz parte do que o Arvisx CRM vende) e o endereço de um sistema de fora que a IA pode consultar (\"Servidor MCP externo\"). Cada pessoa só vê os cartões que o cargo dela permite usar, e alguns só aparecem quando o recurso está ligado na instalação: um atendente vê bem menos cartões que a dona da clínica.",
+          "texto": "Rolando até o fim aparece \"Dados e acesso\": os pedidos de dados feitos pelos clientes (\"LGPD\"), as chaves para outros sistemas conversarem com o seu (\"API Tokens\"), os dados da linha telefônica para a IA fazer chamadas de voz (\"Trunk SIP\", um serviço de telefonia que não faz parte do que o EasyConnect CRM vende) e o endereço de um sistema de fora que a IA pode consultar (\"Servidor MCP externo\"). Cada pessoa só vê os cartões que o cargo dela permite usar, e alguns só aparecem quando o recurso está ligado na instalação: um atendente vê bem menos cartões que a dona da clínica.",
           "antes": [],
           "destaques": [
             {

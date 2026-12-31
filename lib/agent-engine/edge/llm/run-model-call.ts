@@ -117,7 +117,7 @@ export { LlmEnderecoExigeChaveDaEmpresaError } from './erro-do-provedor';
 
 /**
  * Teto de gasto esgotado — a classe do upstream (`./erro-do-provedor`) com o
- * gancho do ArvisX: QUEM recusou (Tarefa 8, IA por plano).
+ * gancho do EasyConnect: QUEM recusou (Tarefa 8, IA por plano).
  *
  * Subclasse, e não cópia: `instanceof` contra a classe do upstream continua
  * valendo, e toda a camada importa o erro DAQUI (é o único lugar que o lança).
@@ -624,7 +624,7 @@ export async function aplicarOrcamento(d: EntradaDoGate): Promise<void> {
       });
       if (veredito.acao === 'bloquear') {
         // O item da Central sai no idioma da organização; em pt-BR, o texto da
-        // causa (sem teto, teto ou franquia), com as saídas da ArvisX.
+        // causa (sem teto, teto ou franquia), com as saídas da EasyConnect.
         const idioma = await idiomaDoGate(d.db, d.organizationId);
         await recusarPorTeto(d, {
           refKind: 'plano',
@@ -2225,7 +2225,7 @@ export async function runModelCall(db: pg.Pool, cfg: LlmEdgeConfig, input: RunMo
       // que a assinatura saiu (`limite_de_uso`, `token_expirado`…). Nula fora
       // da queda — inclusive quando a reserva nunca foi acionada. ($24)
       motivoDaQuedaQueCaiu(),
-      // De quem é a chave que pagou (migration 9825, ArvisX): é por ela que o
+      // De quem é a chave que pagou (migration 9825, EasyConnect): é por ela que o
       // teto e a franquia do plano somam só o que a plataforma pagou. Depois das
       // colunas do upstream ($25) e antes do `preview_run_id`, que o upstream
       // exige como ÚLTIMA coluna ($26).

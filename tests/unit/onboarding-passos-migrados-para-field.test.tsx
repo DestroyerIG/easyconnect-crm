@@ -87,7 +87,7 @@ describe("welcome: formulário migrado para Field", () => {
     expect(screen.getByRole("button", { name: "Continuar" })).toBeEnabled();
   });
 
-  // ArvisX: o boas-vindas segue o protótipo (campos num cartão e, fora dele, a
+  // EasyConnect: o boas-vindas segue o protótipo (campos num cartão e, fora dele, a
   // linha do "Continuar"), sem o rodapé comum `OnboardingActions` do upstream.
   // Fica a intenção que importa: a primária é o submit do formulário.
   it("a primária do rodapé é type=submit", () => {
@@ -150,7 +150,7 @@ describe("setup-ai: formulário migrado para Field e Radio", () => {
     expect(fd.get("name")).toBe("Atendente IA");
   });
 
-  // ArvisX: o rodapé do passo segue o protótipo (Voltar à esquerda; Pular e
+  // EasyConnect: o rodapé do passo segue o protótipo (Voltar à esquerda; Pular e
   // Criar e continuar à direita), sem o `OnboardingActions` do upstream. A
   // intenção continua: Pular (button) antes de Criar e continuar (submit) no DOM.
   it("rodapé: Pular (button) vem antes de Criar e continuar (submit) no DOM", () => {

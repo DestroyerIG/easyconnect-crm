@@ -142,14 +142,20 @@ const ACOES = [
   { id: "buscar-na-conversa", rotulo: "Buscar nesta conversa" },
   { id: "acao-assumir", rotulo: "Assumir" },
   { id: "acao-liberar", rotulo: "Liberar" },
-  { id: "devolver-ao-automatico", rotulo: "Devolver ao automático" },
+  { id: "devolver-ao-automatico", rotulo: "Devolver para a IA" },
   { id: "acao-transferir", rotulo: "Transferir" },
+  { id: "acao-ligar", rotulo: "Ligar" },
   { id: "acao-fechar", rotulo: "Fechar" },
+  { id: "acao-fechar-menu", rotulo: "Fechar conversa" },
+  { id: "acao-abrir-lead", rotulo: "Abrir negócio" },
+  { id: "acao-marcar-horario", rotulo: "Marcar horário" },
+  { id: "acao-criar-tarefa", rotulo: "Criar tarefa" },
+  { id: "acao-exemplo-ia", rotulo: "Usar como exemplo para a IA" },
+  { id: "exportar-conversa", rotulo: "Baixar em PDF" },
   { id: "acao-reabrir", rotulo: "Reabrir" },
   { id: "acao-ver-contato", rotulo: "Ver contato" },
-  { id: "acao-chamar", rotulo: "Chamar" },
   { id: "acao-reservar-servico", rotulo: "Reservar serviço" },
-  { id: "btn-videochamada", rotulo: "Videochamada" },
+  { id: "btn-videochamada-menu", rotulo: "Videochamada" },
   { id: "convidar-participante", rotulo: "Convidar" },
   { id: "pausar-o-automatico", rotulo: "Pausar o automático" },
   { id: "ia-com-o-dono", rotulo: "IA com o dono" },
@@ -180,28 +186,29 @@ interface Cenario {
   servidorDeVideo?: string | null;
   /** O que fica À VISTA — as ações do dia a dia. */
   visiveis: string[];
-  /** O que mora no ⋯ — cada uma com ícone, nome e guia. */
+  /** O que mora no ⋯ — cada uma com nome e guia. */
   noMenu: string[];
 }
 
 const FILA: Cenario = {
   nome: "fila — conversa aberta e sem dono",
-  // Protótipo "Órbita": à vista só ícones (o vídeo); toda ação de texto mora no ⋯.
-  visiveis: [
-    "btn-videochamada",
-  ],
+  visiveis: ["acao-ligar", "acao-assumir"],
   noMenu: [
     "buscar-na-conversa",
     "acao-ver-contato",
     "acao-reservar-servico",
-    "acao-assumir",
     "acao-transferir",
     "convidar-participante",
     "acao-lembrar",
-    "acao-chamar",
     "marcar-pessoal",
-    "acao-fechar",
+    "acao-fechar-menu",
     "acao-arquivar",
+    "acao-abrir-lead",
+    "acao-marcar-horario",
+    "acao-criar-tarefa",
+    "acao-exemplo-ia",
+    "exportar-conversa",
+    "btn-videochamada-menu",
   ],
 };
 
@@ -212,10 +219,7 @@ const MINHA_TRAVADA: Cenario = {
     assignee_kind: "user",
     bot_silenced_until: new Date(Date.now() + 10 * 60_000).toISOString(),
   },
-  // Protótipo "Órbita": à vista só ícones (o vídeo); toda ação de texto mora no ⋯.
-  visiveis: [
-    "btn-videochamada",
-  ],
+  visiveis: ["acao-ligar", "acao-fechar"],
   noMenu: [
     "buscar-na-conversa",
     "acao-ver-contato",
@@ -226,54 +230,60 @@ const MINHA_TRAVADA: Cenario = {
     "acao-transferir",
     "convidar-participante",
     "acao-lembrar",
-    "acao-chamar",
     "marcar-pessoal",
-    "acao-fechar",
+    "acao-fechar-menu",
     "acao-arquivar",
+    "acao-abrir-lead",
+    "acao-marcar-horario",
+    "acao-criar-tarefa",
+    "acao-exemplo-ia",
+    "exportar-conversa",
+    "btn-videochamada-menu",
   ],
 };
 
 const ENCERRADA: Cenario = {
   nome: "encerrada — o par Fechar/Reabrir vira Reabrir, e adiar sai de cena",
   conversa: { status: "closed" },
-  // Protótipo "Órbita": à vista só ícones (o vídeo); toda ação de texto mora no ⋯.
-  visiveis: [
-    "btn-videochamada",
-  ],
+  visiveis: ["acao-ligar", "acao-reabrir"],
   noMenu: [
     "buscar-na-conversa",
     "acao-ver-contato",
     "acao-reservar-servico",
-    "acao-assumir",
     "convidar-participante",
-    "acao-chamar",
     "marcar-pessoal",
-    "acao-reabrir",
     "acao-arquivar",
+    "acao-abrir-lead",
+    "acao-marcar-horario",
+    "acao-criar-tarefa",
+    "acao-exemplo-ia",
+    "exportar-conversa",
+    "btn-videochamada-menu",
   ],
 };
 
 const COM_DONO_AUTO_DE_PE: Cenario = {
   nome: "com dono e o automático de pé — pausar é gesto PRÓPRIO aqui",
   conversa: { assigned_to_user_id: "u2", assignee_kind: "user" },
-  // Protótipo "Órbita": à vista só ícones (o vídeo); toda ação de texto mora no ⋯.
-  visiveis: [
-    "btn-videochamada",
-  ],
+  visiveis: ["acao-ligar", "acao-assumir"],
   noMenu: [
     "buscar-na-conversa",
     "acao-ver-contato",
     "acao-reservar-servico",
-    "acao-assumir",
     "pausar-o-automatico",
     "ia-com-o-dono",
     "acao-transferir",
     "convidar-participante",
     "acao-lembrar",
-    "acao-chamar",
     "marcar-pessoal",
-    "acao-fechar",
+    "acao-fechar-menu",
     "acao-arquivar",
+    "acao-abrir-lead",
+    "acao-marcar-horario",
+    "acao-criar-tarefa",
+    "acao-exemplo-ia",
+    "exportar-conversa",
+    "btn-videochamada-menu",
   ],
 };
 
@@ -291,47 +301,48 @@ const ASSUMIDA_POR_OUTRA_PESSOA: Cenario = {
     assignee_kind: "user",
     bot_silenced_until: "infinity",
   },
-  // Protótipo "Órbita": à vista só ícones (o vídeo); toda ação de texto mora no ⋯.
-  // ArvisX: "Assumir" continua ao alcance — no ⋯, como nos outros cenários.
-  visiveis: [
-    "btn-videochamada",
-  ],
+  visiveis: ["acao-ligar", "acao-assumir"],
   noMenu: [
     "buscar-na-conversa",
     "acao-ver-contato",
     "acao-reservar-servico",
-    "acao-assumir",
     "devolver-ao-automatico",
     "ia-com-o-dono",
     "acao-transferir",
     "convidar-participante",
     "acao-lembrar",
-    "acao-chamar",
     "marcar-pessoal",
-    "acao-fechar",
+    "acao-fechar-menu",
     "acao-arquivar",
+    "acao-abrir-lead",
+    "acao-marcar-horario",
+    "acao-criar-tarefa",
+    "acao-exemplo-ia",
+    "exportar-conversa",
+    "btn-videochamada-menu",
   ],
 };
 
 const PESSOAL: Cenario = {
   nome: "contato marcado como pessoal — o par do menu inverte",
   contato: { is_personal: true },
-  // Protótipo "Órbita": à vista só ícones (o vídeo); toda ação de texto mora no ⋯.
-  visiveis: [
-    "btn-videochamada",
-  ],
+  visiveis: ["acao-ligar", "acao-assumir"],
   noMenu: [
     "buscar-na-conversa",
     "acao-ver-contato",
     "acao-reservar-servico",
-    "acao-assumir",
     "acao-transferir",
     "convidar-participante",
     "acao-lembrar",
-    "acao-chamar",
     "desmarcar-pessoal",
-    "acao-fechar",
+    "acao-fechar-menu",
     "acao-arquivar",
+    "acao-abrir-lead",
+    "acao-marcar-horario",
+    "acao-criar-tarefa",
+    "acao-exemplo-ia",
+    "exportar-conversa",
+    "btn-videochamada-menu",
   ],
 };
 
@@ -464,15 +475,13 @@ describe("#3003 — a barra enxuta: as ações do dia a dia ficam, o resto vai p
     const gatilho = screen.getByTestId("menu-de-acoes");
     expect(gatilho, "o cabeçalho não tem o menu ⋯ — as ações secundárias não têm para onde ir").toBeTruthy();
     // Alcançável por nome, como qualquer outro controle do cabeçalho.
-    expect(screen.getByRole("button", { name: "Mais ações" })).toBe(gatilho);
-    // Alvo de dedo no celular: 44px (`w-11`, e `h-11` vem do `size="sm"`);
-    // o `w-8` só a partir de `lg`. Sem prefixo, o ⋯ volta a ter 32px no toque.
-    expect(gatilho.className.split(/\s+/)).toContain("w-11");
-    expect(gatilho.className.split(/\s+/)).not.toContain("w-8");
+    expect(screen.getByRole("button", { name: "Mais ações da conversa" })).toBe(gatilho);
+    // Alvo de dedo: 44px em qualquer largura.
+    expect(gatilho.className.split(/\s+/)).toContain("size-11");
   });
 });
 
-describe("#3003 — cada item do menu tem ícone, nome e uma guia que diz o EFEITO", () => {
+describe("#3003 — cada item do menu tem nome e uma guia que diz o EFEITO", () => {
   for (const cenario of CENARIOS) {
     it(`${cenario.nome}: os ${cenario.noMenu.length} itens do ⋯`, async () => {
       montar(cenario);
@@ -483,12 +492,6 @@ describe("#3003 — cada item do menu tem ícone, nome e uma guia que diz o EFEI
         const nome = (item.getAttribute("aria-label") ?? item.textContent ?? "").trim();
         expect(nome, `item sem nome no menu: ${item.outerHTML}`).not.toBe("");
 
-        // ÍCONE: o `<svg>` do Phosphor. É o que a issue pede ("com ícone e nome")
-        // e é o que diferencia a linha de menu de um botão empilhado.
-        expect(
-          item.querySelector("svg"),
-          `"${nome}" está no menu sem ícone — a issue pede ícone e nome`,
-        ).not.toBeNull();
 
         // GUIA: uma linha, no `title`, dizendo a CONSEQUÊNCIA. A régua é a mesma
         // do #3041 na barra, e ela não pode ser o rótulo repetido — um `title`
@@ -517,7 +520,7 @@ describe("#3003 — o menu respeita as MESMAS condições da barra", () => {
     montar({ ...FILA, servidorDeVideo: null });
     const menu = await conteudoDoMenu();
     expect(
-      within(menu).queryByTestId("btn-videochamada-menu") ?? screen.queryByTestId("btn-videochamada"),
+      within(menu).queryByTestId("btn-videochamada-menu") ,
       "o menu prometeu uma videochamada que a instalação não tem",
     ).toBeNull();
   });
@@ -525,24 +528,16 @@ describe("#3003 — o menu respeita as MESMAS condições da barra", () => {
   it("sem telefone no contato, o item de chamada não existe", async () => {
     montar({ ...FILA, contato: { phone_number: null } });
     const menu = await conteudoDoMenu();
-    expect(within(menu).queryByTestId("acao-chamar")).toBeNull();
+    expect(within(menu).queryByTestId("acao-ligar-menu")).toBeNull();
+    expect(screen.queryByTestId("acao-ligar")).toBeNull();
   });
 
   it("na conversa já arquivada, 'Arquivar' sai do menu — arquivar de novo não é gesto", async () => {
     montar({
       ...FILA,
       conversa: { status: "archived" },
-      visiveis: ["btn-videochamada"],
-      noMenu: [
-        "buscar-na-conversa",
-        "acao-ver-contato",
-        "acao-chamar",
-        "acao-reservar-servico",
-        "acao-assumir",
-        "convidar-participante",
-        "marcar-pessoal",
-        "acao-reabrir",
-      ],
+      visiveis: [],
+      noMenu: [],
     });
     const menu = await conteudoDoMenu();
     expect(within(menu).queryByTestId("acao-arquivar")).toBeNull();

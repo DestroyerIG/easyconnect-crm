@@ -4,7 +4,7 @@ Escopo: tudo que o cliente usa dentro do CRM. Ficou de fora o que é de quem adm
 
 - Lições: **1080 de 1090** passos com foto, em **58 módulos**.
 - Histórias por nicho: **104 de 104** cenas com foto, em **26 jornadas** (10 nichos).
-- Formato: WebP q80, 2160×1350 (16:10), pt-BR, menu ARVISX CRM, dados fictícios (clínica Bem Viver e demos por nicho).
+- Formato: WebP q80, 2160×1350 (16:10), pt-BR, menu EASYCONNECT CRM, dados fictícios (clínica Bem Viver e demos por nicho).
 - Destaques: só medidas em `capturas.json`; a página desenha as caixas.
 
 ## Passos sem foto (texto + aviso de `AVISOS-MODULOS-TECNICOS.json`)

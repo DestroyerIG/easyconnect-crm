@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { Campo, CAMPO } from "@/components/tela/Campo";
+import { SecaoDaTela } from "@/components/tela/SecaoDaTela";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { etapasPorFunil, useEtapasDeGatilho } from "@/hooks/followup/useEtapasDeGatilho";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
@@ -23,7 +23,7 @@ interface RegraSemFunil {
 type Escolha = { tipo: "hospedagem" } | { tipo: "existente"; funilId: string; etapas: Partial<Record<StatusCanonico, string>> };
 
 /**
- * Aba Funil e jornada. Todo hotel tem funil (decisão 5): cada reserva é um
+ * Funil e automações. Todo hotel tem funil (decisão 5): cada reserva é um
  * negócio, finalizada = ganho, cancelada = perdido. Antes de confirmar, a tela
  * lista as automações de ganho/perda sem filtro de funil — elas passariam a
  * rodar para as reservas. Depois, as automações prontas, criadas desligadas.
@@ -39,6 +39,11 @@ export function AbaFunilEJornada({ hotel, aoMudar }: { hotel: HotelDetalhado; ao
   const [ocupado, setOcupado] = useState(false);
   const [jornada, setJornada] = useState<{ criadas: number; ja_existiam: number; aviso?: string } | null>(null);
   const [erroDaJornada, setErroDaJornada] = useState<string | null>(null);
+
+  function limpar() {
+    setEscolha(null);
+    setRegrasSemFunil(null);
+  }
 
   async function preparar(nova: Escolha) {
     setEscolha(nova);
@@ -95,71 +100,78 @@ export function AbaFunilEJornada({ hotel, aoMudar }: { hotel: HotelDetalhado; ao
     (escolha?.tipo === "existente" && STATUS_CANONICOS.every((s) => Boolean(escolha.etapas[s])));
 
   return (
-    <div className="space-y-6">
-      <Card className="space-y-4 p-6">
-        <p className="font-medium">{t("Funil das reservas")}</p>
-        <p className="text-sm">
+    <div className="grid gap-5">
+      <SecaoDaTela titulo={t("Funil das reservas")} frase={t("Cada reserva vira um negócio: finalizada é ganho, cancelada é perda.")}>
+        <p>
           {hotel.funil_id
             ? `${t("Funil atual:")} ${funilAtual?.nome ?? (carregando ? t("Carregando…") : t("(funil arquivado ou removido)"))}`
             : t("Este hotel ainda não tem funil. Sem funil, a reserva não vira negócio.")}
         </p>
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" disabled={ocupado} onClick={() => void preparar({ tipo: "hospedagem" })}>
-            {t("Criar funil Hospedagem")}
-          </Button>
-          <Select
+        <Campo nome={t("Escolher um funil existente")} para="funil-do-hotel">
+          <select
+            id="funil-do-hotel"
+            className={CAMPO}
             value={escolha?.tipo === "existente" ? escolha.funilId : ""}
-            onValueChange={(funilId) => void preparar({ tipo: "existente", funilId, etapas: {} })}
             disabled={ocupado || carregando}
+            onChange={(e) => {
+              if (e.target.value) void preparar({ tipo: "existente", funilId: e.target.value, etapas: {} });
+              else limpar();
+            }}
           >
-            <SelectTrigger className="w-64" aria-label={t("Escolher um funil existente")}>
-              <SelectValue placeholder={t("Escolher um funil existente")} />
-            </SelectTrigger>
-            <SelectContent>
-              {funis.map((f) => (
-                <SelectItem key={f.id} value={f.id}>
-                  {f.nome}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+            <option value="">{t("Escolha")}</option>
+            {funis.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.nome}
+              </option>
+            ))}
+          </select>
+        </Campo>
+        <Button
+          type="button"
+          variant="outline"
+          className="w-fit"
+          disabled={ocupado}
+          aria-pressed={escolha?.tipo === "hospedagem"}
+          onClick={() => void preparar({ tipo: "hospedagem" })}
+        >
+          {t("Criar funil Hospedagem")}
+        </Button>
 
         {escolha?.tipo === "existente" && funilEscolhido && (
-          <div className="space-y-2">
-            <p className="text-sm">{t("Em que etapa fica a reserva em cada status:")}</p>
+          <div className="grid gap-3">
+            <p className="font-semibold">{t("Em que etapa fica a reserva em cada situação:")}</p>
             {STATUS_CANONICOS.map((s) => (
-              <div key={s} className="grid items-center gap-2 sm:grid-cols-[12rem_1fr]">
-                <span className="text-sm">{t(ROTULO_DO_STATUS[s])}</span>
-                <Select
+              <div key={s} className="grid items-center gap-2 sm:grid-cols-[12rem_minmax(0,1fr)]">
+                <label htmlFor={`etapa-${s}`}>{t(ROTULO_DO_STATUS[s])}</label>
+                <select
+                  id={`etapa-${s}`}
+                  className={CAMPO}
                   value={escolha.etapas[s] ?? ""}
-                  onValueChange={(etapa) => setEscolha({ ...escolha, etapas: { ...escolha.etapas, [s]: etapa } })}
+                  onChange={(e) =>
+                    setEscolha({ ...escolha, etapas: { ...escolha.etapas, [s]: e.target.value || undefined } })
+                  }
                 >
-                  <SelectTrigger aria-label={t(ROTULO_DO_STATUS[s])}>
-                    <SelectValue placeholder={t("Etapa")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {funilEscolhido.etapas.map((e) => (
-                      <SelectItem key={e.stageId} value={e.stageId}>
-                        {e.stageName}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  <option value="">{t("Etapa")}</option>
+                  {funilEscolhido.etapas.map((e) => (
+                    <option key={e.stageId} value={e.stageId}>
+                      {e.stageName}
+                    </option>
+                  ))}
+                </select>
               </div>
             ))}
           </div>
         )}
 
         {escolha && regrasSemFunil && regrasSemFunil.length > 0 && (
-          <div className="space-y-2 rounded-md border border-warning-border bg-warning-bg p-4 text-sm">
+          <div className="quina-p grid gap-2 bg-[#ffe3dc] px-4 py-3 text-[#a3240d] dark:bg-[#4d202c] dark:text-[#ffb09e]">
             <p>
-              {t("Estas automações rodam quando QUALQUER negócio é ganho ou perdido — inclusive as reservas finalizadas e canceladas:")}
+              {t("Estas automações rodam quando qualquer negócio é ganho ou perdido, inclusive as reservas finalizadas e canceladas:")}
             </p>
             <ul className="list-disc pl-5">
               {regrasSemFunil.map((r) => (
                 <li key={r.id}>
-                  <Link className="underline" href={`/app/webhooks/automacoes/${r.id}`} target="_blank">
+                  <Link className="font-semibold underline" href={`/app/webhooks/automacoes/${r.id}`} target="_blank">
                     {r.name}
                   </Link>
                 </li>
@@ -170,52 +182,54 @@ export function AbaFunilEJornada({ hotel, aoMudar }: { hotel: HotelDetalhado; ao
         )}
 
         {escolha && regrasSemFunil && (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button type="button" disabled={ocupado || !escolhaCompleta} onClick={() => void confirmar()}>
               {t("Confirmar funil")}
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                setEscolha(null);
-                setRegrasSemFunil(null);
-              }}
-            >
+            <Button type="button" variant="outline" onClick={limpar}>
               {t("Cancelar")}
             </Button>
           </div>
         )}
-      </Card>
+      </SecaoDaTela>
 
-      <Card className="space-y-3 p-6">
-        <p className="font-medium">{t("Automações prontas da estadia")}</p>
-        <p className="text-sm text-text-muted">
-          {t("Confirmação da reserva, véspera da chegada, boas-vindas no check-in, nota no check-out, pedido de avaliação e nota baixa vira tarefa. Todas nascem desligadas.")}
-        </p>
+      <SecaoDaTela
+        titulo={t("Automações da estadia")}
+        frase={t("Confirmação da reserva, véspera da chegada, boas-vindas, nota na saída, pedido de avaliação e nota baixa que vira tarefa.")}
+      >
+        <p className="text-text-muted">{t("Todas nascem desligadas. Você revisa o texto e liga cada uma.")}</p>
         {!hotel.channel_session_id && (
-          <p className="text-sm text-warning-fg">{t("Escolha o número de WhatsApp do hotel em Dados antes de criar as automações.")}</p>
+          <p className="text-error-fg">{t("Escolha o número de WhatsApp do hotel em Dados antes de criar as automações.")}</p>
         )}
-        <Button type="button" disabled={ocupado || !hotel.channel_session_id} onClick={() => void criarJornada()}>
-          {t("Criar automações prontas (desligadas)")}
+        <Button
+          type="button"
+          className="w-fit"
+          disabled={ocupado || !hotel.channel_session_id}
+          onClick={() => void criarJornada()}
+        >
+          {t("Criar automações prontas")}
         </Button>
-        {erroDaJornada && <p className="text-sm text-destructive">{erroDaJornada}</p>}
+        {erroDaJornada && (
+          <p role="alert" className="text-error-fg">
+            {erroDaJornada}
+          </p>
+        )}
         {jornada && (
-          <div className="space-y-1 text-sm">
+          <div className="grid gap-1" role="status">
             <p>
               {t("{n} automações criadas.").replace("{n}", String(jornada.criadas))}{" "}
               {jornada.ja_existiam > 0 && t("{n} já existiam.").replace("{n}", String(jornada.ja_existiam))}
             </p>
-            {jornada.aviso && <p className="text-warning-fg">{jornada.aviso}</p>}
-            <p>
-              <Link className="underline" href="/app/webhooks">
-                {t("Abrir as automações")}
-              </Link>{" "}
-              — {t("Revise o texto e ligue cada uma.")}
-            </p>
+            {jornada.aviso && <p className="text-error-fg">{jornada.aviso}</p>}
+            <Link
+              className="inline-flex min-h-11 w-fit items-center font-semibold text-cta-forte underline-offset-4 hover:underline"
+              href="/app/webhooks"
+            >
+              {t("Abrir as automações")}
+            </Link>
           </div>
         )}
-      </Card>
+      </SecaoDaTela>
     </div>
   );
 }

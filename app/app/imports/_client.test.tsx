@@ -3,9 +3,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ImportsListClient } from "./_client";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
-  useUser: () => ({ id: "user-1" }),
-  useActiveOrg: () => ({ role: "agent" }),
+  useAuth: () => ({ user: { id: "user-1", is_platform_admin: false }, activeOrg: { id: "o-1", role: "agent" } }),
 }));
 
 afterEach(() => vi.unstubAllGlobals());
@@ -40,7 +40,8 @@ describe("lista de importações", () => {
     expect(await screen.findByRole("link", { name: "arquivo-1.csv" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Próxima página" }));
     expect(await screen.findByRole("link", { name: "arquivo-2.csv" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Arquivo/ }));
+    await user.click(screen.getByRole("button", { name: "Ordenar" }));
+    await user.click(await screen.findByRole("menuitemradio", { name: "Nome, de A a Z" }));
     expect(await screen.findByRole("link", { name: "arquivo-1.csv" })).toBeInTheDocument();
     expect(fetcher).toHaveBeenLastCalledWith(expect.stringContaining("order_by=filename"));
   });

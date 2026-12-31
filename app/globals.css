@@ -30,32 +30,32 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /* ─────────────────────────────────────────────────────────────────────────
-   ArvisX CRM — Design System tokens (Sage palette · density Aerada)
+   EasyConnect CRM — Design System tokens (Sage palette · density Aerada)
    Source of truth: /app/design/lib/tokens.ts (PALETTES.sage)
    Light + dark drawn separately (NOT inverted).
    ───────────────────────────────────────────────────────────────────────── */
 
 :root {
   /* Surfaces (light) */
-  --color-bg: #eff0f2;
+  --color-bg: #f4f7fd;
   --color-surface: #ffffff;
-  --color-surface-elevated: #e7e9ec;
+  --color-surface-elevated: #e9effb;
   /* protótipo `--c-surface-3` (trilho do interruptor desligado) */
-  --color-surface-3: #dde0e4;
-  --color-overlay: rgba(15, 18, 22, 0.36);
+  --color-surface-3: #dde6f7;
+  --color-overlay: rgba(5, 15, 78, 0.55);
 
   /* Text (light) */
-  --color-text: #1a1d21;
-  --color-text-muted: #474c54;
-  --color-text-subtle: #5e636b;
+  --color-text: #0a1648;
+  --color-text-muted: #4a5680;
+  --color-text-subtle: #56628c;
 
   /* Borders (light) */
-  --color-border: #dcdfe3;
-  --color-border-strong: #c4c8ce;
+  --color-border: #d8e2f6;
+  --color-border-strong: #b9c8ea;
   /* Borda de CONTROLE (campo, seletor): 3:1 contra bg/surface/surface-elevated
-     (WCAG 1.4.11). `border` e `border-strong` seguem decorativas. ArvisX: tom
+     (WCAG 1.4.11). `border` e `border-strong` seguem decorativas. EasyConnect: tom
      da paleta Sage (3,2:1 contra #eef2f1, 3,6:1 contra #ffffff). */
-  --color-border-control: #7c8189;
+  --color-border-control: #7384b3;
 
   /* ---- Identidade de canal (#4094) -------------------------------------
    * A cor da faixa/ícone que marca DE ONDE veio a mensagem (aviso da esquina
@@ -74,32 +74,32 @@
   --color-canal-sms: #b45309;
 
   /* Accent — Sage (11 stops) */
-  --color-accent-50: #eff7f3;
-  --color-accent-100: #dbede3;
-  --color-accent-200: #b6d9c6;
-  --color-accent-300: #86bea1;
-  --color-accent-400: #56a47f;
-  --color-accent-500: #318b65;
-  --color-accent-600: #1c6e4d;
-  --color-accent-700: #1e583f;
-  --color-accent-800: #1d4835;
-  --color-accent-900: #1c3d2e;
-  --color-accent-950: #0e2118;
+  --color-accent-50: #f0f5ff;
+  --color-accent-100: #dce7ff;
+  --color-accent-200: #b5cdff;
+  --color-accent-300: #81a9ff;
+  --color-accent-400: #5083ff;
+  --color-accent-500: #255bff;
+  --color-accent-600: #0b34e0;
+  --color-accent-700: #0c31af;
+  --color-accent-800: #0e2d8c;
+  --color-accent-900: #102a73;
+  --color-accent-950: #081844;
   --color-accent: var(--color-accent-600);
   --color-accent-fg: #ffffff;
   --color-accent-soft: var(--color-accent-100);
   --color-accent-hover: var(--color-accent-500);
 
-  /* ArvisX, design "Folha" — ação principal (a tinta escura; o ouro é `--color-brand`,
+  /* EasyConnect, design "Folha" — ação principal (a tinta escura; o ouro é `--color-brand`,
      só onde há agente de IA) e o menu solto sobre a névoa. `--color-cta*` é o que o botão
      primário pinta; numa instalação com cor própria, `cssDaMarca` sobrescreve os
      três com o accent calculado, para a marca do revendedor valer no botão também. */
-  --color-brand: #2e9b6e;
-  --color-cta: #3d434b;
+  --color-brand: #1593ff;
+  --color-cta: #0b34e0;
   --color-cta-fg: #ffffff;
-  --color-cta-hover: #2e333a;
-  --color-cta-leve: #e7e9ec;
-  --color-cta-forte: #3d434b;
+  --color-cta-hover: #0c31af;
+  --color-cta-leve: #dce7ff;
+  --color-cta-forte: #0b34e0;
   /* Design "Órbita" (protótipo frontend-novo): o OURO do logo como SINAL — IA,
      seleção, destaque, item ativo do menu, aba ativa. Nunca é a cor de ação
      (essa é `--color-cta`, que a marca do revendedor sobrescreve). Sem o sufixo
@@ -107,10 +107,10 @@
      pela rampa do accent, e o ouro não sai da rampa.
      `--color-on-status` é o texto sobre cor de status CHEIA (badge, botão de
      perigo): branco no claro, escuro no escuro, onde os status clareiam. */
-  --color-ouro: #2e9b6e;
-  --color-ouro-texto: #1c6e4d;
-  --color-ouro-fundo: #e7f5ee;
-  --color-ouro-linha: #bde2cf;
+  --color-ouro: #1593ff;
+  --color-ouro-texto: #0a4fc4;
+  --color-ouro-fundo: #e3f1ff;
+  --color-ouro-linha: #a9d3ff;
   --color-on-status: #ffffff;
 
   /* Painéis (kit `components/painel/`): cores das SÉRIES dos gráficos, na ordem
@@ -122,18 +122,18 @@
      "outros", perdidos); `grade` é o fio horizontal do gráfico. A rampa
      `ordinal` (clara → escura, um matiz só) é a do funil.
      Fora do `@theme` de propósito: entram por `var()`, não por utilitário. */
-  --color-grafico-1: #2e9b6e;
-  --color-grafico-2: #2a78d6;
-  --color-grafico-3: #eb6834;
-  --color-grafico-4: #6250d6;
-  --color-grafico-5: #eda100;
-  --color-grafico-anterior: #b8bcc3;
-  --color-grafico-grade: #e9ebee;
-  --color-grafico-ordinal-1: #86bea1;
-  --color-grafico-ordinal-2: #56a47f;
-  --color-grafico-ordinal-3: #318b65;
-  --color-grafico-ordinal-4: #1c6e4d;
-  --color-grafico-ordinal-5: #1e583f;
+  --color-grafico-1: #0b34e0;
+  --color-grafico-2: #f0603f;
+  --color-grafico-3: #0a9cc4;
+  --color-grafico-4: #8a5cf0;
+  --color-grafico-5: #d99a00;
+  --color-grafico-anterior: #b4c0dd;
+  --color-grafico-grade: #e3ebfa;
+  --color-grafico-ordinal-1: #81a9ff;
+  --color-grafico-ordinal-2: #5083ff;
+  --color-grafico-ordinal-3: #255bff;
+  --color-grafico-ordinal-4: #0b34e0;
+  --color-grafico-ordinal-5: #102a73;
 
   /* Órbita (2ª passada): cor do avatar do contato (`.avatar` com `--_c` no
      protótipo). Uma cor por contato, escolhida pelo ID em
@@ -142,53 +142,53 @@
      por isso não mudam com o tema. Uso: `style={{ background: "var(--color-avatar-3)" }}`.
      Fora do `@theme` de propósito: não há utilitário `bg-avatar-*`. */
   --color-avatar-fg: #ffffff;
-  --color-avatar-1: #b14e3a;
-  --color-avatar-2: #3f6e9c;
-  --color-avatar-3: #8e4f8b;
-  --color-avatar-4: #2f6b5e;
-  --color-avatar-5: #7a5a2e;
-  --color-avatar-6: #6a5a9e;
-  --color-avatar-7: #2e7e86;
-  --color-avatar-8: #9b6b1e;
-  --color-avatar-9: #4f6286;
-  --color-avatar-10: #a8475b;
-  --color-avatar-11: #3d7f5a;
-  --color-avatar-12: #3b5ba9;
+  --color-avatar-1: #4c5fc9;
+  --color-avatar-2: #3b4a86;
+  --color-avatar-3: #0a2bb8;
+  --color-avatar-4: #0b6ea6;
+  --color-avatar-5: #1273d6;
+  --color-avatar-6: #5264c9;
+  --color-avatar-7: #0a5f8f;
+  --color-avatar-8: #2650d8;
+  --color-avatar-9: #4a5a92;
+  --color-avatar-10: #14559e;
+  --color-avatar-11: #2f5fb0;
+  --color-avatar-12: #071a78;
   --color-sidebar: #ffffff;
-  --color-sidebar-fg: #474c54;
-  --color-sidebar-muted: #5e636b;
-  --color-sidebar-border: #dcdfe3;
-  --color-sidebar-hover: #e7e9ec;
-  --color-sidebar-active: #e7f5ee;
-  --color-sidebar-active-fg: #1a1d21;
+  --color-sidebar-fg: #4a5680;
+  --color-sidebar-muted: #56628c;
+  --color-sidebar-border: #d8e2f6;
+  --color-sidebar-hover: #e9effb;
+  --color-sidebar-active: #dce7ff;
+  --color-sidebar-active-fg: #0a1648;
 
   /* Neutrals — greige (11 stops, light) */
-  --color-neutral-50: #f6f7f8;
-  --color-neutral-100: #eceef0;
-  --color-neutral-200: #e2e4e7;
-  --color-neutral-300: #d6d9dd;
-  --color-neutral-400: #bcc0c6;
-  --color-neutral-500: #8f949b;
-  --color-neutral-600: #5e636b;
-  --color-neutral-700: #474c54;
-  --color-neutral-800: #2c3036;
-  --color-neutral-900: #1a1d21;
-  --color-neutral-950: #0f1113;
+  --color-neutral-50: #f7f9fe;
+  --color-neutral-100: #eef3fc;
+  --color-neutral-200: #e1e9f8;
+  --color-neutral-300: #cfdaf1;
+  --color-neutral-400: #b0bedf;
+  --color-neutral-500: #8392ba;
+  --color-neutral-600: #56628c;
+  --color-neutral-700: #4a5680;
+  --color-neutral-800: #1f2d63;
+  --color-neutral-900: #0a1648;
+  --color-neutral-950: #050c2e;
 
   /* States (light). Os fundos `-bg` são opacos, como o `--c-*-soft` da
      paleta b-cinza-verde do protótipo (translúcido ficava acinzentado no fundo cinza). */
-  --color-success: #1b7650;
-  --color-success-bg: #eaf6ef;
-  --color-success-fg: #14593c;
-  --color-warning: #9a5e0c;
-  --color-warning-bg: #fdf4e6;
-  --color-warning-fg: #6f4409;
-  --color-error: #b42f2f;
-  --color-error-bg: #fcedeb;
-  --color-error-fg: #8a2222;
-  --color-info: #2860c0;
-  --color-info-bg: #edf2fc;
-  --color-info-fg: #1d4790;
+  --color-success: #0a7a5c;
+  --color-success-bg: #dcf5ec;
+  --color-success-fg: #075a44;
+  --color-warning: #8f5600;
+  --color-warning-bg: #fff3dc;
+  --color-warning-fg: #6b4000;
+  --color-error: #b92c12;
+  --color-error-bg: #ffe6e0;
+  --color-error-fg: #8f200b;
+  --color-info: #0b5bcc;
+  --color-info-bg: #e3f0ff;
+  --color-info-fg: #0a3f94;
 
   /* Spacing (4-base) */
   --space-0: 0px;
@@ -210,18 +210,18 @@
   --radius-none: 0px;
   /* Folha suave (16/11/2026): cantos maiores em tudo; o que se clica (botão,
      etiqueta, item do menu) vai além e usa a pílula (`rounded-full`). */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 18px;
   --radius-full: 9999px;
 
   /* Shadows — desaturated, neutral-based */
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05), 0 1px 1px rgba(0, 0, 0, 0.03);
-  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.12), 0 4px 10px rgba(0, 0, 0, 0.05);
-  --shadow-xl: 0 18px 44px rgba(0, 0, 0, 0.12), 0 4px 10px rgba(0, 0, 0, 0.05);
+  --shadow-xs: 0 1px 2px rgba(7, 26, 120, 0.05);
+  --shadow-sm: 0 1px 2px rgba(7, 26, 120, 0.05), 0 10px 28px -18px rgba(7, 26, 120, 0.22);
+  --shadow-md: 0 1px 2px rgba(7, 26, 120, 0.05), 0 12px 28px -14px rgba(7, 26, 120, 0.28);
+  --shadow-lg: 0 24px 48px -18px rgba(7, 26, 120, 0.35), 0 4px 10px rgba(7, 26, 120, 0.06);
+  --shadow-xl: 0 30px 60px -20px rgba(7, 26, 120, 0.4), 0 4px 10px rgba(7, 26, 120, 0.06);
 
   /* Density — Aerada */
   --density-row: 56px;
@@ -329,10 +329,20 @@
   --agenda-pessoa-6: #608bda; /* índigo */
   --agenda-pessoa-7: #7b5bad; /* violeta */
   --agenda-pessoa-8: #cc77b1; /* framboesa */
+
+  /* EasyConnect: a barra do topo (menu) e o sinal "cliente esperando". A barra segue a
+     rampa da marca: numa instalação com cor própria, o topo acompanha. */
+  --color-espera: #ff5a3c;
+  --color-espera-fg: #2a0600;
+  --color-espera-texto: #b92c12;
+  /* A "quina": dois cantos vivos e dois redondos, a forma da marca. Deriva dos raios, então
+     o Arredondamento da tela Aparência também a muda. */
+  --quina: var(--radius-sm) var(--radius-xl) var(--radius-sm) var(--radius-xl);
+  --quina-p: 4px var(--radius-lg) 4px var(--radius-lg);
 }
 
 .fundo-do-editor-canvas {
-  /* ArvisX: a folha (design "Folha") tira `--folha-vao` (18px) da altura da janela. Sem esse desconto o
+  /* EasyConnect: a folha (design "Folha") tira `--folha-vao` (18px) da altura da janela. Sem esse desconto o
      editor passava 18px da tela: a página rolava, o canto do desenho ficava cortado e o screenshot de
      página inteira redimensionava a janela e fechava o popover do gatilho (e2e da 1.145). */
   --altura-do-editor: calc(
@@ -389,19 +399,19 @@
    (lib/branding/css.ts), que só ganha consumidor com a tela de marca.
    ───────────────────────────────────────────────────────────────────────── */
 [data-theme="light"] {
-  --color-bg: #eff0f2;
+  --color-bg: #f4f7fd;
   --color-surface: #ffffff;
-  --color-surface-elevated: #e7e9ec;
-  --color-surface-3: #dde0e4;
-  --color-overlay: rgba(15, 18, 22, 0.36);
-  --color-text: #1a1d21;
-  --color-text-muted: #474c54;
-  --color-text-subtle: #5e636b;
-  --color-border: #dcdfe3;
-  --color-border-strong: #c4c8ce;
+  --color-surface-elevated: #e9effb;
+  --color-surface-3: #dde6f7;
+  --color-overlay: rgba(5, 15, 78, 0.55);
+  --color-text: #0a1648;
+  --color-text-muted: #4a5680;
+  --color-text-subtle: #56628c;
+  --color-border: #d8e2f6;
+  --color-border-strong: #b9c8ea;
   /* Borda de CONTROLE (campo, seletor): 3:1 contra bg/surface/surface-elevated
      (WCAG 1.4.11). `border` e `border-strong` seguem decorativas. */
-  --color-border-control: #7c8189;
+  --color-border-control: #7384b3;
 
   /* ---- Identidade de canal (#4094) -------------------------------------
    * A cor da faixa/ícone que marca DE ONDE veio a mensagem (aviso da esquina
@@ -423,16 +433,16 @@
   --color-accent-soft: var(--color-accent-100);
   --color-accent-hover: var(--color-accent-500);
 
-  /* ArvisX, design "Folha" — ação principal (a tinta escura; o ouro é `--color-brand`,
+  /* EasyConnect, design "Folha" — ação principal (a tinta escura; o ouro é `--color-brand`,
      só onde há agente de IA) e o menu solto sobre a névoa. `--color-cta*` é o que o botão
      primário pinta; numa instalação com cor própria, `cssDaMarca` sobrescreve os
      três com o accent calculado, para a marca do revendedor valer no botão também. */
-  --color-brand: #2e9b6e;
-  --color-cta: #3d434b;
+  --color-brand: #1593ff;
+  --color-cta: #0b34e0;
   --color-cta-fg: #ffffff;
-  --color-cta-hover: #2e333a;
-  --color-cta-leve: #e7e9ec;
-  --color-cta-forte: #3d434b;
+  --color-cta-hover: #0c31af;
+  --color-cta-leve: #dce7ff;
+  --color-cta-forte: #0b34e0;
   /* Design "Órbita" (protótipo frontend-novo): o OURO do logo como SINAL — IA,
      seleção, destaque, item ativo do menu, aba ativa. Nunca é a cor de ação
      (essa é `--color-cta`, que a marca do revendedor sobrescreve). Sem o sufixo
@@ -440,60 +450,60 @@
      pela rampa do accent, e o ouro não sai da rampa.
      `--color-on-status` é o texto sobre cor de status CHEIA (badge, botão de
      perigo): branco no claro, escuro no escuro, onde os status clareiam. */
-  --color-ouro: #2e9b6e;
-  --color-ouro-texto: #1c6e4d;
-  --color-ouro-fundo: #e7f5ee;
-  --color-ouro-linha: #bde2cf;
+  --color-ouro: #1593ff;
+  --color-ouro-texto: #0a4fc4;
+  --color-ouro-fundo: #e3f1ff;
+  --color-ouro-linha: #a9d3ff;
   --color-on-status: #ffffff;
 
   /* Painéis: espelho do `:root` (ver lá). */
-  --color-grafico-1: #2e9b6e;
-  --color-grafico-2: #2a78d6;
-  --color-grafico-3: #eb6834;
-  --color-grafico-4: #6250d6;
-  --color-grafico-5: #eda100;
-  --color-grafico-anterior: #b8bcc3;
-  --color-grafico-grade: #e9ebee;
-  --color-grafico-ordinal-1: #86bea1;
-  --color-grafico-ordinal-2: #56a47f;
-  --color-grafico-ordinal-3: #318b65;
-  --color-grafico-ordinal-4: #1c6e4d;
-  --color-grafico-ordinal-5: #1e583f;
+  --color-grafico-1: #0b34e0;
+  --color-grafico-2: #f0603f;
+  --color-grafico-3: #0a9cc4;
+  --color-grafico-4: #8a5cf0;
+  --color-grafico-5: #d99a00;
+  --color-grafico-anterior: #b4c0dd;
+  --color-grafico-grade: #e3ebfa;
+  --color-grafico-ordinal-1: #81a9ff;
+  --color-grafico-ordinal-2: #5083ff;
+  --color-grafico-ordinal-3: #255bff;
+  --color-grafico-ordinal-4: #0b34e0;
+  --color-grafico-ordinal-5: #102a73;
   --color-sidebar: #ffffff;
-  --color-sidebar-fg: #474c54;
-  --color-sidebar-muted: #5e636b;
-  --color-sidebar-border: #dcdfe3;
-  --color-sidebar-hover: #e7e9ec;
-  --color-sidebar-active: #e7f5ee;
-  --color-sidebar-active-fg: #1a1d21;
-  --color-neutral-50: #f6f7f8;
-  --color-neutral-100: #eceef0;
-  --color-neutral-200: #e2e4e7;
-  --color-neutral-300: #d6d9dd;
-  --color-neutral-400: #bcc0c6;
-  --color-neutral-500: #8f949b;
-  --color-neutral-600: #5e636b;
-  --color-neutral-700: #474c54;
-  --color-neutral-800: #2c3036;
-  --color-neutral-900: #1a1d21;
-  --color-neutral-950: #0f1113;
-  --color-success: #1b7650;
-  --color-success-bg: #eaf6ef;
-  --color-success-fg: #14593c;
-  --color-warning: #9a5e0c;
-  --color-warning-bg: #fdf4e6;
-  --color-warning-fg: #6f4409;
-  --color-error: #b42f2f;
-  --color-error-bg: #fcedeb;
-  --color-error-fg: #8a2222;
-  --color-info: #2860c0;
-  --color-info-bg: #edf2fc;
-  --color-info-fg: #1d4790;
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05), 0 1px 1px rgba(0, 0, 0, 0.03);
-  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.12), 0 4px 10px rgba(0, 0, 0, 0.05);
-  --shadow-xl: 0 18px 44px rgba(0, 0, 0, 0.12), 0 4px 10px rgba(0, 0, 0, 0.05);
+  --color-sidebar-fg: #4a5680;
+  --color-sidebar-muted: #56628c;
+  --color-sidebar-border: #d8e2f6;
+  --color-sidebar-hover: #e9effb;
+  --color-sidebar-active: #dce7ff;
+  --color-sidebar-active-fg: #0a1648;
+  --color-neutral-50: #f7f9fe;
+  --color-neutral-100: #eef3fc;
+  --color-neutral-200: #e1e9f8;
+  --color-neutral-300: #cfdaf1;
+  --color-neutral-400: #b0bedf;
+  --color-neutral-500: #8392ba;
+  --color-neutral-600: #56628c;
+  --color-neutral-700: #4a5680;
+  --color-neutral-800: #1f2d63;
+  --color-neutral-900: #0a1648;
+  --color-neutral-950: #050c2e;
+  --color-success: #0a7a5c;
+  --color-success-bg: #dcf5ec;
+  --color-success-fg: #075a44;
+  --color-warning: #8f5600;
+  --color-warning-bg: #fff3dc;
+  --color-warning-fg: #6b4000;
+  --color-error: #b92c12;
+  --color-error-bg: #ffe6e0;
+  --color-error-fg: #8f200b;
+  --color-info: #0b5bcc;
+  --color-info-bg: #e3f0ff;
+  --color-info-fg: #0a3f94;
+  --shadow-xs: 0 1px 2px rgba(7, 26, 120, 0.05);
+  --shadow-sm: 0 1px 2px rgba(7, 26, 120, 0.05), 0 10px 28px -18px rgba(7, 26, 120, 0.22);
+  --shadow-md: 0 1px 2px rgba(7, 26, 120, 0.05), 0 12px 28px -14px rgba(7, 26, 120, 0.28);
+  --shadow-lg: 0 24px 48px -18px rgba(7, 26, 120, 0.35), 0 4px 10px rgba(7, 26, 120, 0.06);
+  --shadow-xl: 0 30px 60px -20px rgba(7, 26, 120, 0.4), 0 4px 10px rgba(7, 26, 120, 0.06);
   --background: var(--color-bg);
   --foreground: var(--color-text);
   --card: var(--color-surface);
@@ -527,27 +537,33 @@
   --agenda-pessoa-6: #608bda; /* índigo */
   --agenda-pessoa-7: #7b5bad; /* violeta */
   --agenda-pessoa-8: #cc77b1; /* framboesa */
+
+  /* EasyConnect: a barra do topo (menu) e o sinal "cliente esperando". A barra segue a
+     rampa da marca: numa instalação com cor própria, o topo acompanha. */
+  --color-espera: #ff5a3c;
+  --color-espera-fg: #2a0600;
+  --color-espera-texto: #b92c12;
 }
 
 [data-theme="dark"] {
   /* Surfaces (dark — drawn) */
-  --color-bg: #121315;
-  --color-surface: #1a1b1e;
-  --color-surface-elevated: #212327;
-  --color-surface-3: #2a2c31;
-  --color-overlay: rgba(0, 0, 0, 0.62);
+  --color-bg: #0a1130;
+  --color-surface: #131e4a;
+  --color-surface-elevated: #1b2859;
+  --color-surface-3: #243369;
+  --color-overlay: rgba(2, 5, 20, 0.66);
 
   /* Text (dark) */
-  --color-text: #ecedef;
-  --color-text-muted: #b6b9bf;
+  --color-text: #ecf1ff;
+  --color-text-muted: #b3bfe2;
   /* #5847: 4,5:1 sobre bg/surface/surface-elevated (era #5b6b6e, 3,48:1). */
-  --color-text-subtle: #8e939b;
+  --color-text-subtle: #9dabd6;
 
   /* Borders (dark) */
-  --color-border: #2d2f34;
-  --color-border-strong: #40434a;
-  /* ArvisX: borda de controle no tom Sage escuro (3,4:1 ou mais contra as superfícies escuras). */
-  --color-border-control: #70757d;
+  --color-border: #2a3a78;
+  --color-border-strong: #3d4f94;
+  /* EasyConnect: borda de controle no tom Sage escuro (3,4:1 ou mais contra as superfícies escuras). */
+  --color-border-control: #7488ca;
 
   /* ---- Identidade de canal (#4094) -------------------------------------
    * A cor da faixa/ícone que marca DE ONDE veio a mensagem (aviso da esquina
@@ -566,28 +582,28 @@
   --color-canal-sms: #fbbf24;
 
   /* Accent stays same hex stops; default shifts up for dark contrast */
-  --color-accent-50: #eff7f3;
-  --color-accent-100: #dbede3;
-  --color-accent-200: #b6d9c6;
-  --color-accent-300: #86bea1;
-  --color-accent-400: #56a47f;
-  --color-accent-500: #318b65;
-  --color-accent-600: #1c6e4d;
-  --color-accent-700: #1e583f;
-  --color-accent-800: #1d4835;
-  --color-accent-900: #1c3d2e;
-  --color-accent-950: #0e2118;
+  --color-accent-50: #f0f5ff;
+  --color-accent-100: #dce7ff;
+  --color-accent-200: #b5cdff;
+  --color-accent-300: #81a9ff;
+  --color-accent-400: #5083ff;
+  --color-accent-500: #255bff;
+  --color-accent-600: #0b34e0;
+  --color-accent-700: #0c31af;
+  --color-accent-800: #0e2d8c;
+  --color-accent-900: #102a73;
+  --color-accent-950: #081844;
   --color-accent: var(--color-accent-300);
-  --color-accent-fg: #121315;
-  --color-accent-soft: rgba(134, 190, 161, 0.16);
+  --color-accent-fg: #0a1130;
+  --color-accent-soft: rgba(129, 169, 255, 0.16);
   --color-accent-hover: var(--color-accent-200);
 
-  --color-brand: #5acb98;
-  --color-cta: #c9ccd1;
-  --color-cta-fg: #121315;
-  --color-cta-hover: #e1e3e6;
-  --color-cta-leve: rgba(201, 204, 209, 0.14);
-  --color-cta-forte: #e1e3e6;
+  --color-brand: #4fabff;
+  --color-cta: #2650f2;
+  --color-cta-fg: #ffffff;
+  --color-cta-hover: #3d63f7;
+  --color-cta-leve: rgba(129, 169, 255, 0.16);
+  --color-cta-forte: #a3beff;
   /* Design "Órbita" (protótipo frontend-novo): o OURO do logo como SINAL — IA,
      seleção, destaque, item ativo do menu, aba ativa. Nunca é a cor de ação
      (essa é `--color-cta`, que a marca do revendedor sobrescreve). Sem o sufixo
@@ -595,68 +611,68 @@
      pela rampa do accent, e o ouro não sai da rampa.
      `--color-on-status` é o texto sobre cor de status CHEIA (badge, botão de
      perigo): branco no claro, escuro no escuro, onde os status clareiam. */
-  --color-ouro: #5acb98;
-  --color-ouro-texto: #7fd8b0;
-  --color-ouro-fundo: #13271e;
-  --color-ouro-linha: #2a5440;
-  --color-on-status: #121315;
+  --color-ouro: #6fe3ff;
+  --color-ouro-texto: #8fe6ff;
+  --color-ouro-fundo: #0b3a5a;
+  --color-ouro-linha: #2a6f96;
+  --color-on-status: #0a1130;
 
   /* Painéis: as mesmas séries escolhidas para o fundo escuro (não invertidas
      no automático), validadas contra `--color-surface` deste tema — as 5
      passam 3:1. Ver o bloco do `:root`. */
-  --color-grafico-1: #3fa77a;
-  --color-grafico-2: #3987e5;
-  --color-grafico-3: #d95926;
-  --color-grafico-4: #9085e9;
-  --color-grafico-5: #c98500;
-  --color-grafico-anterior: #5b5f66;
-  --color-grafico-grade: #26282c;
-  --color-grafico-ordinal-1: #2a5440;
-  --color-grafico-ordinal-2: #2f7553;
-  --color-grafico-ordinal-3: #318b65;
-  --color-grafico-ordinal-4: #5acb98;
-  --color-grafico-ordinal-5: #a6e3c6;
-  --color-sidebar: #1a1b1e;
-  --color-sidebar-fg: #b6b9bf;
-  --color-sidebar-muted: #8e939b;
-  --color-sidebar-border: #2d2f34;
-  --color-sidebar-hover: #212327;
-  --color-sidebar-active: #13271e;
-  --color-sidebar-active-fg: #ecedef;
+  --color-grafico-1: #5b82ff;
+  --color-grafico-2: #e8603f;
+  --color-grafico-3: #14a3c7;
+  --color-grafico-4: #a478ff;
+  --color-grafico-5: #c98a00;
+  --color-grafico-anterior: #5a6aa6;
+  --color-grafico-grade: #2a3a78;
+  --color-grafico-ordinal-1: #3a55b8;
+  --color-grafico-ordinal-2: #4a6fe0;
+  --color-grafico-ordinal-3: #5b82ff;
+  --color-grafico-ordinal-4: #8aabff;
+  --color-grafico-ordinal-5: #c6d6ff;
+  --color-sidebar: #131e4a;
+  --color-sidebar-fg: #b3bfe2;
+  --color-sidebar-muted: #9dabd6;
+  --color-sidebar-border: #2a3a78;
+  --color-sidebar-hover: #1b2859;
+  --color-sidebar-active: #243369;
+  --color-sidebar-active-fg: #ecf1ff;
 
   /* Neutrals — greige (11 stops, dark) */
-  --color-neutral-50: #ecedef;
-  --color-neutral-100: #d3d5d9;
-  --color-neutral-200: #b6b9bf;
-  --color-neutral-300: #9a9ea5;
-  --color-neutral-400: #5e636b;
-  --color-neutral-500: #40434a;
-  --color-neutral-600: #2d2f34;
-  --color-neutral-700: #212327;
-  --color-neutral-800: #1a1b1e;
-  --color-neutral-900: #121315;
-  --color-neutral-950: #0b0c0d;
+  --color-neutral-50: #ecf1ff;
+  --color-neutral-100: #d3dcf5;
+  --color-neutral-200: #b3bfe2;
+  --color-neutral-300: #9dabd6;
+  --color-neutral-400: #62719f;
+  --color-neutral-500: #3d4f94;
+  --color-neutral-600: #2a3a78;
+  --color-neutral-700: #1b2859;
+  --color-neutral-800: #131e4a;
+  --color-neutral-900: #0a1130;
+  --color-neutral-950: #060a20;
 
   /* States (dark) */
-  --color-success: #4fa877;
-  --color-success-bg: #112319;
-  --color-success-fg: #8fd4a8;
-  --color-warning: #e0a14a;
-  --color-warning-bg: #251b0e;
-  --color-warning-fg: #f0c27b;
-  --color-error: #e07070;
-  --color-error-bg: #2a1513;
-  --color-error-fg: #f0a0a0;
-  --color-info: #4ea8ff;
-  --color-info-bg: #131c33;
-  --color-info-fg: #8ec8ff;
+  --color-success: #6be3be;
+  --color-success-bg: #0e4040;
+  --color-success-fg: #9af0d3;
+  --color-warning: #ffc46b;
+  --color-warning-bg: #3a2c18;
+  --color-warning-fg: #ffd796;
+  --color-error: #ff8a72;
+  --color-error-bg: #451d2a;
+  --color-error-fg: #ffb09e;
+  --color-info: #6fb6ff;
+  --color-info-bg: #12305e;
+  --color-info-fg: #a9d4ff;
 
   /* Shadows — heavier in dark */
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.45);
-  --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.6);
-  --shadow-xl: 0 18px 48px rgba(0, 0, 0, 0.6);
+  --shadow-xs: 0 1px 2px rgba(2, 5, 20, 0.45);
+  --shadow-sm: 0 1px 2px rgba(2, 5, 20, 0.45);
+  --shadow-md: 0 8px 20px rgba(2, 5, 20, 0.5);
+  --shadow-lg: 0 20px 48px rgba(2, 5, 20, 0.65);
+  --shadow-xl: 0 24px 56px rgba(2, 5, 20, 0.7);
 
   /* shadcn-compat aliases */
   --background: var(--color-bg);
@@ -673,7 +689,7 @@
   --muted-foreground: var(--color-text-muted);
   --accent-foreground: var(--color-accent-fg);
   --destructive: var(--color-error);
-  --destructive-foreground: #121315;
+  --destructive-foreground: #0a1130;
   --border: var(--color-border);
   --input: var(--color-border-control);
   --ring: var(--color-accent-300);
@@ -689,6 +705,12 @@
   --agenda-pessoa-6: #6c97e7;
   --agenda-pessoa-7: #be9ef6;
   --agenda-pessoa-8: #cc77b1;
+
+  /* EasyConnect: a barra do topo (menu) e o sinal "cliente esperando". A barra segue a
+     rampa da marca: numa instalação com cor própria, o topo acompanha. */
+  --color-espera: #ff6a4e;
+  --color-espera-fg: #2a0600;
+  --color-espera-texto: #ffb09e;
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -817,10 +839,10 @@
   --color-card-foreground: var(--color-text);
 
   /* Tipografia */
-  /* Design "Órbita": Onest no texto, Familjen Grotesk nos títulos e números. */
+  /* Design "Órbita": Figtree no texto, Blinker nos títulos e números. */
   --font-sans:
-    var(--font-onest), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: var(--font-familjen), var(--font-onest), ui-sans-serif, system-ui, sans-serif;
+    var(--font-figtree), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-blinker), var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Espaçamento. Os valores são px LITERAIS (`--space-6` = 24px), não rem — e
@@ -866,6 +888,9 @@
   --ease-in-out: var(--ease-in-out);
   --ease-out-slow: var(--ease-out-slow);
   --ease-spring: var(--ease-spring);
+  --color-espera: var(--color-espera);
+  --color-espera-foreground: var(--color-espera-fg);
+  --color-espera-texto: var(--color-espera-texto);
 }
 
 /* `duration-*` não tem espaço de tema no v4 (o `transitionDuration` do v3 não
@@ -1106,7 +1131,7 @@ html {
     background-color: var(--color-bg);
     color: var(--color-text);
     font-family:
-      var(--font-onest),
+      var(--font-figtree),
       ui-sans-serif,
       system-ui,
       -apple-system,
@@ -1115,8 +1140,8 @@ html {
       "Helvetica Neue",
       Arial,
       sans-serif;
-    /* Protótipo (`ds.css`, body): 400 14px/1.5 na Onest, sem conjunto
-       estilístico alternativo (o `ss01` trocava o desenho de letras da Onest). */
+    /* Protótipo (`ds.css`, body): 400 14px/1.5 na Figtree, sem conjunto
+       estilístico alternativo (o `ss01` trocava o desenho de letras da Figtree). */
     font-size: 0.875rem;
     line-height: 1.5;
     font-feature-settings: "tnum" 0;
@@ -1125,15 +1150,15 @@ html {
     text-rendering: optimizeLegibility;
   }
 
-  /* Design "Órbita": títulos na Familjen Grotesk (a `--font-display` do
+  /* Design "Órbita": títulos na Blinker (a `--font-display` do
      protótipo), com o mesmo aperto de letra de lá. Peso e tamanho continuam nas
      classes de cada tela (`text-2xl font-semibold`), que vencem a base. */
   h1,
   h2,
   h3 {
-    font-family: var(--font-familjen), var(--font-onest), ui-sans-serif, system-ui, sans-serif;
-    font-weight: 650;
-    letter-spacing: -0.015em;
+    font-family: var(--font-blinker), var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+    font-weight: 600;
+    letter-spacing: -0.006em;
     line-height: 1.15;
   }
 
@@ -1829,7 +1854,10 @@ html {
 }
 
 [data-theme="dark"] .ds-esqueleto {
-  --ds-esqueleto-brilho: var(--color-neutral-300);
+  /* EasyConnect: no azul-noite a 400 e a 300 viravam blocos claros demais. A 400 (no
+     brilho) segue acima de 2.5:1 sobre o fundo; o corpo fica um degrau abaixo. */
+  --ds-esqueleto-corpo: var(--color-neutral-500);
+  --ds-esqueleto-brilho: var(--color-neutral-400);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -1941,38 +1969,36 @@ html {
    `--color-bg` a 92% com desfoque e fio embaixo. */
 html {
   --folha-vao: 0px;
-  /* A altura do cabeçalho do celular (`TopBar`, `h-14`). No computador não há
-     barra no topo (etapa 1b: os controles moram na coluna do menu), então ela
-     vale zero de `lg` (1024px, o corte do protótipo) para cima. Telas que se dimensionam por `100dvh` descontam
-     esta variável, e não um `3.5rem` literal. */
-  --altura-do-topo: 3.5rem;
+  /* A altura do que fica preso no topo: o cabeçalho do celular (`TopBar`, 56px) e,
+     de `lg` (1024px) para cima, o `MenuDoTopo` (barra de 64px mais a faixa de 48px).
+     O próprio menu lê esta variável, então as telas que se dimensionam por
+     `100dvh` descontam exatamente o que ele ocupa. */
+  --altura-do-topo: 6.5rem;
 }
 @media (width >= 64rem) {
   html {
-    --altura-do-topo: 0px;
+    --altura-do-topo: 7rem;
   }
 }
-/* No celular o título da tela mora no cabeçalho (`TopBar`, o `.mhead` do
-   protótipo): o `<h1>` que ele emprestou sai da vista, como o `.page__head`
-   do protótipo abaixo de 1024px, e continua para o leitor de tela. */
+/* Sem telas para listar (Ajustes, "Mais") e sem botões da tela, a faixa do celular
+   sai, e com ela os 48px que ela somava ao topo. */
 @media (width < 64rem) {
-  [data-casca="conteudo"] main h1[data-titulo-no-topo] {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border: 0;
-  }
+  [data-casca="faixa-de-telas"][data-vazia]:not(:has([data-acoes-da-tela] > *)) { display: none; }
+  html:has([data-casca="faixa-de-telas"][data-vazia]):not(:has([data-acoes-da-tela] > *)) { --altura-do-topo: 3.5rem; }
 }
-/* O cabeçalho do celular (`TopBar`) é o `.top` do protótipo `mobile-novo`:
-   fundo `--color-bg` sólido, que continua o fundo da tela; o fio só aparece
-   quando a tela rola (`data-rolou`). */
 .folha-topo {
-  background-color: var(--color-bg);
+  /* Dentro da barra escura, o que lê texto, borda e botão passa a ler o claro. */
+  --color-text: #fff;
+  --color-text-muted: #fff;
+  --color-text-subtle: #fff;
+  --color-ouro-texto: #fff;
+  --color-surface: transparent;
+  --color-surface-elevated: color-mix(in srgb, #fff 16%, transparent);
+  --color-border: color-mix(in srgb, #fff 34%, transparent);
+  --color-border-control: color-mix(in srgb, #fff 60%, transparent);
+  --color-cta: #fff;
+  --color-cta-hover: #fff;
+  color: #fff;
 }
 
 /* O título de página: 36px, como o `.page__title` do protótipo. As telas
@@ -1982,11 +2008,11 @@ html {
    de painel lateral (`text-xl`, `text-sm`) fica como está. */
 @media (width >= 64rem) {
   .folha main h1:where(.text-2xl) {
-    /* Protótipo `.page__title`: 650 36px/1.05 Familjen, -0.03em. */
-    font-size: 36px;
-    font-weight: 650;
-    line-height: 1.05;
-    letter-spacing: -0.03em;
+    /* Protótipo `.page__title`: 650 36px/1.05 Blinker, -0.03em. */
+    font-size: 38px;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.006em;
   }
 }
 
@@ -2126,7 +2152,7 @@ html {
 
 /* ───────────── Vix: o painel em HUD, nas cores do CRM ─────────────
    Escolha do dono do produto em 07/12/2026 (protótipo em
-   docs/arvisx/prototipo/vix-painel/cores-do-crm.html, direção B): o Vix guarda o
+   docs/easyconnect/prototipo/vix-painel/cores-do-crm.html, direção B): o Vix guarda o
    jeito de painel de comando (letra mono, cantos cortados, orbe, grade discreta),
    mas as CORES são as do CRM. Antes ele era preto e ciano nos dois temas e
    destoava de todas as telas. Por isso `--vix-*` não tem mais valor próprio: é um
@@ -2744,12 +2770,8 @@ select:not([multiple]):not([size]):disabled {
   to { translate: 0 100%; }
 }
 @media (width < 64rem) {
-  /* A cortina do protótipo (`--c-overlay`): mais leve que o preto a 80%. */
-  .ds-cortina { background-color: var(--color-overlay); }
-
   /* `.sheet`: o modal pequeno do computador vira FOLHA DE BAIXO — presa à
-     borda de baixo, largura toda, cantos de 24px em cima, até 92% da altura,
-     com a alça de arrastar e a sombra para cima (`--sh-3`). */
+     borda de baixo, largura toda, com a quina da marca em cima e até 88% da altura. */
   .ds-modal {
     top: auto;
     bottom: 0;
@@ -2760,23 +2782,11 @@ select:not([multiple]):not([size]):disabled {
     translate: 0 0;
     width: 100%;
     max-width: none;
-    max-height: 92dvh;
+    max-height: 88dvh;
     border: 0;
-    border-radius: 24px 24px 0 0;
-    padding: 28px 16px max(16px, env(safe-area-inset-bottom, 0px));
+    border-radius: 6px 30px 0 0;
+    padding: 24px 18px max(20px, env(safe-area-inset-bottom, 0px));
     box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.14), 0 -2px 8px rgba(0, 0, 0, 0.05);
-  }
-  .ds-modal::before {
-    content: "";
-    position: absolute;
-    top: 8px;
-    left: 50%;
-    width: 40px;
-    height: 5px;
-    margin-left: -20px;
-    border-radius: 3px;
-    background: var(--color-border-strong);
-    pointer-events: none;
   }
   .ds-modal[data-state="open"] {
     animation: ds-folha-entra 340ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -2784,9 +2794,6 @@ select:not([multiple]):not([size]):disabled {
   .ds-modal[data-state="closed"] {
     animation: ds-folha-sai 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
-  /* Título da folha: 19px na fonte de título (`.sheet__head h2`). */
-  .ds-modal :is(h2, [role="heading"]):first-of-type { font-size: 19px; }
-
   /* `.sheet__foot`: ações irmãs lado a lado quando cabem; o rótulo nunca
      quebra linha — quando não cabe, cada botão desce para a sua linha de
      largura toda, na ordem do protótipo (Cancelar antes da ação). */
@@ -2813,27 +2820,6 @@ select:not([multiple]):not([size]):disabled {
 @media (width < 64rem) {
   .ds-modal [data-cabeca-da-folha] { text-align: left; padding-right: 36px; }
 }
-/* Com botões da própria tela no cabeçalho do celular (`AcoesDoTopo`), a busca
-   geral sai de lá — como no `.top__row` do protótipo `mobile-novo`. */
-[data-casca="topo"]:has([data-acoes-da-tela] > *) [data-busca-geral] { display: none; }
-/* A lupa da busca geral no cabeçalho do celular: o `.iconbtn` do protótipo
-   (40px) com a CAIXA de 44px, o piso de toque que `celular-cabe-na-tela`
-   mede pelo `getBoundingClientRect` (o `::before` não conta na medida). */
-@media (width < 64rem) {
-  [data-casca="topo"] [data-busca-geral] > button {
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border: 0;
-    border-radius: 999px;
-    background: transparent;
-    box-shadow: none;
-    color: var(--color-text-muted);
-    position: relative;
-  }
-  [data-casca="topo"] [data-busca-geral] > button svg { width: 22px; height: 22px; }
-}
-
 /* A BARRA DA SUB-TELA NO CELULAR (`components/shell/BarraDaSubtela.tsx`): o
    `.bar.bar--fixed` do protótipo `mobile-novo`. Com ela dentro do cabeçalho, o
    título grande, a busca e o Vix saem, e o fundo vira o branco com fio. */
@@ -2922,10 +2908,10 @@ select:not([multiple]):not([size]):disabled {
    protótipo `mobile-novo`. É a MESMA gaveta e o MESMO `CRMSidePanel` do
    computador (`InboxLayout`, `data-ficha-no-celular`): abaixo do `md` ela ocupa
    a tela inteira, no fundo da tela, com cada seção num cartão branco de 16px de
-   raio (`.card` + `.sec`), título de 15px e a seta à direita. As seções
-   secundárias nascem recolhidas (`SECOES_ABERTAS_NO_CELULAR`). */
+   raio, no mesmo fundo da ficha do computador. */
 @media (width < 48rem) {
-  [data-ficha-no-celular] { background: var(--color-bg); }
+  [data-ficha-no-celular], [data-ficha-no-celular] > .sticky { background: #f7faff; }
+  [data-theme="dark"] [data-ficha-no-celular], [data-theme="dark"] [data-ficha-no-celular] > .sticky { background: #0f183d; }
   [data-ficha-no-celular] > button.absolute { display: none; }
   [data-ficha-no-celular] aside {
     height: auto;
@@ -2934,23 +2920,162 @@ select:not([multiple]):not([size]):disabled {
     background: transparent;
     padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
   }
-  [data-ficha-no-celular] [data-testid="inbox-identidade-do-contato"] { padding-top: 0; }
-  [data-ficha-no-celular] [data-testid="inbox-identidade-do-contato"] h2 { font-size: 22px; }
-  [data-ficha-no-celular] [data-secao] {
-    margin: 0 16px 12px;
-    padding: 14px 16px;
-    border: 1px solid var(--color-border);
-    border-radius: 16px;
-    background: var(--color-surface);
-  }
-  [data-ficha-no-celular] [data-secao-botao] {
-    font-size: 15px;
-    font-weight: 650;
-    color: var(--color-text);
-    flex-direction: row-reverse;
-    justify-content: space-between;
-    width: 100%;
-  }
-  [data-ficha-no-celular] [data-secao] > div:first-child > h2 { flex: 1 1 auto; }
-  [data-ficha-no-celular] [data-secao-botao] > svg { width: 18px; height: 18px; color: var(--color-text-muted); }
 }
+
+/* ───────────── EasyConnect: a forma da marca ─────────────
+   O cartão do produto é `rounded-md border border-border bg-surface` (o `<Card>` e as
+   telas que o escrevem à mão). A regra dá a ele a quina num lugar só, em vez de tela por
+   tela. Campo de formulário usa `border-border-control` e fica de fora. O peso 650 dos
+   títulos não existe na Blinker (400, 600 e 700): o navegador usa o 700. */
+@layer components {
+  :where([data-casca="conteudo"]) :is(section, article, div, li).rounded-md.border.border-border.bg-surface {
+    border-radius: var(--quina);
+  }
+}
+@utility quina {
+  border-radius: var(--quina);
+}
+@utility quina-p {
+  border-radius: var(--quina-p);
+}
+
+/* O aviso do rodapé no lugar do campo (`AvisoDoRodape`): o campo sai da vista, sem
+   desmontar, até a pessoa pedir para escrever. */
+[data-coluna="conversa"]:has([data-no-lugar-do-campo]) [data-campo-da-conversa]:not([data-pedido]) { display: none; }
+
+/* ───────────── A fita ─────────────
+   `components/marca/Fita.tsx`. Cada pedaço é um paralelogramo; a dobra é a sombra
+   nítida no começo do pedaço seguinte. `--fita-h` é a altura. */
+/* A altura vem de quem usa: `[--fita-h:64px]`. Sem ela, 34px. */
+.fita {
+  --fita-a: var(--fita-h, 34px);
+  --fita-d: calc(var(--fita-a) * 0.42);
+  display: flex;
+  height: var(--fita-a);
+  overflow: hidden;
+}
+.fita > span {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0;
+  align-items: center;
+  overflow: hidden;
+  margin-left: calc(var(--fita-d) * -1);
+  padding: 0;
+  clip-path: polygon(var(--fita-d) 0, 100% 0, calc(100% - var(--fita-d)) 100%, 0 100%);
+  font-family: var(--font-blinker), ui-sans-serif, sans-serif;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.fita > span > span {
+  position: relative;
+  margin: 0 calc(var(--fita-d) + 6px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fita > span:first-child {
+  margin-left: 0;
+  border-radius: var(--fita-a) 0 0 4px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--fita-d)) 100%, 0 100%);
+}
+.fita > span:last-child {
+  border-radius: 0 4px var(--fita-a) 0;
+  clip-path: polygon(var(--fita-d) 0, 100% 0, 100% 100%, 0 100%);
+}
+.fita > span:only-child {
+  border-radius: var(--fita-a) 4px var(--fita-a) 4px;
+  clip-path: none;
+}
+.fita > span + span::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--fita-d) * 2.6);
+  background: linear-gradient(113deg, transparent 27%, rgb(3 10 70 / 0.46) 28%, rgb(3 10 70 / 0.14) 47%, transparent 48%);
+}
+:is(.fita > [data-cor="ia"], .fita-amostra[data-cor="ia"] > span) { background-image: linear-gradient(100deg, #7be7ff, #38bdfb); color: #0a1648; }
+/* Os tons que seguem a cor da empresa (equipe e fechado) moram em `components/marca/Fita.tsx`:
+   aqui, a régua de contraste os tomaria por papel de destaque sobre o fundo da página. */
+:is(.fita > [data-cor="esperando"], .fita-amostra[data-cor="esperando"] > span) { background-image: linear-gradient(100deg, #ff7557, #f4452a); color: var(--color-espera-fg); }
+.fita > [data-cor="vazio"] { background: var(--color-surface-3); color: var(--color-text-muted); }
+.fita > [data-cor="vazio"]::before { opacity: 0.35; }
+.fita-no-escuro > [data-cor="fechado"] { background: rgb(255 255 255 / 0.3); color: #fff; }
+.fita-no-escuro > [data-cor="vazio"] { background: rgb(255 255 255 / 0.12); color: #dbe6ff; }
+/* O pedaço da fita que é o cabeçalho de uma etapa do funil (`StageColumn`). O vão entre
+   as colunas é 14px: cada pedaço avança metade do vão e metade da dobra. */
+.pedaco-da-etapa {
+  --fita-d: 32px;
+  position: relative;
+  display: flex;
+  height: 76px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  margin-inline: -23px;
+  padding: 0 44px 0 40px;
+  clip-path: polygon(var(--fita-d) 0, 100% 0, calc(100% - var(--fita-d)) 100%, 0 100%);
+}
+.pedaco-da-etapa > * { position: relative; }
+.pedaco-da-etapa > span { position: absolute; }
+.pedaco-da-etapa::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--fita-d) * 2.6);
+  background: linear-gradient(113deg, transparent 27%, rgb(3 10 70 / 0.46) 28%, rgb(3 10 70 / 0.14) 47%, transparent 48%);
+}
+.pedaco-da-etapa[data-ponta="inicio"] {
+  margin-left: 0;
+  padding-left: 28px;
+  border-radius: 76px 0 0 4px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--fita-d)) 100%, 0 100%);
+}
+.pedaco-da-etapa[data-ponta="fim"] {
+  margin-right: 0;
+  border-radius: 0 4px 76px 0;
+  clip-path: polygon(var(--fita-d) 0, 100% 0, 100% 100%, 0 100%);
+}
+.pedaco-da-etapa[data-ponta="unica"] { margin-inline: 0; padding-left: 28px; border-radius: 76px 4px 76px 4px; clip-path: none; }
+.pedaco-da-etapa:is([data-ponta="inicio"], [data-ponta="unica"])::before { content: none; }
+.pedaco-da-etapa[data-cor="ia"] { background-image: linear-gradient(100deg, #7be7ff, #38bdfb); color: #0a1648; }
+.pedaco-da-etapa[data-cor="vazio"] { background: var(--color-surface-3); color: var(--color-text-muted); }
+.pedaco-da-etapa[data-cor="vazio"]::before { opacity: 0.35; }
+/* A fita que FILTRA a lista de conversas: os pedaços são botões, com número e nome. */
+.fita-de-filtro > button {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  margin-left: calc(var(--fita-d) * -1);
+  padding: 0 4px 0 27px;
+  clip-path: polygon(var(--fita-d) 0, 100% 0, calc(100% - var(--fita-d)) 100%, 0 100%);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.fita-de-filtro > button:first-child {
+  margin-left: 0;
+  padding-left: 20px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--fita-d)) 100%, 0 100%);
+}
+.fita-de-filtro > button:last-child { clip-path: polygon(var(--fita-d) 0, 100% 0, 100% 100%, 0 100%); }
+.fita-de-filtro > button + button::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--fita-d) * 2.6);
+  background: linear-gradient(113deg, transparent 27%, rgb(3 10 70 / 0.46) 28%, rgb(3 10 70 / 0.14) 47%, transparent 48%);
+}
+.fita-de-filtro > button:not([data-cor])::before { opacity: 0.3; }
+.fita-de-filtro > button > * { position: relative; white-space: nowrap; }
+.fita-de-filtro strong { font: 700 21px/1 var(--font-blinker), ui-sans-serif, sans-serif; font-variant-numeric: tabular-nums; }
+.fita-de-filtro span { font-size: 14px; font-weight: 600; line-height: 1.15; }
+.fita-de-filtro > button:focus-visible { outline: 3px solid #071a78; outline-offset: -5px; }
+/* A amostra da legenda: um pedaço só, com a mesma cor e o mesmo corte. */
+.fita-amostra { display: inline-flex; flex: none; width: 26px; height: 14px; }
+.fita-amostra > span { flex: 1; border-radius: 6px 2px 6px 2px; }

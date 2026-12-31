@@ -31,7 +31,7 @@ function montar() {
 }
 
 describe("Stepper do onboarding", () => {
-  // ArvisX: o indicador segue o `.ksteps` do protótipo; o rótulo acessível
+  // EasyConnect: o indicador segue o `.ksteps` do protótipo; o rótulo acessível
   // mora na lista (`<ol aria-label>`), dentro do `<nav>`.
   it("é uma navegação com uma lista de etapas rotulada", () => {
     montar();
@@ -48,9 +48,9 @@ describe("Stepper do onboarding", () => {
     expect(atuais[0]).toHaveTextContent("Treinar");
   });
 
-  // ArvisX: removido o caso "diz em que etapa a pessoa está, para o celular".
+  // EasyConnect: removido o caso "diz em que etapa a pessoa está, para o celular".
   // O bloco "Etapa N de M" com barra de progresso é do layout do upstream; o
-  // ArvisX usa os passos em linha do protótipo (`.ksteps`), sem esse bloco, e
+  // EasyConnect usa os passos em linha do protótipo (`.ksteps`), sem esse bloco, e
   // a etapa atual sai pelo `aria-current="step"` testado acima.
 
   it("mantém todos os rótulos no DOM e avisa as etapas concluídas", () => {

@@ -1,5 +1,5 @@
 /**
- * TESTE DE 7 DIAS E ESCOLHA DO PLANO, PELA TELA (ArvisX, etapa 3 dos planos).
+ * TESTE DE 7 DIAS E ESCOLHA DO PLANO, PELA TELA (EasyConnect, etapa 3 dos planos).
  *
  *  - O cadastro com o plano de entrada (o "Teste") NÃO mostra seletor: diz os
  *    dias de teste e não manda `cobranca_plan_id` — a empresa cai no padrão.

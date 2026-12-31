@@ -32,7 +32,7 @@ const TabsList = React.forwardRef<
       // perderia o `h-auto` no computador, porque o `tailwind-merge` derruba o
       // da base e deixa o `lg:h-9` de pé.
       //
-      // ArvisX: a fila é alinhada ao início (`justify-start`) com filete embaixo, e
+      // EasyConnect: a fila é alinhada ao início (`justify-start`) com filete embaixo, e
       // não centralizada como no upstream (`justify-center-safe`). Alinhada ao início
       // a primeira aba nunca fica fora do alcance da rolagem, então o defeito que o
       // upstream consertou com `safe` não existe aqui.

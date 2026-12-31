@@ -2,7 +2,7 @@
  * Configurações › Empresa: UM cartão de assistente, o do Vix (decisão do Lucas, 12/12/2026).
  *
  * A 1.145 do Deskcomm trouxe o cartão "Usar o assistente do CRM nesta empresa" (a IA nos editores
- * de follow-up e automação, capacidade `assistente_do_crm` do módulo `studio`). No ArvisX ele sai
+ * de follow-up e automação, capacidade `assistente_do_crm` do módulo `studio`). No EasyConnect ele sai
  * da tela e vira uma chave a mais no cartão do Vix: "Ajudar nos editores de follow-up e automação".
  * A rota e a regra do Deskcomm seguem as mesmas.
  *

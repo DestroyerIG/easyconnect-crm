@@ -1,7 +1,7 @@
 /*
- * /agendar: reunião com o time Arvisx (Agentes Arvisx, serviço sob medida).
+ * /agendar: reunião com o time EasyConnect (Agentes EasyConnect, serviço sob medida).
  *
- * O <style> do protótipo aprovado (docs/arvisx/prototipo/landing/agendar.html)
+ * O <style> do protótipo aprovado (docs/easyconnect/prototipo/landing/agendar.html)
  * com cada seletor escopado sob `.ag`; `:root`, `html` e `body` viram `.ag`.
  * No desktop a página cabe numa tela só e só a agenda do Google rola por dentro.
  */
@@ -15,8 +15,8 @@
   --texto: #eef0f3;
   --apoio: #a2abb9;
   --fraco: #6c7586;
-  --ouro: #d4af37;
-  --ouro-claro: #f1d47c;
+  --ouro: #3d8bf0;
+  --ouro-claro: #9cc4ff;
   --ouro-fg: #0f131a;
   --claro: #f7f6f2;
   --claro-texto: #0f131a;
@@ -123,7 +123,7 @@
   border-bottom: 1px solid var(--linha);
 }
 .ag .topo .marca img {
-  height: 24px;
+  height: 32px;
   width: auto;
 }
 
@@ -138,7 +138,7 @@
   height: 520px;
   pointer-events: none;
   background:
-    radial-gradient(600px 300px at 15% 0%, rgba(212, 175, 55, 0.1), transparent 70%),
+    radial-gradient(600px 300px at 15% 0%, rgba(61, 139, 240, 0.1), transparent 70%),
     radial-gradient(500px 260px at 90% 10%, rgba(40, 58, 85, 0.45), transparent 70%);
 }
 .ag .miolo {
@@ -215,9 +215,9 @@
   flex: none;
 }
 .ag .bloco.sim h2 .sel {
-  background: rgba(212, 175, 55, 0.14);
+  background: rgba(61, 139, 240, 0.14);
   color: var(--ouro-claro);
-  border: 1px solid rgba(212, 175, 55, 0.35);
+  border: 1px solid rgba(61, 139, 240, 0.35);
 }
 .ag .bloco.nao h2 .sel {
   background: var(--painel-2);
@@ -262,7 +262,7 @@
   text-underline-offset: 3px;
 }
 .ag .bloco.sim {
-  border-color: rgba(212, 175, 55, 0.28);
+  border-color: rgba(61, 139, 240, 0.28);
 }
 
 .ag .traga {
@@ -295,7 +295,7 @@
   color: var(--claro-texto);
   border-radius: var(--r-lg);
   overflow: hidden;
-  border: 1px solid rgba(212, 175, 55, 0.35);
+  border: 1px solid rgba(61, 139, 240, 0.35);
   box-shadow: 0 40px 90px -40px rgba(0, 0, 0, 0.95);
 }
 .ag .cartao-agenda .cab {
@@ -338,6 +338,17 @@
 .ag .portao {
   padding: 22px;
 }
+/* Sem agenda publicada o cartão tem só o contato: fica do tamanho do texto. */
+.ag .cartao-agenda.sem-agenda {
+  align-self: start;
+  height: auto;
+}
+.ag .cartao-agenda.sem-agenda a {
+  color: #0347ad;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .ag .portao label {
   display: flex;
   gap: 12px;
@@ -352,14 +363,14 @@
   color: var(--claro-texto);
 }
 .ag .portao label:hover {
-  border-color: #c9b26a;
+  border-color: #3d8bf0;
 }
 .ag .portao input {
   width: 20px;
   height: 20px;
   margin-top: 2px;
   flex: none;
-  accent-color: #a8871f;
+  accent-color: #0354cc;
 }
 .ag .portao p {
   margin-top: 12px;

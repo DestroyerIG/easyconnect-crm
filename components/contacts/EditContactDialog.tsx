@@ -9,21 +9,12 @@ import { PAIS_PADRAO, perfilDoPais } from "@/lib/legal/perfil-do-pais";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Campo, CAMPO, MaisOpcoes, NOME_DO_CAMPO, Segmento } from "@/components/tela/Campo";
 import { normalizarTags } from "@/lib/contacts/tag-normalizada";
 import {
   CAMPOS_DO_ENDERECO,
@@ -91,12 +82,6 @@ interface Props {
   /** Definições vindas de `crm_pipelines.settings.fields[]`. Vazio = a seção some. */
   customFieldDefs?: CustomFieldDef[];
   /**
-   * As definições vieram de TODOS os funis, não só do padrão (issue #4929 —
-   * a lista de contatos não tem funil). Muda só a frase da seção, que sem isto
-   * diria "funil padrão" sobre campos que vieram de outro funil.
-   */
-  camposDeTodosOsFunis?: boolean;
-  /**
    * O funil padrão de onde `customFieldDefs` SAIU — presente só quando a leitura
    * terminou (#4744). Com ele e nenhum campo, o administrador vê onde criar.
    *
@@ -118,7 +103,6 @@ export function EditContactDialog({
   open,
   onOpenChange,
   customFieldDefs = [],
-  camposDeTodosOsFunis = false,
   funilDosCampos,
   vocabulario,
   canonicalTags,
@@ -349,19 +333,22 @@ export function EditContactDialog({
     }
   }
 
+  // O que pede atenção pode estar em "Mais opções": abre, e não fecha enquanto se corrige.
+  const pedeAtencao = Boolean(cpfError || serverError) || customFieldDefs.some((c) => c.required);
+  const [maisAberto, setMaisAberto] = useState(pedeAtencao);
+  if (pedeAtencao && !maisAberto) setMaisAberto(true);
+
   return (
     <Dialog open={open} onOpenChange={mudarAbertura}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("Editar contato")}</DialogTitle>
-          <DialogDescription>{t("Atualize os dados deste contato.")}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="ec-name">{t("Nome")}</Label>
-            <Input id="ec-name" {...form.register("name")} />
+        <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4">
+          <Campo nome={t("Nome")} para="ec-name">
+            <input id="ec-name" className={CAMPO} {...form.register("name")} />
             {nomesDoCanal.length > 0 && (
-              <div className="space-y-1 text-xs text-muted-foreground">
+              <div className="grid gap-1 mt-1.5 text-sm text-text-muted">
                 <p>{t("Este contato ainda não tem nome no cadastro.")}</p>
                 {nomesDoCanal.map(({ origem, rotulo, nome }) => (
                   <div key={origem} className="flex flex-wrap items-center gap-x-2">
@@ -372,7 +359,7 @@ export function EditContactDialog({
                       type="button"
                       variant="link"
                       size="sm"
-                      className="h-auto p-0 text-xs"
+                      className="h-auto min-h-0 p-0"
                       aria-label={`${t("Usar este nome")}: ${nome}`}
                       disabled={update.isPending}
                       onClick={() => form.setValue("name", nome, { shouldDirty: true })}
@@ -386,98 +373,26 @@ export function EditContactDialog({
                 )}
               </div>
             )}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="ec-email">{t("Email")}</Label>
-            <Input id="ec-email" type="email" {...form.register("email")} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="ec-phone">
-              {perfil.codigo === PAIS_PADRAO
-                ? t("Telefone (DDD + número)")
-                : t("Telefone (E.164)")}
-            </Label>
-            <Input id="ec-phone" {...form.register("phone_number")} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="ec-birthdate">{t("Data de nascimento")}</Label>
-            <Input id="ec-birthdate" type="date" {...form.register("birthdate")} />
-          </div>
-          <div className="space-y-2">
-            {/* O documento do PAÍS da organização, com a régua do cadastro. O
-                número gravado não vem para a tela, então o campo abre vazio e a
-                dica diz se já há um: preencher troca, deixar vazio mantém. */}
-            <Label htmlFor="ec-cpf">{perfil.documento.rotulo}</Label>
-            <Input
-              id="ec-cpf"
-              placeholder={perfil.documento.exemplo}
-              aria-invalid={cpfError ? true : undefined}
-              aria-describedby={cpfError ? "ec-cpf-erro" : "ec-cpf-dica"}
-              {...form.register("cpf", {
-                validate: (valor) => {
-                  const texto = (valor ?? "").trim();
-                  if (texto.length === 0) return true;
-                  return perfil.documento.valida(texto) || perfil.documento.mensagemInvalido;
-                },
-              })}
-            />
-            {cpfError ? (
-              <p id="ec-cpf-erro" role="alert" className="text-sm text-error-fg">
-                {cpfError.message}
-              </p>
-            ) : (
-              <p id="ec-cpf-dica" className="text-xs text-muted-foreground">
-                {contact.cpf_available
-                  ? t("Já cadastrado. Preencha só para trocar.")
-                  : t("Opcional.")}
-              </p>
-            )}
-          </div>
-          {/* Endereço (issue 3494) — os MESMOS campos do cadastro, com o CEP
-              preenchendo logradouro/bairro/cidade/UF (#3494, fatia 2). */}
-          <CamposDeEndereco
-            idPrefix="ec"
-            valores={endereco}
-            onCampo={(campo, valor) => form.setValue(campo, valor, { shouldDirty: true })}
-            consultarCep={perfil.codigo === PAIS_PADRAO}
-            perfil={perfil}
-            disabled={update.isPending}
-          />
-          {/*
-            O TIPO DE CONTATO (issue 3005, fatia 1). Não é campo de formulário
-            comum (`form.register`): o `Select` do Radix devolve o valor pelo
-            `onValueChange`, e é ele que grava no form. Cliente é o padrão que o
-            BANCO já aplica (migration 0763) — o seletor abre mostrando o que a
-            coluna diz, e a troca para Fornecedor sai no PATCH.
-          */}
-          <div className="space-y-2">
-            <Label htmlFor="ec-contact-type">{t("Tipo de contato")}</Label>
-            <Select
-              value={tipoDeContato}
-              onValueChange={(proximo) =>
-                form.setValue("contact_type", proximo as ContactType, { shouldDirty: true })
-              }
-              disabled={update.isPending}
-            >
-              <SelectTrigger id="ec-contact-type" aria-label={t("Tipo de contato")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {CONTACT_TIPOS.map((tipo) => (
-                  <SelectItem key={tipo} value={tipo}>
-                    {t(ROTULO_DO_TIPO[tipo])}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">
-              {t("Fornecedor conversa normalmente — o tipo muda o painel, não o envio.")}
-            </p>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="ec-tags">{t("Tags")}</Label>
+          </Campo>
+          <Campo
+            nome={perfil.codigo === PAIS_PADRAO ? t("Telefone com DDD") : t("Telefone com código do país")}
+            para="ec-phone"
+          >
+            <input id="ec-phone" type="tel" className={CAMPO} {...form.register("phone_number")} />
+          </Campo>
+          <Campo nome={t("E-mail")} para="ec-email">
+            <input id="ec-email" type="email" className={CAMPO} {...form.register("email")} />
+          </Campo>
+          <Campo nome={t("Aniversário")} para="ec-birthdate">
+            <input id="ec-birthdate" type="date" className={CAMPO} {...form.register("birthdate")} />
+          </Campo>
+          <div>
+            <label htmlFor="ec-tags" className={NOME_DO_CAMPO}>
+              {t("Etiquetas")}
+            </label>
             <EtiquetasDoContato
               inputId="ec-tags"
+              textoVazio=""
               value={tags}
               onPendente={setEtiquetaPendente}
               onChange={(next) => form.setValue("tags", next, { shouldDirty: true })}
@@ -492,39 +407,69 @@ export function EditContactDialog({
               erroNoVocabulario={erroNoVocabulario}
             />
           </div>
-          {customFieldDefs.length > 0 ? (
-            <div className="space-y-3 rounded-md border border-border p-3">
-              <div>
-                <h3 className="text-sm font-medium">{t("Campos personalizados")}</h3>
-                <p className="text-xs text-muted-foreground">
-                  {camposDeTodosOsFunis
-                    ? t("Campos personalizados definidos nos funis da organização.")
-                    : t("Campos definidos no funil padrão da organização.")}
+          <Segmento
+            nome={t("Tipo")}
+            testId="ec-contact-type"
+            valor={tipoDeContato}
+            aoMudar={(tipo) => {
+              if (!update.isPending) form.setValue("contact_type", tipo, { shouldDirty: true });
+            }}
+            opcoes={CONTACT_TIPOS.map((tipo) => ({ valor: tipo, nome: t(ROTULO_DO_TIPO[tipo]) }))}
+          />
+          <MaisOpcoes testId="editar-contato-mais" aberto={maisAberto}>
+            {/* O número gravado não vem para a tela: o campo abre vazio e a dica diz se já
+                há um. Preencher troca; deixar vazio mantém. */}
+            <Campo nome={perfil.documento.rotulo} para="ec-cpf">
+              <input
+                id="ec-cpf"
+                className={CAMPO}
+              placeholder={perfil.documento.exemplo}
+              aria-invalid={cpfError ? true : undefined}
+              aria-describedby={cpfError ? "ec-cpf-erro" : "ec-cpf-dica"}
+              {...form.register("cpf", {
+                validate: (valor) => {
+                  const texto = (valor ?? "").trim();
+                  if (texto.length === 0) return true;
+                  return perfil.documento.valida(texto) || perfil.documento.mensagemInvalido;
+                },
+              })}
+              />
+              {cpfError ? (
+                <p id="ec-cpf-erro" role="alert" className="mt-1 text-sm text-error-fg">
+                  {cpfError.message}
                 </p>
-              </div>
+              ) : (
+                <p id="ec-cpf-dica" className="mt-1 text-sm text-text-muted">
+                  {contact.cpf_available ? t("Já cadastrado. Preencha só para trocar.") : t("Opcional.")}
+                </p>
+              )}
+            </Campo>
+            <CamposDeEndereco
+              idPrefix="ec"
+              valores={endereco}
+              onCampo={(campo, valor) => form.setValue(campo, valor, { shouldDirty: true })}
+              consultarCep={perfil.codigo === PAIS_PADRAO}
+              perfil={perfil}
+              disabled={update.isPending}
+            />
+            {customFieldDefs.length > 0 ? (
               <CustomFieldsEditor
                 fields={customFieldDefs}
                 mode="contact"
                 value={customFields ?? {}}
                 onChange={(next) => form.setValue("custom_fields", next, { shouldDirty: true })}
               />
-            </div>
-          ) : (
-            podeCriarCampos &&
-            funilDosCampos && <ComoCriarCamposDoContato nomeDoFunil={funilDosCampos.name} />
-          )}
+            ) : (
+              podeCriarCampos && funilDosCampos && <ComoCriarCamposDoContato nomeDoFunil={funilDosCampos.name} />
+            )}
+          </MaisOpcoes>
           {serverError && (
-            <p role="alert" className="text-sm text-error-fg">
+            <p role="alert" className="text-error-fg">
               {serverError}
             </p>
           )}
           <DialogFooter>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => mudarAbertura(false)}
-              disabled={update.isPending}
-            >
+            <Button type="button" variant="outline" onClick={() => mudarAbertura(false)} disabled={update.isPending}>
               {t("Cancelar")}
             </Button>
             <Button type="submit" disabled={update.isPending || Boolean(cpfError)}>

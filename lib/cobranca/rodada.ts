@@ -132,7 +132,7 @@ export function corpoDoAvisoDeIa(
   t: (s: string) => string,
 ): string {
   const saidas = t(
-    "Ao chegar ao limite, a IA para e as conversas passam para a equipe. Para continuar: fale com a ArvisX para contratar um pacote extra, ou cadastre uma chave de IA própria em IA › Credenciais.",
+    "Ao chegar ao limite, a IA para e as conversas passam para a equipe. Para continuar: fale com a EasyConnect para contratar um pacote extra, ou cadastre uma chave de IA própria em IA › Credenciais.",
   );
   const pelaFranquia =
     uso.franquia !== null && (uso.teto === null || uso.conversas / uso.franquia >= uso.gasto / uso.teto);

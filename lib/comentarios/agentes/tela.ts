@@ -1,6 +1,6 @@
 /**
  * A TELA DO AGENTE DE COMENTÁRIOS (entrega 4 da spec
- * `docs/arvisx/specs/agente-de-comentarios.md`, seção 9.1): as abas, os textos
+ * `docs/easyconnect/specs/agente-de-comentarios.md`, seção 9.1): as abas, os textos
  * fixos e as contas que a tela mostra. Puro: roda no servidor, no cliente e nos
  * testes, sem banco.
  *

@@ -135,7 +135,7 @@ const schema = z.object({
    */
   TENANT_PROVISIONING_SECRET: z.string().optional().default(""),
   /**
-   * ArvisX: "Atualizar pela UI" (`/app/settings/atualizacao`, rotas
+   * EasyConnect: "Atualizar pela UI" (`/app/settings/atualizacao`, rotas
    * `system/update` e `system/agent`). Só `on` liga; vazio ou outro valor =
    * desligado (404). Quem lê é `lib/system/atualizacao-pela-tela.ts`.
    */

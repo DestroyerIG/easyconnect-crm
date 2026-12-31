@@ -6,7 +6,7 @@
  * espanhol e em português e confere os dois cabeçalhos pelo papel de coluna.
  * O hook de dados devolve lista vazia: o que se mede é só o cabeçalho.
  *
- * No ArvisX a coluna "Metadados" chama-se "Detalhes" (a célula mostra
+ * No EasyConnect a coluna "Metadados" chama-se "Detalhes" (a célula mostra
  * "chave: valor", não o JSON cru); a regra do #4819 é a mesma.
  */
 import { createElement } from "react";

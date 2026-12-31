@@ -25,6 +25,7 @@ import type { NextRequest } from "next/server";
 import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import { fail, ok } from "@/lib/api/wrappers";
 import { progresso, taxasDaCampanha, type ContagemDaCampanha } from "@/lib/campanhas/metricas";
+import { vendasDasCampanhas, type VendasDaCampanha } from "@/lib/campanhas/resumo-da-lista";
 import { IDIOMA_PADRAO } from "@/lib/i18n/idiomas";
 import { traduzir } from "@/lib/i18n/dicionario";
 
@@ -134,8 +135,19 @@ export async function GET(
     optOut: linhas.filter((l) => l.opted_out_at !== null).length,
   };
 
+  // As vendas só quando a tela pede (`?vendas=1`). Se a leitura falhar, vai `null`:
+  // o acompanhamento do envio não some por causa de um número a mais.
+  let vendas: VendasDaCampanha | null | undefined;
+  if (authz.via !== "token" && new URL(req.url).searchParams.get("vendas") === "1") {
+    vendas = await vendasDasCampanhas(supabase, org.orgId, [id]).then(
+      (v) => v.get(id) ?? { negocios: 0, somas: [] },
+      () => null,
+    );
+  }
+
   return ok(
     {
+      ...(vendas === undefined ? {} : { vendas }),
       contagem: c,
       taxas: taxasDaCampanha(c),
       progresso: progresso(c),

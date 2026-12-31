@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 /**
  * As peças das telas de entrada (login, cadastro, senha, 2 etapas, convite,
  * organização, bloqueios), na direção D · Simples aprovada pelo Lucas em
- * 22/12/2026 — protótipo em `docs/arvisx/prototipo/entrada` (assets/d.css):
+ * 22/12/2026 — protótipo em `docs/easyconnect/prototipo/entrada` (assets/d.css):
  *
  *   logo em cima → cartão discreto no centro → links pequenos abaixo → rodapé mínimo.
  *

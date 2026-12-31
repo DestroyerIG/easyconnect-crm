@@ -7,15 +7,15 @@ set -euo pipefail
 # por install.sh; instalação já em andamento no mesmo processo (install.sh)
 # mantém a escolha, já exportada em DESKCOMM_IDIOMA_CLI.
 #
-# Nomes ArvisX (fork): as quatro variáveis que o operador digita também valem
-# com o prefixo ARVISX_, e o ARVISX_ vence. Os nomes DESKCOMM_* continuam
+# Nomes EasyConnect (fork): as quatro variáveis que o operador digita também valem
+# com o prefixo EASYCONNECT_, e o EASYCONNECT_ vence. Os nomes DESKCOMM_* continuam
 # aceitos (são os que o resto do kit lê, e os que .env antigos já têm). Isto
 # roda ANTES do _i18n.sh porque ele lê DESKCOMM_IDIOMA_CLI. Gêmeo do bloco no
 # topo de install.sh, que sourceia o _i18n.sh antes deste arquivo.
-if [ -n "${ARVISX_BUILD_LOCAL:-}" ]; then export DESKCOMM_BUILD_LOCAL="${ARVISX_BUILD_LOCAL:-${DESKCOMM_BUILD_LOCAL:-}}"; fi
-if [ -n "${ARVISX_IDIOMA_CLI:-}" ]; then export DESKCOMM_IDIOMA_CLI="${ARVISX_IDIOMA_CLI:-${DESKCOMM_IDIOMA_CLI:-}}"; fi
-if [ -n "${ARVISX_RELEASES_LATEST_URL:-}" ]; then export DESKCOMM_RELEASES_LATEST_URL="${ARVISX_RELEASES_LATEST_URL:-${DESKCOMM_RELEASES_LATEST_URL:-}}"; fi
-if [ -n "${ARVISX_ASSUMIR_PROJETO:-}" ]; then export DESKCOMM_ASSUMIR_PROJETO="${ARVISX_ASSUMIR_PROJETO:-${DESKCOMM_ASSUMIR_PROJETO:-}}"; fi
+if [ -n "${EASYCONNECT_BUILD_LOCAL:-}" ]; then export DESKCOMM_BUILD_LOCAL="${EASYCONNECT_BUILD_LOCAL:-${DESKCOMM_BUILD_LOCAL:-}}"; fi
+if [ -n "${EASYCONNECT_IDIOMA_CLI:-}" ]; then export DESKCOMM_IDIOMA_CLI="${EASYCONNECT_IDIOMA_CLI:-${DESKCOMM_IDIOMA_CLI:-}}"; fi
+if [ -n "${EASYCONNECT_RELEASES_LATEST_URL:-}" ]; then export DESKCOMM_RELEASES_LATEST_URL="${EASYCONNECT_RELEASES_LATEST_URL:-${DESKCOMM_RELEASES_LATEST_URL:-}}"; fi
+if [ -n "${EASYCONNECT_ASSUMIR_PROJETO:-}" ]; then export DESKCOMM_ASSUMIR_PROJETO="${EASYCONNECT_ASSUMIR_PROJETO:-${DESKCOMM_ASSUMIR_PROJETO:-}}"; fi
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_i18n.sh"
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_manifestos.sh"
 
@@ -852,9 +852,9 @@ AVISO
   esac
 }
 
-# ── O pedido da estrela: DESLIGADO na ArvisX ────────────────────────────────
-# ArvisX: o upstream pede, no fim do install.sh e da 1ª atualização, uma estrela
-# no repositório DELE (DeskcommCRM). A regra da ArvisX (d5b7391e84, "instalação
+# ── O pedido da estrela: DESLIGADO na EasyConnect ────────────────────────────────
+# EasyConnect: o upstream pede, no fim do install.sh e da 1ª atualização, uma estrela
+# no repositório DELE (DeskcommCRM). A regra da EasyConnect (d5b7391e84, "instalação
 # sem upstream por padrão") não deixa link do upstream em código que executa,
 # então o pedido não sai. A função fica, muda, porque install.sh e update.sh a
 # chamam (e assim o merge do upstream não conflita nos dois).
@@ -3066,10 +3066,10 @@ relatar_modulos_suspensos() {
 # que trocar junto — e, desde 18/09/2026, o CI do SEU fork não cobra este valor:
 # a asserção só vale quando o dono do runner é o dono deste repositório.
 #
-# ArvisX CRM (fork BarrosPL/arvisx-crm): o `publish-image.yml` do fork publica
-# os MESMOS nomes de pacote sob o dono `barrospl`. Só o dono muda; os nomes
+# EasyConnect CRM (fork DestroyerIG/easyconnect-crm): o `publish-image.yml` do fork publica
+# os MESMOS nomes de pacote sob o dono `destroyerig`. Só o dono muda; os nomes
 # (deskcommcrm, deskcomm-worker, ...) seguem a matriz do workflow.
-IMG_NS="ghcr.io/barrospl"
+IMG_NS="ghcr.io/destroyerig"
 IMG_APP="${IMG_NS}/deskcommcrm"
 IMG_WORKER="${IMG_NS}/deskcomm-worker"
 IMG_SCHEDULER="${IMG_NS}/deskcomm-scheduler"
@@ -3089,13 +3089,13 @@ IMG_VOICE_AGENT="${IMG_NS}/deskcomm-voice-agent"
 # alguém porque não deu para resolver um número de versão seria trocar um
 # problema de previsibilidade por um de disponibilidade.
 ultima_versao_publicada() {
-  local url="${1:-https://github.com/BarrosPL/arvisx-crm.git}" ref
+  local url="${1:-https://github.com/DestroyerIG/easyconnect-crm.git}" ref
   command -v git >/dev/null 2>&1 || return 0
   # `grep -v -- -` descarta PRERELEASE (v1.11.0-rc1, v1.1.1-jmpo.1 — esta última
   # existe de verdade neste repo). O `--sort=-v:refname` do git põe o prerelease
   # ACIMA do release final quando `versionsort.suffix` não está configurado, e
   # uma instalação nova nasceria num release candidate sem ninguém pedir.
-  # `GIT_TERMINAL_PROMPT=0`: o repo do fork ArvisX é PRIVADO. Sem credencial
+  # `GIT_TERMINAL_PROMPT=0`: o repo do fork EasyConnect é PRIVADO. Sem credencial
   # salva, o git pediria usuário/senha no terminal e a instalação pararia ali;
   # assim ele falha na hora e cai no "não sei" (vazio), como sem rede.
   ref="$(GIT_TERMINAL_PROMPT=0 git ls-remote --tags --refs --sort=-v:refname "$url" 'v*' 2>/dev/null \

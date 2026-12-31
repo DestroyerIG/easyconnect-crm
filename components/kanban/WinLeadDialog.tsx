@@ -9,12 +9,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { CAMPO, Campo } from "@/components/tela/Campo";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { ApiError } from "@/lib/api/types";
-import { useWinLead } from "@/hooks/kanban/useUpdateLead";
+import { useEditLead, useWinLead } from "@/hooks/kanban/useUpdateLead";
+import { MOEDA_PADRAO, parseReaisToCents } from "@/lib/money";
+import type { Lead } from "@/lib/types/leads";
+
+import { CampoDeDinheiro, valorParaDigitar } from "./CampoDeDinheiro";
 
 /**
  * "MARCAR COMO GANHO" PEDE O MOTIVO (issue #5181) — quando há o que perguntar.
@@ -63,6 +66,12 @@ interface WinLeadDialogProps {
    * o `/win` de sempre, que é o caminho do menu do card.
    */
   onConfirm?: (wonReason: string) => void | Promise<void>;
+  /**
+   * O valor do negócio, para a pergunta "Valor final". Ausente, a janela só pede
+   * o motivo. Com venda registrada o campo não aparece: ali o valor é a soma das
+   * vendas, calculada pelo banco.
+   */
+  valor?: Pick<Lead, "value_cents" | "currency" | "valor_pelas_vendas">;
 }
 
 /** O mesmo teto do schema do motivo (`won_reason: z.string().max(500)`). */
@@ -91,12 +100,21 @@ export function WinLeadDialog({
   exigido,
   onGanho,
   onConfirm,
+  valor,
 }: WinLeadDialogProps) {
   const t = useT();
   const [motivoDaLista, setMotivoDaLista] = useState("");
   const [textoLivre, setTextoLivre] = useState("");
   const [recusa, setRecusa] = useState<string | null>(null);
   const [enviandoPeloChamador, setEnviandoPeloChamador] = useState(false);
+
+  const moeda = valor?.currency ?? MOEDA_PADRAO;
+  const [valorFinal, setValorFinal] = useState<string | null>(null);
+  const editar = useEditLead(pipelineId);
+  const pedeValor = valor !== undefined && !valor.valor_pelas_vendas;
+  const valorNaTela = valorFinal ?? valorParaDigitar(valor?.value_cents, moeda);
+  const valorLido = parseReaisToCents(valorNaTela, moeda);
+  const valorInvalido = pedeValor && valorNaTela.trim() !== "" && valorLido === null;
 
   const temLista = motivos.length > 0;
   /**
@@ -126,8 +144,14 @@ export function WinLeadDialog({
     onMotivoRecusado: (erro) => setRecusa(mensagemDaRecusa(erro, recusaLocalizada)),
   });
 
-  const emVoo = mutation.isPending || enviandoPeloChamador;
-  const podeConfirmar = motivo.length > 0 && motivo.length <= MAX_LEN && !emVoo;
+  const emVoo = mutation.isPending || enviandoPeloChamador || editar.isPending;
+  /**
+   * Sem motivo só fecha onde ele é opcional. E, logo depois de uma recusa, nem aí:
+   * a escolha que o servidor negou saiu da lista, e um segundo clique fecharia
+   * sem motivo sem a pessoa perceber. Ela escolhe de novo primeiro.
+   */
+  const podeConfirmar =
+    (motivo.length > 0 || (!exigido && !recusa)) && motivo.length <= MAX_LEN && !valorInvalido && !emVoo;
 
   /**
    * Fechar — por sucesso, "Cancelar" ou Escape — encerra ESTA tentativa.
@@ -140,6 +164,7 @@ export function WinLeadDialog({
     setRecusa(null);
     setMotivoDaLista("");
     setTextoLivre("");
+    setValorFinal(null);
   };
   const aoMudarAberto = (aberto: boolean) => {
     if (!aberto) limpar();
@@ -148,6 +173,16 @@ export function WinLeadDialog({
 
   const fecharCom = async (wonReason?: string) => {
     const motivoFinal = wonReason ?? "";
+
+    // O valor entra ANTES do ganho: é ele que o aviso de venda e os relatórios
+    // leem. Se falhar, o hook avisa e o negócio não fecha com o número errado.
+    if (pedeValor && valorFinal !== null && valorLido !== (valor?.value_cents ?? null)) {
+      try {
+        await editar.mutateAsync({ leadId, patch: { value_cents: valorLido } });
+      } catch {
+        return;
+      }
+    }
 
     if (onConfirm) {
       setEnviandoPeloChamador(true);
@@ -184,59 +219,79 @@ export function WinLeadDialog({
         <DialogHeader>
           <DialogTitle>{t("Marcar como ganho")}</DialogTitle>
           <DialogDescription>
-            {leadLabel && <span className="mb-1 block font-medium">{leadLabel}</span>}
-            {temLista
-              ? t("Escolha o motivo do ganho deste funil.")
-              : t("Informe o motivo do ganho. Essa informação ajuda a entender o que traz resultado.")}
+            {leadLabel && <span className="block font-semibold text-text wrap-anywhere">{leadLabel}</span>}
+            {t("Parabéns! O que fez o cliente decidir?")}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-3">
-          <Label>{t("Motivo do ganho")}</Label>
-          {temLista ? (
-            <div className="grid grid-cols-1 gap-1.5" role="radiogroup" aria-label={t("Motivo do ganho")}>
-              {motivos.map((opcao) => (
-                <label
-                  key={opcao}
-                  className="flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-accent"
-                >
-                  <input
-                    type="radio"
-                    name="won-reason"
-                    value={opcao}
-                    checked={escolhaDaLista === opcao}
-                    onChange={(e) => {
-                      setMotivoDaLista(e.target.value);
-                      setRecusa(null);
-                    }}
-                  />
-                  {/* O rótulo é o texto do funil: dado, não interface — não se traduz. */}
-                  <span>{opcao}</span>
-                </label>
-              ))}
-            </div>
-          ) : (
-            <Input
-              aria-label={t("Motivo do ganho")}
-              value={textoLivre}
-              maxLength={MAX_LEN}
-              onChange={(e) => {
-                setTextoLivre(e.target.value);
-                setRecusa(null);
-              }}
-            />
-          )}
-
-          {exigido && (
-            <p className="text-xs text-muted-foreground">
-              {t("Este funil exige o motivo do ganho para fechar o negócio.")}
-            </p>
-          )}
-
-          {recusa && (
-            <p role="alert" className="text-xs text-destructive">
-              {recusa}
-            </p>
+        <div className="grid gap-4">
+          <Campo
+            nome={t("Motivo")}
+            para="won-reason"
+            opcional={!exigido}
+            ajuda={
+              recusa ? (
+                <span role="alert" className="text-error-fg">
+                  {recusa}
+                </span>
+              ) : exigido ? (
+                t("Este funil pede o motivo para fechar o negócio.")
+              ) : undefined
+            }
+          >
+            {temLista ? (
+              <select
+                id="won-reason"
+                className={CAMPO}
+                value={escolhaDaLista}
+                onChange={(e) => {
+                  setMotivoDaLista(e.target.value);
+                  setRecusa(null);
+                }}
+              >
+                <option value="" disabled={exigido}>
+                  {exigido ? t("Escolha") : t("Sem motivo")}
+                </option>
+                {/* O rótulo é o texto do funil: dado, não interface — não se traduz. */}
+                {motivos.map((opcao) => (
+                  <option key={opcao} value={opcao}>
+                    {opcao}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                id="won-reason"
+                className={CAMPO}
+                value={textoLivre}
+                maxLength={MAX_LEN}
+                onChange={(e) => {
+                  setTextoLivre(e.target.value);
+                  setRecusa(null);
+                }}
+              />
+            )}
+          </Campo>
+          {pedeValor && (
+            <Campo
+              nome={t("Valor final")}
+              para="won-value"
+              ajuda={
+                valorInvalido ? (
+                  <span role="alert" className="text-error-fg">
+                    {t("Valor inválido")}
+                  </span>
+                ) : undefined
+              }
+            >
+              <CampoDeDinheiro
+                id="won-value"
+                moeda={moeda}
+                aria-invalid={valorInvalido ? true : undefined}
+                value={valorNaTela}
+                onChange={(e) => setValorFinal(e.target.value)}
+              />
+            </Campo>
           )}
         </div>
 
@@ -244,18 +299,7 @@ export function WinLeadDialog({
           <Button variant="outline" onClick={() => aoMudarAberto(false)} disabled={emVoo}>
             {t("Cancelar")}
           </Button>
-          {/*
-            O "sem motivo" só existe onde ele é legítimo: com
-            `won_reason_required` desligado. É ele que mantém o caminho de antes
-            para quem tem lista cadastrada mas não quer tornar a escolha
-            obrigatória — a caixa aparece, e sair sem escolher continua possível.
-          */}
-          {!exigido && (
-            <Button variant="ghost" onClick={() => fecharCom()} disabled={emVoo}>
-              {t("Fechar sem motivo")}
-            </Button>
-          )}
-          <Button onClick={() => fecharCom(motivo)} disabled={!podeConfirmar}>
+          <Button onClick={() => void fecharCom(motivo)} disabled={!podeConfirmar}>
             {emVoo ? t("Salvando…") : t("Confirmar ganho")}
           </Button>
         </DialogFooter>

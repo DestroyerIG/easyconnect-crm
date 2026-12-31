@@ -235,7 +235,7 @@ describe("a ficha pergunta ao vocabulário curado, como o Inbox (issue #3144)", 
       <EditContactDialog contact={SEM_ETIQUETA} open onOpenChange={vi.fn()} vocabulario={["vip"]} />,
     );
 
-    expect(screen.getByText("Nenhuma etiqueta neste contato.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Remover etiqueta/ })).toBeNull();
     await user.type(campo(), "diam");
     await user.click(await screen.findByRole("button", { name: "Adicionar etiqueta: cliente diamante" }));
     expect(screen.getByRole("button", { name: "Remover etiqueta cliente diamante" })).toBeTruthy();

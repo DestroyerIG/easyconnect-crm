@@ -56,7 +56,7 @@ export function FaixaDaCarteira({ contactId, quemAtendeId }: Props) {
     <div
       role="status"
       data-testid="faixa-da-carteira"
-      className="flex w-full items-center gap-1.5 border-b border-border bg-surface-elevated px-4 py-1.5 text-[13px] text-text-muted"
+      className="flex w-full items-center gap-1.5 border-t border-border bg-surface px-[22px] pt-2 text-sm text-text-muted max-md:px-3"
     >
       <User size={14} aria-hidden className="shrink-0" />
       <span className="min-w-0 break-words">

@@ -2,41 +2,16 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { CAMPO } from "@/components/tela/Campo";
+import { CaixaDaIa } from "@/components/tela/CaixaDaIa";
+import { diaSemHora, useDataEscrita } from "@/hooks/i18n/useDataEscrita";
 import { useT } from "@/hooks/i18n/useT";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 
 /**
- * O DOCUMENTO LIDO PELA IA, ESPERANDO UMA PESSOA — NA TELA DO CARD (#3316).
- *
- * ═══ O DEFEITO QUE ESTE ARQUIVO FECHA ═══
- *
- * O #3415 entregou a fila de revisão como API: `GET`/`POST
- * `/api/v1/leads/[id]/field-proposals` existiam, tinham teste de rota e
- * NENHUM consumidor na tela. Na prática a funcionalidade não existia para quem
- * atende — a pessoa anexava o voucher, a IA propunha, e o card ficava como
- * estava, com uma fila invisível que ninguém podia decidir. "Existe rota" e
- * "existe na tela" são coisas diferentes, e o mantenedor mediu a diferença.
- *
- * Este componente é o consumidor, e ele vive DENTRO do dossiê do negócio
- * (`LeadDossier` → seção "Dados do negócio"), acima do formulário dos campos —
- * que é o lugar onde a pergunta "o que este voucher diz?" já é feita. Numa lista
- * fora de contexto (uma inbox de sugestões), a única informação disponível seria
- * o valor solto; para julgar "o localizador é esse mesmo?" é preciso ver o card,
- * o trecho do documento e o arquivo.
- *
- * ═══ O QUE ELE NÃO FAZ, DE PROPÓSITO ═══
- *
- *  1. **Não aparece quando não há nada pendente** — seção vazia permanente
- *     ensina a ignorar aquele espaço da tela.
- *  2. **Não esconde o trecho** — confirmar sem ver de onde veio é ato de fé, e o
- *     botão ficaria mais fácil de clicar do que de conferir.
- *  3. **Não some ao falhar** — a proposta continua na tela com o erro visível.
- *     Sumir daria a impressão de decidido; e o 409 (vencida, ou decidida por um
- *     colega) é justamente o caso em que a pessoa precisa entender o que houve.
- *  4. **Não grava sozinho** — nada é escrito no card sem o clique, e quem grava
- *     é o servidor (`updateLeadHandler`, com a régua do funil de hoje).
+ * O que a IA leu num documento enviado, esperando uma pessoa (#3316). Nada é gravado sem o
+ * clique, o trecho e o arquivo ficam à vista, e a recusa do servidor (venceu, já foi
+ * decidida) permanece na tela: some-la daria a impressão de decidido.
  */
 
 interface Proposta {
@@ -66,21 +41,7 @@ export interface CampoConfirmadoDoDocumento {
   valor: unknown;
 }
 
-/**
- * O valor como a pessoa o lê, do jeito que veio (jsonb): número com separador
- * do idioma, lista por vírgula, booleano em palavra.
- *
- * `String(valor)` direto mostraria `["a","b"]` e `true` — o mesmo cuidado que a
- * irmã de contatos tem com a data, por outra razão: aqui o que se lê é o que
- * vai ser gravado, e representação de máquina não se confere.
- */
-function valorParaExibir(valor: unknown): string {
-  if (valor === null || valor === undefined) return "—";
-  if (Array.isArray(valor)) return valor.map((v) => String(v)).join(", ");
-  if (typeof valor === "boolean") return valor ? "Sim" : "Não";
-  if (typeof valor === "number") return valor.toLocaleString();
-  return String(valor);
-}
+const SO_O_DIA = /^\d{4}-\d{2}-\d{2}$/;
 
 /** O texto do input de correção: some a representação de máquina, fica o dado. */
 function valorEditavel(valor: unknown): string {
@@ -92,10 +53,22 @@ function valorEditavel(valor: unknown): string {
 
 export function RevisaoDoDocumento({ leadId, podeDecidir, aoDecidir }: Props) {
   const t = useT();
+  const escrever = useDataEscrita();
+  /** O valor como se lê: data por extenso, sim ou não, o nome da opção. */
+  function ler(p: Proposta, valor: unknown): string {
+    if (valor === null || valor === undefined || valor === "") return "";
+    if (Array.isArray(valor)) return valor.map((v) => ler(p, v)).join(", ");
+    if (typeof valor === "boolean") return valor ? t("Sim") : t("Não");
+    if (typeof valor === "number") return valor.toLocaleString();
+    const texto = String(valor);
+    if (SO_O_DIA.test(texto)) return escrever(diaSemHora(texto));
+    return p.opcoes?.find((o) => o.value === texto)?.label ?? texto;
+  }
   const [itens, setItens] = useState<Proposta[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [correcao, setCorrecao] = useState<Record<string, string>>({});
+  const [corrigindo, setCorrigindo] = useState<string | null>(null);
 
   /**
    * `preservarErro` existe por causa de um caso concreto: um 409 ("venceu pelo
@@ -160,6 +133,7 @@ export function RevisaoDoDocumento({ leadId, podeDecidir, aoDecidir }: Props) {
         delete proximo[id];
         return proximo;
       });
+      setCorrigindo(null);
       const confirmacao = decision === "accept"
         ? (await r.json()) as { data: { campo: string; valor: unknown } }
         : null;
@@ -176,88 +150,66 @@ export function RevisaoDoDocumento({ leadId, podeDecidir, aoDecidir }: Props) {
   if (!erro && (itens === null || itens.length === 0)) return null;
 
   return (
-    <div
-      data-peca="revisao-do-documento"
-      className="mb-4 rounded-md border border-warning-fg/30 bg-warning-bg/40 p-3"
-    >
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        <p className="text-sm font-medium">{t("Dados lidos no documento")}</p>
-        <Badge variant="warning">
-          {itens?.length ?? 0} {t("aguardando você")}
-        </Badge>
-      </div>
-      <p className="mb-3 text-xs text-text-muted">
-        {t("Nada foi gravado no card ainda. Confira o trecho do documento e decida campo a campo.")}
-      </p>
-
-      {erro && <p className="mb-3 text-sm text-error-fg">{erro}</p>}
-
-      <ul className="space-y-3">
-        {(itens ?? []).map((p) => (
-          <li key={p.id} data-proposta={p.campo} className="rounded-md border bg-background p-3">
-            <div className="flex flex-wrap items-baseline gap-2">
-              <span className="text-xs text-text-muted">{p.rotulo}</span>
-              <span className="font-medium">{valorParaExibir(p.valor_proposto)}</span>
-              {/* O valor atual fica à vista: sem ele, "confirmar" não diz o que
-                  vai ser substituído. */}
-              <span className="text-xs text-text-muted">
-                ({t("hoje:")} {valorParaExibir(p.valor_atual)})
-              </span>
-            </div>
-
-            {p.trecho && (
-              <blockquote className="mt-2 border-l-2 pl-3 text-sm text-text-muted">
-                “{p.trecho}”
-              </blockquote>
-            )}
-
-            {p.documento && (
-              <a
-                href={p.documento.url}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-1 inline-block text-xs text-text-muted underline-offset-2 hover:text-text hover:underline"
-              >
-                {t("Abrir o documento")}: {p.documento.nome}
-              </a>
-            )}
-
-            {podeDecidir && (
-              <div className="mt-3 space-y-2">
-                {/* Corrigir antes de confirmar: a IA lê errado, e o caminho de
-                    consertar tinha de estar na MESMA linha do valor — mandar a
-                    pessoa para o formulário abaixo faria ela perder o trecho. */}
-                <Input
-                  aria-label={`${t("Corrigir")} ${p.rotulo}`}
-                  value={correcao[p.id] ?? valorEditavel(p.valor_proposto)}
-                  onChange={(e) =>
-                    setCorrecao((atual) => ({ ...atual, [p.id]: e.target.value }))
-                  }
-                  disabled={ocupado === p.id}
-                  className="h-8 text-sm"
-                />
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    disabled={ocupado === p.id}
-                    onClick={() => void decidir(p.id, "accept")}
-                  >
-                    {ocupado === p.id ? t("Salvando…") : t("Está certo, salvar")}
+    <div data-peca="revisao-do-documento" className="grid gap-3">
+      {erro && (
+        <p role="alert" className="text-error-fg">
+          {erro}
+        </p>
+      )}
+      {(itens ?? []).map((p) => {
+        const travado = ocupado === p.id;
+        const atual = ler(p, p.valor_atual);
+        const aberto = corrigindo === p.id;
+        return (
+          <CaixaDaIa
+            key={p.id}
+            data-proposta={p.campo}
+            titulo={t("A IA leu isto no documento enviado")}
+            acoes={
+              podeDecidir ? (
+                <>
+                  <Button size="sm" disabled={travado} onClick={() => void decidir(p.id, "accept")}>
+                    {travado ? t("Salvando…") : aberto ? t("Salvar correção") : t("Está certo, salvar")}
                   </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={ocupado === p.id}
-                    onClick={() => void decidir(p.id, "dismiss")}
-                  >
+                  {!aberto && (
+                    <Button size="sm" variant="outline" disabled={travado} onClick={() => setCorrigindo(p.id)}>
+                      {t("Corrigir")}
+                    </Button>
+                  )}
+                  <Button size="sm" variant="outline" disabled={travado} onClick={() => void decidir(p.id, "dismiss")}>
                     {t("Descartar")}
                   </Button>
-                </div>
-              </div>
+                </>
+              ) : null
+            }
+          >
+            <p className="wrap-anywhere">
+              {p.rotulo}: {ler(p, p.valor_proposto)}
+            </p>
+            {atual && <p className="text-sm text-text-muted wrap-anywhere">{t("Hoje está: {valor}").replace("{valor}", () => atual)}</p>}
+            {(p.trecho || p.documento) && (
+              <p className="mt-0.5 text-sm text-text-muted wrap-anywhere">
+                {p.trecho ? <q>{p.trecho}</q> : null}{" "}
+                {p.documento && (
+                  <a href={p.documento.url} target="_blank" rel="noreferrer" className="font-semibold text-cta-forte underline underline-offset-4">
+                    {t("Abrir {arquivo}").replace("{arquivo}", () => p.documento!.nome)}
+                  </a>
+                )}
+              </p>
             )}
-          </li>
-        ))}
-      </ul>
+            {aberto && (
+              <input
+                autoFocus
+                aria-label={`${t("Corrigir")} ${p.rotulo}`}
+                value={correcao[p.id] ?? valorEditavel(p.valor_proposto)}
+                onChange={(e) => setCorrecao((a) => ({ ...a, [p.id]: e.target.value }))}
+                disabled={travado}
+                className={`${CAMPO} mt-2 max-w-[420px]`}
+              />
+            )}
+          </CaixaDaIa>
+        );
+      })}
     </div>
   );
 }

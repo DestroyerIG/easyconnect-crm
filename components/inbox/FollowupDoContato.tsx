@@ -225,7 +225,7 @@ export function FollowupDoContato({
   const carregando = !erro && (doContato === null || fluxos === null);
   if (carregando)
     return (
-      <SecaoDoPainel id="followup" titulo={t("Follow-up")}>
+      <SecaoDoPainel id="followup" titulo={t("Retomada")}>
         <Skeleton className="h-14 w-full" data-testid="inbox-followup-carregando" />
       </SecaoDoPainel>
     );
@@ -237,7 +237,7 @@ export function FollowupDoContato({
   if (!exibido && !podeIniciar) return null;
 
   return (
-    <SecaoDoPainel id="followup" testId="inbox-followup" titulo={t("Follow-up")}>
+    <SecaoDoPainel id="followup" testId="inbox-followup" titulo={t("Retomada")}>
       {exibido && (
         <div data-testid="cartao-followup" className="mt-2 rounded-md border border-border p-2 text-xs">
           <div className="flex items-center justify-between gap-2">

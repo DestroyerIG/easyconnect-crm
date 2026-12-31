@@ -194,13 +194,11 @@ describe("os elos que somem sem barulho", () => {
     }
   });
 
-  it("a barra lateral traduz — ela aparece em TODA tela", () => {
+  it("o menu traduz — ela aparece em TODA tela", () => {
     // Sem ela, escolher espanhol não mudaria nada visível no primeiro clique, e
     // o operador concluiria que a opção segue sendo decorativa.
-    const fonte = readFileSync("components/shell/Sidebar.tsx", "utf8");
+    const fonte = readFileSync("components/shell/MenuDoTopo.tsx", "utf8");
     expect(fonte).toMatch(/const t = useT\(\);/);
-    // ArvisX: o item do menu vira `<ItemDoMenu label={... t(item.label)} />` (Órbita),
-    // não `{t(item.label)}` solto no JSX; o que importa é o rótulo passar pelo `t`.
     expect(fonte).toMatch(/[{\s?:]t\(item\.label\)/);
   });
 

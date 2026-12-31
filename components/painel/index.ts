@@ -1,5 +1,5 @@
 /**
- * Kit dos painéis (dashboards) do ArvisX CRM. API e exemplos: `./README.md`.
+ * Kit dos painéis (dashboards) do EasyConnect CRM. API e exemplos: `./README.md`.
  */
 export {
   GradeDoPainel,

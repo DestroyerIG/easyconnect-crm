@@ -1,23 +1,11 @@
 /**
- * O PAINEL DO CONTATO EM SEÇÕES RECOLHÍVEIS — o `contactPanel` do protótipo
- * aprovado (docs/arvisx/prototipo/frontend-novo).
+ * A FICHA AO LADO DA CONVERSA EM TRÊS PARTES (Negócio, Cliente, A seguir), do
+ * protótipo aprovado. O alvo é CASCA e ORDEM, e nenhum bloco se perde:
  *
- * ─── O que este arquivo prende ──────────────────────────────────────────────
- *
- * As quatro abas (#5472) saíram: o painel é o topo centralizado do protótipo
- * (avatar, nome, "Tags do contato" com o "+", "Personalizar lateral" e o
- * recolher) seguido de uma pilha de seções, cada uma com a seta, o título e a
- * ação à direita. O alvo é CASCA e ORDEM — nenhum bloco se perde no caminho:
- *
- *   1. **Sem abas**: nenhum `tablist`, nenhum `data-aba`;
- *   2. **Topo** com avatar, nome, as tags do contato e "Personalizar lateral";
- *   3. **Todo módulo do catálogo aparece uma vez**, a carteira DENTRO da seção
- *      Contato (linha "Carteira" + "Trocar") e os pedidos dentro das compras;
- *   4. **Lead em destaque** com valor, "etapa N de M" e o "Mover para" pelo
- *      caminho que já existe (`/api/v1/leads/bulk`, ação `move`);
- *   5. **Recolher uma seção** esconde só o corpo dela (o bloco continua
- *      montado) e a escolha fica lembrada no navegador;
- *   6. **Nada escondido de saída**: nenhum módulo nasce dentro de `[hidden]`.
+ *   1. três partes, todas montadas e só uma à vista;
+ *   2. todo módulo do catálogo aparece uma vez, a carteira dentro de Contato;
+ *   3. mover o negócio usa o caminho de sempre (`/api/v1/leads/bulk`);
+ *   4. recolher uma seção esconde só o corpo dela, e a escolha fica lembrada.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
@@ -158,54 +146,27 @@ function montar() {
   );
 }
 
-const SECOES_DO_PROTOTIPO: Array<{ titulo: string; modulo: string }> = [
-  { titulo: "Contato", modulo: "contato" },
-  { titulo: "Tags da conversa", modulo: "tags" },
-  { titulo: "Lead em destaque", modulo: "leads" },
-  { titulo: "Demandas abertas", modulo: "demandas" },
-  { titulo: "Memória do contato", modulo: "memoria" },
-  { titulo: "Últimas compras e pedidos", modulo: "compras" },
-  { titulo: "Atividade", modulo: "atividade" },
-  { titulo: "Perguntar ao acervo", modulo: "acervo" },
-];
+const abrirParte = (nome: string) => userEvent.setup().click(screen.getByRole("tab", { name: nome }));
 
-const botaoDaSecao = (titulo: string) => screen.getByRole("button", { name: titulo, expanded: true });
-
-describe("painel do contato — seções do protótipo, sem abas", () => {
-  it("não há abas: nenhum tablist e nenhum data-aba", async () => {
+describe("ficha ao lado da conversa — as três partes", () => {
+  it("abre em Negócio, com as três montadas e só uma à vista", async () => {
     montar();
-    await screen.findByTestId("inbox-topo-do-contato");
-    expect(screen.queryByRole("tablist")).toBeNull();
-    expect(document.querySelector("[data-aba]")).toBeNull();
+    await screen.findByTestId("inbox-negocio-em-destaque");
+    expect(screen.getAllByRole("tab").map((a) => a.textContent)).toEqual(["Negócio", "Cliente", "A seguir"]);
+    expect(screen.getByRole("tab", { name: "Negócio" })).toHaveAttribute("aria-selected", "true");
+    expect(document.querySelectorAll('[role="tabpanel"]')).toHaveLength(3);
+    expect(document.querySelectorAll('[role="tabpanel"]:not([hidden])')).toHaveLength(1);
   });
 
-  it("o topo traz avatar, nome, as tags do contato com o + e o Personalizar lateral", async () => {
+  it("as setas do teclado andam entre as partes", async () => {
     montar();
-    const topo = await screen.findByTestId("inbox-topo-do-contato");
-    expect(within(topo).getByRole("heading", { name: "Fulana de Tal" })).toBeInTheDocument();
-    expect(topo.querySelector('[data-testid="inbox-avatar-do-contato"]')).not.toBeNull();
-    expect(within(topo).getByText("Tags do contato")).toBeInTheDocument();
-    expect(within(topo).getByRole("button", { name: "Adicionar tag ao contato" })).toBeInTheDocument();
-    expect(within(topo).getByRole("button", { name: "Personalizar lateral" })).toBeInTheDocument();
-  });
-
-  it("as seções do protótipo existem com o título de cada uma, na ordem do protótipo", async () => {
-    montar();
-    await screen.findByTestId("inbox-topo-do-contato");
-    await waitFor(() => expect(screen.queryByTestId("inbox-vendas")).not.toBeNull());
-
-    const titulos = Array.from(document.querySelectorAll<HTMLElement>("[data-secao-botao]")).map(
-      (b) => b.textContent,
-    );
-    let ultima = -1;
-    for (const { titulo, modulo } of SECOES_DO_PROTOTIPO) {
-      const posicao = titulos.indexOf(titulo);
-      expect(posicao, `a seção "${titulo}" não está no painel`).toBeGreaterThanOrEqual(0);
-      expect(posicao, `a seção "${titulo}" saiu da ordem do protótipo`).toBeGreaterThan(ultima);
-      ultima = posicao;
-      const botao = botaoDaSecao(titulo);
-      expect(botao.closest(`[data-modulo="${modulo}"]`), `"${titulo}" não está no módulo ${modulo}`).not.toBeNull();
-    }
+    const u = userEvent.setup();
+    await u.click(screen.getByRole("tab", { name: "Negócio" }));
+    await u.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: "Cliente" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Cliente" })).toHaveFocus();
+    await u.keyboard("{ArrowLeft}{ArrowLeft}");
+    expect(screen.getByRole("tab", { name: "A seguir" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("nenhum módulo do catálogo se perde: cada um aparece uma vez", async () => {
@@ -213,43 +174,36 @@ describe("painel do contato — seções do protótipo, sem abas", () => {
     await screen.findByTestId("inbox-topo-do-contato");
     for (const id of MODULOS_DA_LATERAL) {
       const elementos = Array.from(document.querySelectorAll(`[data-modulo="${id}"]`));
-      expect(elementos.length, `o módulo "${id}" sumiu do painel`).toBe(1);
+      expect(elementos.length, `o módulo "${id}" sumiu da ficha`).toBe(1);
     }
   });
 
-  it("a carteira mora na seção Contato: o dono na linha e o seletor atrás do Trocar", async () => {
+  it("Cliente: nome, telefone e a carteira dentro de Contato, com o seletor atrás do Trocar", async () => {
     montar();
+    await abrirParte("Cliente");
+    const topo = await screen.findByTestId("inbox-topo-do-contato");
+    expect(within(topo).getByRole("heading", { name: "Fulana de Tal" })).toBeInTheDocument();
     const contato = await screen.findByTestId("inbox-contato");
-    // O telefone é o MESMO formatador da conversa (`phoneForDisplay`).
     expect(within(contato).getByText(phoneForDisplay("5511999887766"))).toBeInTheDocument();
     const carteira = within(contato).getByTestId("inbox-bloco-carteira");
     await waitFor(() => expect(within(carteira).getByTestId("carteira-seletor")).toBeInTheDocument());
-    // O texto explicativo do cartão da ficha não vem para o painel.
-    expect(within(carteira).queryByText(/O vendedor dono deste cliente/)).toBeNull();
-
-    const trocar = within(carteira).getByRole("button", { name: "Trocar" });
     expect(carteira.dataset.trocando).toBe("nao");
-    await userEvent.setup().click(trocar);
+    await userEvent.setup().click(within(carteira).getByRole("button", { name: "Trocar" }));
     expect(carteira.dataset.trocando).toBe("sim");
     expect(within(carteira).getByRole("button", { name: "Cancelar" })).toHaveAttribute("aria-expanded", "true");
   });
 
-  it("Lead em destaque: título, valor, etapa N de M e o Mover para pelo caminho de sempre", async () => {
+  it("Negócio: título, etapas e o Mover pelo caminho de sempre", async () => {
     montar();
-    await screen.findByTestId("inbox-topo-do-contato");
-
     const destaque = await screen.findByTestId("inbox-negocio-em-destaque");
-    expect(destaque.closest('[data-modulo="leads"]')).not.toBeNull();
     expect(within(destaque).getByText("Empreendimento Aurora")).toBeInTheDocument();
-    expect(within(destaque).getByTestId("inbox-barra-de-etapas")).toHaveTextContent("etapa 1 de 2");
+    expect(within(destaque).getByTestId("inbox-barra-de-etapas")).toHaveTextContent("Proposta");
 
-    // Um seletor de etapa só na tela — o `EtapaDoNegocio` de sempre.
-    expect(document.querySelectorAll('[data-testid="inbox-etapa-do-negocio"]').length).toBe(1);
-    const seletor = within(destaque).getByTestId("inbox-etapa-do-negocio");
     const u = userEvent.setup();
+    await u.click(within(destaque).getByTestId("inbox-mover-negocio"));
+    const seletor = await screen.findByTestId("inbox-etapa-do-negocio");
     await u.click(within(seletor).getByRole("combobox", { name: "Mover para" }));
     await u.click(await screen.findByRole("option", { name: "Fechamento" }));
-
     await waitFor(() =>
       expect(h.post).toHaveBeenCalledWith("/api/v1/leads/bulk", {
         action: "move",
@@ -261,52 +215,20 @@ describe("painel do contato — seções do protótipo, sem abas", () => {
 
   it("recolher uma seção esconde só o corpo dela, sem desmontar, e a escolha fica lembrada", async () => {
     const tela = montar();
-    await screen.findByTestId("inbox-topo-do-contato");
+    await abrirParte("Cliente");
     const u = userEvent.setup();
-
-    await u.click(botaoDaSecao("Memória do contato"));
-    const recolhido = screen.getByRole("button", { name: "Memória do contato", expanded: false });
-    const corpo = document.getElementById(recolhido.getAttribute("aria-controls")!)!;
-    expect(corpo).toHaveAttribute("hidden");
-    // O bloco continua montado: um rascunho não se perde ao recolher.
+    await u.click(await screen.findByRole("button", { name: "O que a IA já sabe", expanded: true }));
+    const recolhido = screen.getByRole("button", { name: "O que a IA já sabe", expanded: false });
+    expect(document.getElementById(recolhido.getAttribute("aria-controls")!)!).toHaveAttribute("hidden");
     expect(screen.getByTestId("inbox-memoria")).toBeInTheDocument();
-    // Só aquela: a vizinha continua aberta.
-    expect(botaoDaSecao("Demandas abertas")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Etiquetas da conversa", expanded: true })).toBeInTheDocument();
     expect(JSON.parse(window.localStorage.getItem(CHAVE_DAS_SECOES_FECHADAS) ?? "[]")).toContain("memoria");
 
-    // Recarregar a tela: a seção volta recolhida.
     tela.unmount();
     montar();
-    await screen.findByTestId("inbox-topo-do-contato");
+    await abrirParte("Cliente");
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Memória do contato", expanded: false })).toBeInTheDocument(),
+      expect(screen.getByRole("button", { name: "O que a IA já sabe", expanded: false })).toBeInTheDocument(),
     );
-  });
-
-  it("CONTROLE — nada escondido de saída: nenhum módulo nasce dentro de [hidden]", async () => {
-    montar();
-    await screen.findByTestId("inbox-topo-do-contato");
-    const escondidos = document.querySelectorAll("[hidden] [data-modulo], [data-modulo][hidden]");
-    expect(escondidos.length).toBe(0);
-  });
-});
-
-describe("as etiquetas: as do contato no topo, as da conversa na seção dela", () => {
-  it("o + do topo abre o editor do contato; a seção da conversa abre o campo pelo Adicionar tag", async () => {
-    montar();
-    const topo = await screen.findByTestId("inbox-topo-do-contato");
-    const u = userEvent.setup();
-
-    await u.click(within(topo).getByRole("button", { name: "Adicionar tag ao contato" }));
-    expect(within(topo).getByRole("button", { name: "Fechar tags do contato" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    expect(within(topo).getByLabelText("Adicionar tag ao contato")).toBeInTheDocument();
-
-    const secao = document.querySelector<HTMLElement>('[data-modulo="tags"]')!;
-    expect(within(secao).queryByLabelText("Adicionar tag à conversa")).toBeNull();
-    await u.click(within(secao).getByRole("button", { name: "Adicionar tag" }));
-    expect(within(secao).getByLabelText("Adicionar tag à conversa")).toBeInTheDocument();
   });
 });

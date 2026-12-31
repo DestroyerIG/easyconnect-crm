@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { EntradaDaAgenda } from "@/components/agenda/EntradaDaAgenda";
+import { dataEHora } from "@/components/agenda/hora";
 import { EnderecoDaMarcacao } from "@/components/agenda/EnderecoDaMarcacao";
 import { VinculoDaMarcacao } from "@/components/agenda/VinculoDaMarcacao";
 import { QuemConduz } from "@/components/agenda/QuemConduz";
@@ -11,22 +11,19 @@ import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 
 import { useT } from "@/hooks/i18n/useT";
 
-import { addDays, format, startOfDay, startOfMonth, startOfWeek } from "date-fns";
+import { addDays, addMonths, format, startOfDay, startOfMonth, startOfWeek } from "date-fns";
 import * as React from "react";
 
 import { AvisoDaConexaoGoogle } from "./_components/AvisoDaConexaoGoogle";
-import { CamadaDatasDosNegocios } from "./_components/CamadaDatasDosNegocios";
-import { CartaoDaConexaoGoogle } from "./_components/CartaoDaConexaoGoogle";
-import { CartaoDaConexaoOutlook } from "./_components/CartaoDaConexaoOutlook";
-import { CartaoDeHoje } from "./_components/CartaoDeHoje";
-import { MiniCalendario } from "./_components/MiniCalendario";
-import { BarraDaSubtelaDaAgenda, RecolhivelNoCelular, TopoDaAgendaNoCelular } from "./_components/celular/TopoDaAgendaNoCelular";
-import { BotaoFlutuante } from "@/components/shell/BotaoFlutuante";
+import { CAMPO, Campo, NOME_DO_CAMPO } from "@/components/tela/Campo";
+import { TopoDaTela } from "@/components/tela/TopoDaTela";
+import { CabecalhoDaAgenda, type JanelaDaAgenda } from "./_components/CabecalhoDaAgenda";
+import { JanelasDaAgenda } from "./_components/JanelasDaAgenda";
 import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
 
 import { AgendaInterativa } from "@/components/agenda/AgendaInterativa";
 import { PainelDoDia } from "@/components/agenda/PainelDoDia";
-import { ReservasColetivas } from "@/components/agenda/ReservasColetivas";
+import type { MudancaDoHorario } from "@/lib/agenda/mudancas-do-historico";
 import { HistoricoDaAgenda } from "@/components/agenda/HistoricoDaAgenda";
 import type { Agendamento, HorarioLivre, VisaoDaAgenda } from "@/components/agenda/tipos";
 import { EmptyAgenda } from "@/components/empty";
@@ -55,7 +52,7 @@ import { resolverResponsavelDoPainel } from "@/lib/agenda/responsavel-do-painel"
 import { useVinculoDaMarcacao } from "@/lib/agenda/vinculo-da-marcacao";
 import { Button } from "@/components/ui/button";
 import { PainelDeMarcacao } from "@/components/agenda/PainelDeMarcacao";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { listaDeAntecedencias } from "@/lib/agenda/resumo-do-lembrete";
 import { OrientacaoDaAgendaExterna } from "@/components/agenda/OrientacaoDaAgendaExterna";
 import type { AgendaExterna } from "@/lib/agenda/agenda-externa";
@@ -70,19 +67,19 @@ import {
   useRemarcarAgendamento,
 } from "@/hooks/agenda/useRemarcarAgendamento";
 import { usePessoasDaAgenda } from "@/hooks/agenda/usePessoasDaAgenda";
-import { CalendarPlus, CaretLeft, CaretRight, ClockCounterClockwise, Users } from "@/lib/ui/icons";
-import { CONFIGURAR_AGENDA, ConfigurarDaArea } from "@/components/area/ConfigurarDaArea";
+import { CaretLeft, CaretRight } from "@/lib/ui/icons";
 import type { FunilComDatas } from "@/lib/agenda/datas-dos-negocios";
 import { cn } from "@/lib/utils";
 
+const BOTAO_DE_PERIODO =
+  "grid size-10 flex-none place-items-center rounded-[4px_14px_4px_14px] bg-accent-50 dark:bg-accent-soft text-cta-forte hover:bg-cta-leve max-md:size-11 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+
 const VISOES: Array<{ id: VisaoDaAgenda; rotulo: string }> = [
-  { id: "dia", rotulo: "Dia" },
   { id: "semana", rotulo: "Semana" },
+  { id: "dia", rotulo: "Dia" },
   { id: "mes", rotulo: "Mês" },
-  // UMA LINHA POR PROFISSIONAL, o dia na horizontal (#4186). É uma visão da
-  // MESMA agenda, não uma tela à parte: mesmos compromissos, mesmos filtros,
-  // mesma navegação de um dia por vez.
-  { id: "quadro", rotulo: "Quadro" },
+  // Uma coluna por pessoa, um dia por vez (#4186). Só com mais de uma pessoa.
+  { id: "quadro", rotulo: "Por pessoa" },
 ];
 
 /**
@@ -127,11 +124,12 @@ export function AgendaClient({
   podeMarcar,
   agendaExterna = null,
   podeAbrirFeegow = false,
+  podeConfigurar = false,
   funisComDatas,
   escolhaDaCamada,
-  listaDeEsperaLigada = false,
   diasDeAtendimento,
   modo = "agenda",
+  mudancas,
 }: {
   /** Dias da semana (0 = domingo) em que a empresa atende; a semana mostra só eles. */
   diasDeAtendimento?: number[];
@@ -141,6 +139,8 @@ export function AgendaClient({
    * grade e a coluna — só a lista do histórico e as turmas coletivas.
    */
   modo?: "agenda" | "historico";
+  /** Só no Histórico: quem mudou cada horário por último, e de quando. */
+  mudancas?: Record<string, MudancaDoHorario>;
   tituloDaAgenda?: string | null;
   /**
    * O fuso RESOLVIDO da organização (`fusoUtilizavel(activeOrg.timezone)`,
@@ -210,6 +210,8 @@ export function AgendaClient({
   podeMarcar: boolean;
   agendaExterna?: AgendaExterna | null;
   podeAbrirFeegow?: boolean;
+  /** Gerente ou acima: o menu leva aos Tipos de horário. */
+  podeConfigurar?: boolean;
   /**
    * Os funis que declaram campo de data do negócio — a matéria-prima da camada
    * "Datas dos negócios" (#3221), resolvida no servidor.
@@ -227,16 +229,23 @@ export function AgendaClient({
    * Ausente é o mesmo que "nunca escolheu": a camada desligada.
    */
   escolhaDaCamada?: EscolhaDaCamada;
-  /** Módulo `lista_de_espera` instalado: o cabeçalho mostra a porta para a fila. */
-  listaDeEsperaLigada?: boolean;
 }) {
   const localeDaData = useLocaleDeData();
   const t = useT();
   const router = useRouter();
-  const [marcando, setMarcando] = React.useState(false);
+  const pediuParaMarcar = useSearchParams().get("marcar") !== null;
+  const [marcando, setMarcando] = React.useState(
+    // "Colocar alguém", na tela de Turmas, chega aqui com a janela já pedida.
+    () => podeMarcar && pediuParaMarcar,
+  );
+  // A volta do Outlook traz o resultado na URL, e quem o mostra é o cartão da conexão.
+  const voltaDoOutlook = useSearchParams().get("outlook") !== null;
+  const [janela, setJanela] = React.useState<JanelaDaAgenda | null>(voltaDoOutlook ? "conexoes" : null);
   // O compromisso criado NESTA abertura do painel. Serve para levar a grade até
   // ele quando o painel fechar por qualquer caminho — ver `ancoraAoFecharPainel`.
   const [marcadoEm, setMarcadoEm] = React.useState<string | null>(null);
+  /** Depois de marcar, a janela mostra só o resumo, sem os campos. */
+  const [mostrandoMarcado, setMostrandoMarcado] = React.useState(false);
   // QUEM SERÁ ATENDIDO. A regra inteira — e por que ela não é "limpar ao
   // fechar" — está em `lib/agenda/vinculo-da-marcacao.ts`. Em uma frase: o
   // painel abre com o vínculo que a ROTA carrega (`?contato=…&conversa=…`, o
@@ -468,26 +477,6 @@ export function AgendaClient({
   // O desenho do celular (protótipo `mobile-novo`) só monta em tela estreita;
   // no servidor e no jsdom vale o do computador, que não muda.
   const celular = useTelaDeCelular();
-  /**
-   * No CELULAR a agenda abre no DIA, não na semana.
-   *
-   * Duas razões, e a segunda é consequência da primeira. A semana em 360px é
-   * ilegível — por isso a grade esconde as outras colunas abaixo de `md`. Mas o
-   * passo de navegação da semana é de SETE dias: quem visse um dia só e tocasse
-   * em avançar pularia a semana inteira, sem alcançar os outros seis. Abrindo no
-   * dia, o passo é 1 e cada toque anda um dia.
-   *
-   * Em `useEffect`, e não no estado inicial, porque `window` não existe no
-   * servidor: decidir a visão na primeira renderização faria o HTML do servidor
-   * discordar do cliente. Roda uma vez, na montagem, então não desfaz escolha
-   * de quem trocou a visão depois.
-   */
-  React.useEffect(() => {
-    // O aviso da regra é justo em geral; aqui trocar a visão É o ponto do efeito.
-    // A largura só existe no cliente, e decidir antes divergiria da hidratação.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (window.matchMedia("(max-width: 767px)").matches) setVisao("dia");
-  }, []);
   const [isolada, setIsolada] = React.useState<string | null>(null);
   /**
    * QUEM ATENDE a marcação aberta por um clique no QUADRO (#4186).
@@ -687,6 +676,15 @@ export function AgendaClient({
     [isolada, todos],
   );
 
+  // No Histórico, "Quem mudou" vem do servidor: quando um horário muda aqui, ele é lido de novo.
+  const revisoes = modo === "historico" ? agendamentos.map((a) => `${a.id}:${a.revision}`).join() : "";
+  const revisoesLidas = React.useRef(revisoes);
+  React.useEffect(() => {
+    if (revisoesLidas.current === revisoes) return;
+    revisoesLidas.current = revisoes;
+    router.refresh();
+  }, [revisoes, router]);
+
   /**
    * A DURAÇÃO DO COMPROMISSO QUE ESTÁ SENDO REMARCADO (#3709).
    *
@@ -829,7 +827,8 @@ export function AgendaClient({
     [agendamentos],
   );
 
-  const passo = visao === "mes" ? 30 : visao === "semana" ? 7 : 1;
+  const mudarPeriodo = (sentido: 1 | -1) =>
+    setAncora((d) => (visao === "mes" ? addMonths(startOfMonth(d), sentido) : addDays(d, sentido * (visao === "semana" ? 7 : 1))));
   // O PADRÃO de formato também muda de idioma, não só o locale: em português
   // "d 'de' MMMM" tem a preposição escrita à mão dentro do padrão, e em
   // espanhol ela também é "de" — mas quem garante isso é a chave no dicionário,
@@ -839,8 +838,21 @@ export function AgendaClient({
     visao === "mes"
       ? format(ancora, t("MMMM 'de' yyyy"), { locale: localeDaData })
       : visao === "semana"
-        ? `${format(startOfWeek(ancora, { weekStartsOn: 0 }), t("d 'de' MMM"), { locale: localeDaData })} — ${format(addDays(startOfWeek(ancora, { weekStartsOn: 0 }), 6), t("d 'de' MMM"), { locale: localeDaData })}`
+        ? `${format(startOfWeek(ancora, { weekStartsOn: 0 }), t("d 'de' MMM"), { locale: localeDaData })} ${t("a")} ${format(addDays(startOfWeek(ancora, { weekStartsOn: 0 }), 6), t("d 'de' MMM"), { locale: localeDaData })}`
         : format(ancora, t("EEEE, d 'de' MMMM"), { locale: localeDaData });
+
+  function abrirRemarcacao(id: string) {
+    // A equipe que o compromisso JÁ tem entra no seletor: editar é ver o
+    // que está lá, não uma tela em branco que desconvidaria todo mundo no
+    // primeiro salvamento (#4006). A foto fica guardada para o diff.
+    const alvo = agendamentos.find((a) => a.id === id);
+    const equipe = alvo?.convidadosDaEquipe ?? [];
+    setEquipeAoAbrir(equipe);
+    setConvidadosDaEquipe(equipe);
+    setTipoDaRemarcacaoId(alvo?.tipoId ?? null);
+    setRemarcandoId(id);
+    setMarcando(true);
+  }
 
   // Abrir um compromisso — pelo card da grade ou pelo cartão "Hoje" da coluna.
   // Tocar num card abre o detalhe pelo MESMO parâmetro que `EntradaDaAgenda` lê.
@@ -859,12 +871,69 @@ export function AgendaClient({
       .map((a) => diaLocalISO(new Date(a.comeca), fusoDaAgenda)),
   );
 
+  // Fechar sem confirmar volta ao modo normal, senão o próximo "Marcar horário"
+  // mudaria o compromisso anterior em silêncio.
+  function fecharMarcacao() {
+    setMarcando(false);
+    setMostrandoMarcado(false);
+    setRemarcandoId(null);
+    setHorarioEscolhido(null);
+    // Pelo mesmo motivo das duas linhas acima: um convidado digitado e
+    // não usado reapareceria na PRÓXIMA marcação, que é de outro
+    // cliente — convite para a pessoa errada, sem ninguém ter pedido.
+    setEmailConvidado("");
+    setEnderecoEditado(null);
+    setObservacao("");
+    // O título livre digitado e não usado é o mesmo caso do convidado:
+    // reapareceria na marcação seguinte, que é de OUTRO atendimento —
+    // e um título que não corresponde ao compromisso é pior que um
+    // genérico, porque parece de propósito.
+    setTituloLivre("");
+    // E o próprio cliente, que é o pior dos quatro a sobrar: medido numa
+    // instalação real em 2026-09-12, "Novo agendamento" abriu com um
+    // contato JÁ selecionado, herdado de uma abertura anterior feita a
+    // partir da conversa dele (`onContext` preenche os dois). Quem não
+    // reparasse marcaria o compromisso no nome de outra pessoa — e o
+    // campo parece preenchido de propósito, então não há o que estranhar.
+    //
+    // ⚠️ MAS NÃO É `setContactId("")`, e o `e2e` mediu a diferença:
+    // limpar no fechamento apaga também o contexto que a CONVERSA
+    // acabou de dar — `agenda-google-meet.spec.ts:196` e
+    // `agenda-presenca-recuperacao.spec.ts:312` reprovaram com
+    // `contact_id: null`, porque as duas fecham o painel só para
+    // navegar a grade até a semana certa, como uma pessoa faz.
+    //
+    // `reiniciarVinculo()` devolve o vínculo da ROTA: vazio quando a
+    // pessoa está na Agenda sem contexto (o defeito relatado), e o
+    // cliente da conversa quando ela chegou pelo link do Inbox.
+    reiniciarVinculo();
+    // ⛔ E LEVAR A GRADE ATÉ O QUE ACABOU DE NASCER.
+    //
+    // "Ver na agenda" já fazia isto; fechar no X, clicar fora ou apertar
+    // Esc, não — e a grade ficava na semana em que estava, sem o
+    // compromisso recém-criado, que quase sempre é de outra semana.
+    // ⚠️ O relato que puxou isto NÃO se confirmou (ver o módulo). O que
+    // sustenta é a simetria com o caso do botão, esse sim relatado.
+    const destino = ancoraAoFecharPainel(marcadoEm, startOfDay);
+    if (destino) setAncora(destino);
+    setMarcadoEm(null);
+  }
+  const cancelado = cancelandoId ? todos.find((a) => a.id === cancelandoId) : undefined;
+  const quemPodeAtender = tipo?.profissionais?.length
+    ? pessoas.filter((p) => tipo.profissionais?.includes(p.id))
+    : pessoas;
+  const remarcado = remarcandoId ? todos.find((a) => a.id === remarcandoId) : undefined;
+  const nomeDoRemarcado = remarcado?.quemSeraAtendido ?? null;
+  const horarioDoRemarcado = remarcado
+    ? dataEHora(dataDeParede(new Date(remarcado.comeca), fusoDaAgenda), t, localeDaData)
+    : null;
+
   return (
     <div
       data-testid="tela-agenda"
       data-fonte={agendamentosIniciais.length > 0 ? "api" : "api-sem-dado"}
       data-fuso={fusoDeApresentacao ?? "organizacao"}
-      className="flex h-full flex-col gap-4 lg:gap-6"
+      className="flex h-full flex-col gap-[18px]"
     >
 
       {/*
@@ -874,571 +943,215 @@ export function AgendaClient({
       */}
       <React.Suspense fallback={null}>
         <AvisoDaConexaoGoogle />
-        <EntradaDaAgenda onContext={onContext} />
+        <EntradaDaAgenda
+          onContext={onContext}
+          onRemarcar={abrirRemarcacao}
+          podeRemarcar={(id) => podeMarcar && agendamentos.some((a) => a.id === id)}
+        />
       </React.Suspense>
 
       {modo === "historico" ? (
-        <div className="flex flex-col gap-3">
-          <Link
-            href="/app/agenda"
-            className={cn("inline-flex min-h-9 w-fit items-center gap-1.5 rounded-sm px-2 text-sm font-semibold text-text hover:bg-surface-elevated", celular && "hidden")}
-          >
-            <CaretLeft size={14} weight="bold" aria-hidden />
-            {t("Agenda")}
-          </Link>
-          <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-            <div className="min-w-[240px] flex-1">
-              <h1 className={cn("text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]", celular && "sr-only")}>{t("Histórico da agenda")}</h1>
-              <p className="mt-1.5 text-sm text-muted-foreground lg:text-base">
-                {t("Todos os compromissos, com confirmação e resultado")}
-              </p>
-            </div>
-            {celular ? (
-              <BarraDaSubtelaDaAgenda titulo={t("Histórico da agenda")} atual="historico" />
-            ) : (
-              <ConfigurarDaArea itens={CONFIGURAR_AGENDA} area="Agenda" />
-            )}
-          </header>
-        </div>
+        <TopoDaTela titulo={t("Histórico da agenda")} frase={t("Tudo o que foi marcado, remarcado ou cancelado.")} />
       ) : (
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{tituloDaAgenda ?? t("Agenda")}</h1>
-          <p className="mt-1.5 text-sm text-muted-foreground lg:text-base">
-            {celular
-              ? t("O que está marcado, com quem e quem atende")
-              : t("O que está marcado, com quem, e quem atende — seu e da equipe.")}
-          </p>
-        </div>
-        {/* NO CELULAR os botões do topo vão para o cabeçalho da casca (calendário
-            e "…" com Lista de espera, Histórico e Configurar) e o Novo
-            agendamento vira o botão flutuante, como no protótipo `mobile-novo`. */}
-        {celular && (
-          <>
-            <TopoDaAgendaNoCelular
-              modo="agenda"
-              calendario={{
-                ancora,
-                hoje: ancoraLocalDoDia(hojeNaOrganizacao),
-                diasComCompromisso,
-                onEscolher: (dia) => setAncora(ancoraLocalDoDia(format(dia, "yyyy-MM-dd"))),
-              }}
-            />
-            {podeMarcar && (
-              <BotaoFlutuante
-                rotulo={tipo ? t("Novo agendamento") : t("Cadastre um tipo de agendamento para começar")}
-                data-testid="novo-agendamento"
-                disabled={!tipo}
-                onClick={abrirMarcacao}
-              />
-            )}
-          </>
-        )}
-        {/* Ações do protótipo "Órbita", nesta ordem: Lista de espera (só com o
-            módulo instalado), Histórico (leva à lista abaixo da grade) e Novo
-            agendamento. "Hoje" foi para a barra de navegação do período. */}
-        {!celular && (
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <ConfigurarDaArea itens={CONFIGURAR_AGENDA} area="Agenda" testId="configurar-agenda" />
-          {/* Sempre à vista, como no protótipo: sem o módulo instalado a tela
-              da lista de espera explica como ligá-lo (`lista-de-espera/page.tsx`). */}
-          <Button variant="ghost" asChild data-lista-de-espera={listaDeEsperaLigada ? "ligada" : "desligada"}>
-            <Link href="/app/agenda/lista-de-espera">
-              <Users size={16} aria-hidden />
-              {t("Lista de espera")}
-            </Link>
-          </Button>
-          <Button variant="ghost" asChild>
-            <Link href="/app/agenda/historico">
-              <ClockCounterClockwise size={16} aria-hidden />
-              {t("Histórico")}
-            </Link>
-          </Button>
-          {/*
-            DESABILITADO COM O MOTIVO À VISTA, e não ligado a um `onClick` vazio.
-            Enquanto a frente 1 não expõe `/api/v1/agenda` não há o que marcar, e
-            um botão primário, com cor de ação e sem `disabled`, que não faz nada
-            ao clique é pior do que não existir: quem clica conclui que o produto
-            está quebrado e não tem o que reportar além de "não abre". É o
-            anti-pattern de controle decorativo, e esta base já pagou por ele.
-
-            O motivo vai em texto ao lado, não só no `title`: atributo de
-            hover não existe para quem usa toque, que é o dono de clínica no
-            celular.
-          */}
-          {podeMarcar && !tipo && (
-            // Sem NENHUM tipo de agendamento cadastrado não há o que marcar — e
-            // isto é diferente de "a API não existe": a ação faz sentido, falta
-            // configuração. Por isso o motivo à vista, e não um botão mudo.
-            //
-            // `podeMarcar` vem ANTES de `!tipo`, e a ordem é o ponto: para quem
-            // só lê não existe botão desabilitado a explicar, então o motivo
-            // seria conversa sobre um gesto que não está na tela dele.
-            <span
-              data-testid="motivo-novo-agendamento"
-              className="hidden text-xs text-text-subtle sm:inline"
-            >
-              {t("Cadastre um tipo de agendamento para começar")}
-            </span>
-          )}
-          {/* PRIMEIRA PORTA da escrita nesta tela. Quem só lê não vê o botão: o
-              403 da rota nunca chega a ser oferecido, e o rótulo segue igual (a
-              spec e2e o acha por papel/rótulo, e não muda). */}
-          {podeMarcar && (
-            <Button
-              disabled={!tipo}
-              // `data-testid` porque o RÓTULO deixou de ser estável: até este PR
-              // ele era literal, e `agenda-escopo-da-organizacao.spec.ts` o acha
-              // por `getByRole("button", { name: /Novo agendamento/i })`. Com o
-              // texto passando por `t()`, casar por rótulo passa a depender do
-              // idioma da conta de teste — hoje passa porque a conta nasce em
-              // português, mas é acoplamento que não precisa existir. O testid é
-              // o caminho estável; trocar a spec para usá-lo é decisão de quem a
-              // escreveu, e vai anotada no PR.
-              data-testid="novo-agendamento"
-              title={tipo ? undefined : t("Cadastre um tipo de agendamento para começar")}
-              onClick={abrirMarcacao}
-            >
-              <CalendarPlus size={16} weight="bold" aria-hidden />
-              <span>{t("Novo agendamento")}</span>
-            </Button>
-          )}
-        </div>
-        )}
-      </header>
-
+      <CabecalhoDaAgenda
+        titulo={tituloDaAgenda ?? t("Agenda")}
+        podeMarcar={podeMarcar}
+        temTipo={tipo !== null}
+        temTurmas={tiposIniciais.some((opcao) => opcao.servicoColetivo)}
+        temPessoas={pessoas.length > 1}
+        temTipos={tiposIniciais.length > 1}
+        temDatas={(funisComDatas ?? []).length > 0}
+        podeConfigurar={podeConfigurar}
+        aoMarcar={abrirMarcacao}
+        aoAbrir={setJanela}
+      />
       )}
 
       {modo === "agenda" && (
-      <>
-      {/* A barra do protótipo: [‹] Hoje [›], o segmento Dia/Semana/Mês e o
-          período por extenso. */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-1.5 max-lg:gap-1">
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label={t("Período anterior")}
-              data-testid="periodo-anterior"
-              className="lg:size-8"
-              onClick={() => setAncora((d) => addDays(d, -passo))}
-            >
-              <CaretLeft size={16} weight="bold" aria-hidden />
-            </Button>
-          {/* "Hoje" é o hoje DA ORGANIZAÇÃO. Com `new Date()` o botão desfazia a
-              âncora do servidor e devolvia a semana do navegador — o defeito que
-              a tela acabou de fechar, a um clique de distância. */}
-          <Button variant="outline" className="lg:h-8 lg:px-3" onClick={() => setAncora(ancoraLocalDoDia(hojeNaOrganizacao))}>
-            {t("Hoje")}
-          </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label={t("Próximo período")}
-              data-testid="periodo-seguinte"
-              className="lg:size-8"
-              onClick={() => setAncora((d) => addDays(d, passo))}
-            >
-              <CaretRight size={16} weight="bold" aria-hidden />
-            </Button>
-        </div>
-        <div className="min-w-0 max-lg:ml-auto max-lg:text-right">
-          {/*
-            `first-letter:uppercase` e NÃO `capitalize`: o `capitalize` do CSS
-            maiúscula toda palavra, e o date-fns em pt-br devolve "23 de ago" —
-            virava "23 De Ago". Preposição com maiúscula é o detalhe que faz o
-            produto parecer traduzido em vez de escrito, e fica na primeira
-            linha abaixo do título.
-          */}
-          <span
-            data-testid="periodo"
-            /*
-              QUEBRA EM DUAS LINHAS NO CELULAR, em vez de cortar.
-
-              Era `truncate`. Em 360px, "Segunda-feira, 5 de outubro" vira
-              "Segunda-feira, 5 de outu…" — e o que o corte come é justamente o
-              MÊS, a informação que diz onde a pessoa está no calendário. Medido
-              na captura de 360px: a reticência caía depois de "outu".
-
-              Trocar o formato por viewport exigiria decidir layout em
-              JavaScript, que é o que a casa recusa (pisca na hidratação), e o
-              padrão é traduzível — ele vem do dicionário, não do código. Duas
-              linhas custam ~20px e dizem a data inteira.
-
-              `lg:truncate` devolve uma linha onde a largura sobra: ali o corte
-              nunca chegava a acontecer, e manter o `truncate` protege a barra
-              de uma data longa num idioma mais verboso.
-            */
-            className="font-mono text-[13px] font-medium text-balance lg:truncate"
-          >
-            {periodo}
-          </span>
-        </div>
-        <div
+      <div className="flex flex-col gap-2 border-b border-border md:flex-row md:items-center md:justify-between md:gap-3.5">
+        <nav
+          aria-label={t("Visões da agenda")}
           data-testid="alternador-de-visao"
-          // Design "Órbita": o segmento `.seg` do protótipo.
-          className="flex items-center gap-0.5 rounded-sm bg-surface-elevated p-[3px] max-lg:w-full max-lg:basis-full max-lg:rounded-[10px]"
+          className="flex gap-0.5 overflow-x-auto [scrollbar-width:none] max-md:-mx-4 max-md:border-b max-md:border-border max-md:px-2"
         >
-          {VISOES.filter((v) => v.id !== "quadro").map((v) => (
+          {VISOES.filter((v) => v.id !== "quadro" || temQuadro).map((v) => (
             <button
               key={v.id}
               type="button"
               data-testid={`visao-${v.id}`}
-              aria-pressed={visao === v.id}
+              aria-current={visao === v.id ? "page" : undefined}
               onClick={() => setVisao(v.id)}
               className={cn(
-                // `min-h-11 px-3` até `lg` — o alternador de visão media
-                // **24px de altura** em 360px (`py-1` em volta de `text-xs`),
-                // pouco mais da metade do piso de 44px da Apple HIG. É o
-                // controle que decide o que a agenda mostra, e no celular ele
-                // era uma tira fina entre dois outros controles.
-                //
-                // `lg:` devolve o compacto onde quem aciona é cursor, no mesmo
-                // corte que `components/ui/button.tsx` já usa.
-                "min-h-11 rounded-[4px] px-3 py-1 text-[13px] font-semibold transition-colors duration-fast ease-out lg:min-h-8 max-lg:min-h-10 max-lg:flex-1 max-lg:rounded-[8px] max-lg:text-[13.5px]",
-                "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
+                "min-h-11 flex-none border-b-[3px] px-3.5 font-semibold max-md:px-2.5",
+                "focus-visible:rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                 visao === v.id
-                  ? "bg-surface text-text shadow-sm"
-                  : "text-text-muted hover:text-text",
+                  ? "border-cta-forte text-cta-forte"
+                  : "border-transparent text-text-muted hover:text-text",
               )}
             >
               {t(v.rotulo)}
             </button>
           ))}
+        </nav>
+        <div className="flex items-center justify-between gap-1.5 pb-1.5">
+          {/* A semana e "Por pessoa" não têm título próprio com a data: ela fica aqui. */}
+          {(visao === "semana" || (visao === "quadro" && !celular)) && (
+            <span data-testid="periodo" className="mr-2 text-[15px] text-text-muted first-letter:uppercase max-md:sr-only">
+              {periodo}
+            </span>
+          )}
+          <button
+            type="button"
+            aria-label={t("Período anterior")}
+            data-testid="periodo-anterior"
+            className={BOTAO_DE_PERIODO}
+            onClick={() => mudarPeriodo(-1)}
+          >
+            <CaretLeft size={18} weight="bold" aria-hidden />
+          </button>
+          {/* "Hoje" é o hoje DA ORGANIZAÇÃO, e não o do relógio do navegador. */}
+          <Button
+            variant="outline"
+            className="h-10 max-md:h-11 max-md:flex-none"
+            onClick={() => setAncora(ancoraLocalDoDia(hojeNaOrganizacao))}
+          >
+            {t("Hoje")}
+          </Button>
+          <button
+            type="button"
+            aria-label={t("Próximo período")}
+            data-testid="periodo-seguinte"
+            className={BOTAO_DE_PERIODO}
+            onClick={() => mudarPeriodo(1)}
+          >
+            <CaretRight size={18} weight="bold" aria-hidden />
+          </button>
         </div>
       </div>
-
-      {/*
-        O HISTÓRICO na tela do produto, e não só na vitrine. Ele aparece mesmo
-        sem dado: as quatro abas com contador zero respondem "não há nada" sem
-        gastar um clique, e some-lo faria a tela parecer menor do que é.
-      */}
-      </>
       )}
+
+      <JanelasDaAgenda
+        aberta={janela}
+        aoFechar={() => setJanela(null)}
+        calendario={{
+          ancora,
+          hoje: ancoraLocalDoDia(hojeNaOrganizacao),
+          diasComCompromisso,
+          onEscolher: (dia) => setAncora(ancoraLocalDoDia(format(dia, "yyyy-MM-dd"))),
+        }}
+        pessoas={pessoas}
+        isolada={isolada}
+        aoIsolar={setIsolada}
+        tipos={tiposIniciais}
+        tipoId={tipoSelecionado?.id ?? null}
+        aoEscolherTipo={escolherTipo}
+        google={{
+          configurado: googleConfigurado,
+          falta: faltaNoGoogle,
+          linkDeConfiguracao: linkDeConfiguracaoDoGoogle,
+          contaConectada,
+          enderecoDeRetorno,
+        }}
+        outlook={outlook}
+        datas={{
+          funis: funisComDatas ?? [],
+          janela: janelaDaCamada,
+          escolhaInicial: escolhaDaCamada,
+          aoEscolher: gravarEscolhaDaCamada,
+        }}
+      />
 
       <Dialog
         open={marcando}
-        onOpenChange={(aberto) => {
-          setMarcando(aberto);
-          // Fechar sem confirmar volta ao modo normal — senão o próximo "Novo
-          // agendamento" remarcaria o compromisso anterior em silêncio. O
-          // horário vindo da grade some pela mesma razão: abrir o painel pelo
-          // botão depois de fechar um bloco reabriria no horário do bloco.
-          if (!aberto) {
-            setRemarcandoId(null);
-            setHorarioEscolhido(null);
-            // Pelo mesmo motivo das duas linhas acima: um convidado digitado e
-            // não usado reapareceria na PRÓXIMA marcação, que é de outro
-            // cliente — convite para a pessoa errada, sem ninguém ter pedido.
-            setEmailConvidado("");
-            setEnderecoEditado(null);
-            setObservacao("");
-            // O título livre digitado e não usado é o mesmo caso do convidado:
-            // reapareceria na marcação seguinte, que é de OUTRO atendimento —
-            // e um título que não corresponde ao compromisso é pior que um
-            // genérico, porque parece de propósito.
-            setTituloLivre("");
-            // E o próprio cliente, que é o pior dos quatro a sobrar: medido numa
-            // instalação real em 2026-09-12, "Novo agendamento" abriu com um
-            // contato JÁ selecionado, herdado de uma abertura anterior feita a
-            // partir da conversa dele (`onContext` preenche os dois). Quem não
-            // reparasse marcaria o compromisso no nome de outra pessoa — e o
-            // campo parece preenchido de propósito, então não há o que estranhar.
-            //
-            // ⚠️ MAS NÃO É `setContactId("")`, e o `e2e` mediu a diferença:
-            // limpar no fechamento apaga também o contexto que a CONVERSA
-            // acabou de dar — `agenda-google-meet.spec.ts:196` e
-            // `agenda-presenca-recuperacao.spec.ts:312` reprovaram com
-            // `contact_id: null`, porque as duas fecham o painel só para
-            // navegar a grade até a semana certa, como uma pessoa faz.
-            //
-            // `reiniciarVinculo()` devolve o vínculo da ROTA: vazio quando a
-            // pessoa está na Agenda sem contexto (o defeito relatado), e o
-            // cliente da conversa quando ela chegou pelo link do Inbox.
-            reiniciarVinculo();
-            // ⛔ E LEVAR A GRADE ATÉ O QUE ACABOU DE NASCER.
-            //
-            // "Ver na agenda" já fazia isto; fechar no X, clicar fora ou apertar
-            // Esc, não — e a grade ficava na semana em que estava, sem o
-            // compromisso recém-criado, que quase sempre é de outra semana.
-            // ⚠️ O relato que puxou isto NÃO se confirmou (ver o módulo). O que
-            // sustenta é a simetria com o caso do botão, esse sim relatado.
-            const destino = ancoraAoFecharPainel(marcadoEm, startOfDay);
-            if (destino) setAncora(destino);
-            setMarcadoEm(null);
-          }
-        }}
+        onOpenChange={(aberto) => (aberto ? setMarcando(true) : fecharMarcacao())}
       >
-        {/*
-          MODAL PEQUENO SOBRE A AGENDA (fidelidade 22/12): o protótipo abre
-          "Marcar horário" num modal de 560px (`.modal`, width min(560px,100%)),
-          e é a preferência do dono para criar/configurar. Era uma gaveta de
-          1040px à direita.
-
-          Em 560px as três colunas do painel não cabem, então ele vai
-          EMPILHADO em todo breakpoint (`empilhado` em `PainelDeMarcacao`):
-          contexto, calendário e horários um sob o outro, como já era no
-          celular.
-
-          O MODAL ROLA EM TODO BREAKPOINT — é o único rolador vertical. O
-          formulário é `shrink-0` e o painel tem a altura do próprio conteúdo;
-          o `max-h` do DialogContent e o `overflow-y-auto` fazem o resto. Sem
-          `overflow-hidden` em variante nenhuma: cortaria horários e o botão
-          Confirmar em silêncio (o defeito de antes, com o Sheet).
-        */}
         <DialogContent
           data-testid="modal-de-marcacao"
-          className="flex w-[calc(100%-2rem)] max-w-[560px] flex-col gap-4 overflow-x-hidden overflow-y-auto rounded-lg p-0"
-          // O foco entra no MODAL, e não no primeiro campo: o primeiro campo é
-          // "Quem será atendido", cuja lista abre no foco e cobria os tipos de
-          // agendamento logo abaixo assim que o modal abria.
+          className="w-[calc(100%-2rem)]"
+          // O foco entra na JANELA, e não no primeiro campo: a lista de clientes
+          // abre no foco e cobriria os campos de baixo assim que a janela abrisse.
           onOpenAutoFocus={(e) => {
             e.preventDefault();
             (e.currentTarget as HTMLElement).focus();
           }}
         >
-          <DialogHeader className="border-b border-border px-6 pt-5 pb-4 pr-12 text-left">
+          <DialogHeader>
             <DialogTitle>
-              {remarcandoId ? t("Remarcar agendamento") : t("Marcar horário")}
+              {remarcandoId
+                ? nomeDoRemarcado
+                  ? t("Mudar o horário de {nome}").replace("{nome}", nomeDoRemarcado)
+                  : t("Mudar o horário")
+                : t("Marcar horário")}
             </DialogTitle>
-            {fraseDoAviso ? (
+            {remarcandoId && horarioDoRemarcado ? (
+              <DialogDescription>
+                {t("Está marcado para")} {horarioDoRemarcado}.
+              </DialogDescription>
+            ) : fraseDoAviso ? (
               <DialogDescription data-testid="frase-do-aviso-ao-cliente">{fraseDoAviso}</DialogDescription>
             ) : null}
           </DialogHeader>
-          <div className="flex flex-col gap-4 px-6 pb-6">
-          <div className="flex shrink-0 flex-col gap-3 rounded-lg border p-3">
-            {!remarcandoId ? (
-              <div className="lg:col-span-2">
+          {!remarcandoId && !mostrandoMarcado && (
+            <>
+              <div>
                 <VinculoDaMarcacao
                   contactId={contactId}
                   conversationId={conversationId}
                   onChange={(contact, conversation) => escolherVinculo({ contact, conversation })}
                 />
-                {/* O aviso mora AO LADO do campo que precisa ser corrigido, e não
-                    no fim do painel: num serviço, "Compromisso pessoal, sem
-                    cliente" não é uma escolha válida (#5661). */}
+                {/* O aviso mora ao lado do campo que precisa ser corrigido (#5661). */}
                 {servicoSemCliente ? (
-                  <p
-                    data-testid="servico-exige-cliente"
-                    role="status"
-                    className="mt-2 rounded-sm border border-warning/40 bg-warning-bg p-2.5 text-xs leading-4 text-text"
-                  >
+                  <p data-testid="servico-exige-cliente" role="status" className="quina-p mt-2 bg-warning-bg p-3">
                     {fraseServicoSemCliente}
                   </p>
                 ) : null}
               </div>
-            ) : null}
-            {tiposIniciais.length > 1 && (
-              <div className="lg:col-span-2" data-testid="tipos-de-agendamento">
-                <p className="mb-2 text-sm font-medium">{t("Tipo de agendamento")}</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {tiposIniciais.map((opcao) => (
-                    <button
-                      key={opcao.id}
-                      type="button"
-                      data-testid={`tipo-${opcao.id}`}
-                      aria-pressed={opcao.id === tipo?.id}
-                      onClick={() => {
-                        escolherTipo(opcao.id);
-                        // Tipo novo, local novo — senão a Sala 2 do tipo anterior
-                        // viaja para um atendimento online que não tem sala.
-                        setEnderecoEditado(null);
-                      }}
-                      className={cn(
-                        "rounded-full border px-3 py-1 text-xs transition-colors duration-fast",
-                        opcao.id === tipo?.id
-                          ? "border-transparent bg-accent text-accent-foreground"
-                          : "border-border text-text-muted hover:border-border-strong hover:text-text",
-                      )}
-                    >
-                      {opcao.nome}
-                      <span className="ml-1 tabular-nums opacity-70">{opcao.duracaoMin}min</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-            {!remarcandoId && tipo ? (
-              <div className="lg:col-span-2">
-                <QuemConduz
-                  pessoas={pessoas}
-                  principalId={donoDaMarcacao ?? tipo.donoId ?? null}
-                  selecionados={responsaveis}
-                  onChange={setResponsaveis}
-                  aviso={
-                    tipo.servicoColetivo
-                      ? t(
-                          "Sessão coletiva: quem abre a sessão define a equipe; quem entra depois fica com a mesma.",
-                        )
-                      : undefined
-                  }
-                />
-              </div>
-            ) : null}
-            {!remarcandoId ? (
-              /*
-                O TÍTULO LIVRE (#3766) — opcional, e por isso vem ANTES dos
-                outros campos opcionais: é o que a grade mostra no bloco.
-
-                Sem texto, o corpo do POST sai sem `title` e a rota grava o
-                nome do tipo, como sempre. Com texto, é ELE o título do
-                compromisso na grade, no histórico, no evento do Google e
-                no lembrete que vai ao cliente (`montarLembrete` usa `title`).
-              */
-              <div className="lg:col-span-2">
-                <label className="block" htmlFor="titulo-do-compromisso">
-                  {t("Título do compromisso")}{" "}
-                  <span className="font-normal opacity-70">({t("opcional")})</span>
-                </label>
-                <input
-                  id="titulo-do-compromisso"
-                  data-testid="titulo-do-compromisso"
-                  type="text"
-                  autoComplete="off"
-                  // 200 é o teto do schema da rota (`marcarSchema`): o mesmo
-                  // número aqui evita um 422 por uma letra a mais.
-                  maxLength={200}
-                  value={tituloLivre}
-                  onChange={(e) => setTituloLivre(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-border bg-surface p-2 outline-hidden focus:border-border-strong"
-                  placeholder={t("OS 1234 · Atendimento fulano")}
-                  aria-describedby="ajuda-do-titulo"
-                />
-                <p id="ajuda-do-titulo" className="mt-1 text-xs text-text-muted">
-                  {t(
-                    "Aparece na agenda e também para o cliente, no lembrete e no convite. Em branco, usa o nome do tipo de agendamento.",
-                  )}
-                </p>
-              </div>
-            ) : null}
-            {/*
-              O CONVIDADO — opcional. O e-mail da ficha do cliente já entra no
-              convite do Google; este campo é para outra pessoa (acompanhante).
-              Sem os dois, o evento nasce só na agenda do atendente — o lembrete
-              do cliente segue no WhatsApp.
-
-              Fica ACIMA do painel de horários de propósito: quem vai convidar
-              alguém decide isso ANTES de escolher o horário, e um campo abaixo de
-              uma lista rolável de horários é um campo que ninguém vê.
-            */}
-            <div>
-              <label className="block" htmlFor="email-do-convidado">
-                {t("E-mail do convidado")}{" "}
-                <span className="font-normal opacity-70">({t("opcional")})</span>
-              </label>
-              <input
-                id="email-do-convidado"
-                data-testid="email-do-convidado"
-                type="email"
-                inputMode="email"
-                autoComplete="off"
-                value={emailConvidado}
-                onChange={(e) => setEmailConvidado(e.target.value)}
-                className={cn(
-                  // `outline-hidden`, não `outline-none`: no Tailwind 4 os dois
-                  // trocaram de significado, e o `outline-none` do v4 apaga o
-                  // contorno que o modo de alto contraste do sistema usa.
-                  "mt-1 w-full rounded-md border bg-surface p-2 outline-hidden",
-                  emailConvidadoInvalido
-                    ? "border-destructive focus:border-destructive"
-                    : "border-border focus:border-border-strong",
-                )}
-                placeholder={t("cliente@empresa.com")}
-                aria-invalid={emailConvidadoInvalido || undefined}
-                aria-describedby="ajuda-do-convidado"
-              />
-              <p id="ajuda-do-convidado" className="mt-1 text-xs text-text-muted">
-                {emailConvidadoInvalido
-                  ? t("Endereço inválido — confira antes de marcar.")
-                  : t(
-                      "O cliente com e-mail na ficha já recebe o convite. Preencha só se quiser chamar mais alguém.",
-                    )}
-              </p>
-            </div>
-            {/*
-              A EQUIPE (#4006) — o seletor mínimo, logo abaixo do e-mail digitado
-              e pela mesma razão: quem participa se decide ANTES do horário.
-
-              Também na REMARCAÇÃO (o "editar" desta tela): ao abrir, a lista é
-              preenchida com a equipe que o compromisso já tem, e o PATCH leva
-              só a diferença (`equipeParaSalvar`). Mandar a lista por omissão
-              desconvidaria todo mundo a cada remarcação com um 200 mudo; mandar
-              a foto inteira faria o Google republicar o evento sem motivo.
-
-              Nem num SERVIÇO: a reserva não grava a equipe e a rota recusa
-              `agenda_equipe_no_servico`.
-            */}
-            {!tipo?.servico ? (
-              <fieldset>
-                <legend className="block">
-                  {t("Equipe no compromisso")}{" "}
-                  <span className="font-normal opacity-70">({t("opcional")})</span>
-                </legend>
-                <p className="mt-1 text-xs text-text-muted">
-                  {t(
-                    "O responsável já recebe o convite. Marque quem mais precisa participar: cada pessoa vê o compromisso na própria agenda.",
-                  )}
-                </p>
-                <div className="mt-2 flex flex-wrap gap-2" data-testid="convidados-da-equipe">
-                  {pessoas.map((pessoa) => {
-                    const marcada = convidadosDaEquipe.includes(pessoa.id);
-                    const cheio =
-                      !marcada && convidadosDaEquipe.length >= MAXIMO_DE_CONVIDADOS_DA_EQUIPE;
-                    return (
-                      <label
-                        key={pessoa.id}
-                        className={cn(
-                          "inline-flex min-h-11 cursor-pointer items-center rounded-full border px-3 py-1 text-xs lg:min-h-0",
-                          marcada
-                            ? "border-border-control bg-surface-elevated"
-                            : "border-border bg-surface",
-                          cheio && "cursor-not-allowed opacity-50",
-                        )}
-                        title={cheio ? t("O convite cabe em até 20 pessoas da equipe.") : undefined}
-                      >
-                        <input
-                          type="checkbox"
-                          className="sr-only"
-                          checked={marcada}
-                          disabled={cheio}
-                          onChange={() => alternarConvidadoDaEquipe(pessoa.id)}
-                        />
-                        {pessoa.nome}
-                      </label>
-                    );
-                  })}
-                </div>
-              </fieldset>
-            ) : null}
-            {!remarcandoId ? (
-              <>
-                <EnderecoDaMarcacao value={endereco} onChange={setEnderecoEditado} />
-                <div>
-                  <label className="block" htmlFor="observacao-do-compromisso">
-                    {t("Observação")}{" "}
-                    <span className="font-normal opacity-70">({t("opcional")})</span>
-                  </label>
-                  <textarea
-                    id="observacao-do-compromisso"
-                    data-testid="observacao-do-compromisso"
-                    rows={1}
-                    value={observacao}
-                    onChange={(e) => setObservacao(e.target.value)}
-                    className="mt-1 w-full resize-none rounded-md border bg-surface p-2 outline-hidden"
-                    placeholder={t("O que a equipe precisa lembrar neste horário")}
-                    aria-describedby="ajuda-da-observacao"
-                  />
-                  <p id="ajuda-da-observacao" className="mt-1 text-xs text-text-muted">
-                    {t("Aparece na descrição do compromisso.")}
-                  </p>
-                </div>
-              </>
-            ) : null}
-          </div>
+              {tiposIniciais.length > 0 && (
+                <Campo nome={t("O que")} para="tipo-do-horario">
+                  <select
+                    id="tipo-do-horario"
+                    data-testid="tipos-de-agendamento"
+                    className={CAMPO}
+                    value={tipo?.id ?? ""}
+                    onChange={(e) => {
+                      escolherTipo(e.target.value);
+                      // Tipo novo, lugar novo e pessoa nova: a sala e quem atende eram do anterior.
+                      setEnderecoEditado(null);
+                      setProfissionalDoClique(null);
+                    }}
+                  >
+                    {tiposIniciais.map((opcao) => (
+                      <option key={opcao.id} value={opcao.id}>
+                        {opcao.nome}, {opcao.duracaoMin} min
+                      </option>
+                    ))}
+                  </select>
+                </Campo>
+              )}
+              {tipo && quemPodeAtender.length > 1 && (
+                <Campo nome={t("Com quem")} para="quem-atende">
+                  <select
+                    id="quem-atende"
+                    data-testid="quem-atende"
+                    className={CAMPO}
+                    value={donoDaMarcacao ?? tipo.donoId ?? ""}
+                    onChange={(e) => setProfissionalDoClique(e.target.value)}
+                  >
+                    {!(donoDaMarcacao ?? tipo.donoId) && <option value="">{t("Escolha uma pessoa")}</option>}
+                    {quemPodeAtender.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.nome}
+                      </option>
+                    ))}
+                  </select>
+                </Campo>
+              )}
+            </>
+          )}
           {agendaExternaDoPainel && (
             <p
               role="status"
-              className="rounded-sm border border-border bg-surface-elevated px-3 py-2 text-sm text-text-muted"
+              className="quina-p bg-accent-50 dark:bg-accent-soft p-3.5"
             >
               <OrientacaoDaAgendaExterna
                 agenda={agendaExternaDoPainel}
@@ -1447,11 +1160,140 @@ export function AgendaClient({
             </p>
           )}
           {!agendaExternaDoPainel && tipo && (
-            <div className="shrink-0">
+            <div>
               <PainelDeMarcacao
-                // Modal de 560px: o painel vai empilhado em todo breakpoint.
-                empilhado
-                avisaOCliente={degrausQueAvisam.length > 0}
+                maisOpcoes={
+                  <>
+                    {!remarcandoId && (
+                      <QuemConduz
+                        pessoas={pessoas}
+                        principalId={donoDaMarcacao ?? tipo.donoId ?? null}
+                        selecionados={responsaveis}
+                        onChange={setResponsaveis}
+                        aviso={
+                          tipo.servicoColetivo
+                            ? t(
+                                "Sessão coletiva: quem abre a sessão define a equipe; quem entra depois fica com a mesma.",
+                              )
+                            : undefined
+                        }
+                      />
+                    )}
+                    {!remarcandoId && <EnderecoDaMarcacao value={endereco} onChange={setEnderecoEditado} />}
+                    {!remarcandoId && (
+                      <Campo
+                        nome={t("Título do compromisso")}
+                        para="titulo-do-compromisso"
+                        opcional
+                        ajuda={
+                          <span id="ajuda-do-titulo">
+                            {t("O cliente também vê, no lembrete e no convite. Em branco, vale o nome do tipo de horário.")}
+                          </span>
+                        }
+                      >
+                        <input
+                          id="titulo-do-compromisso"
+                          data-testid="titulo-do-compromisso"
+                          type="text"
+                          autoComplete="off"
+                          // O mesmo teto do schema da rota (`marcarSchema`).
+                          maxLength={200}
+                          value={tituloLivre}
+                          onChange={(e) => setTituloLivre(e.target.value)}
+                          className={CAMPO}
+                          aria-describedby="ajuda-do-titulo"
+                        />
+                      </Campo>
+                    )}
+                    <Campo
+                      nome={t("Convidar por e-mail")}
+                      para="email-do-convidado"
+                      opcional
+                      ajuda={
+                        <span id="ajuda-do-convidado" className={emailConvidadoInvalido ? "text-error-fg" : undefined}>
+                          {emailConvidadoInvalido
+                            ? t("Endereço inválido. Confira antes de marcar.")
+                            : t("O cliente com e-mail na ficha já recebe o convite. Preencha só para chamar mais alguém.")}
+                        </span>
+                      }
+                    >
+                      <input
+                        id="email-do-convidado"
+                        data-testid="email-do-convidado"
+                        type="email"
+                        inputMode="email"
+                        autoComplete="off"
+                        value={emailConvidado}
+                        onChange={(e) => setEmailConvidado(e.target.value)}
+                        className={CAMPO}
+                        placeholder={t("cliente@empresa.com")}
+                        aria-invalid={emailConvidadoInvalido || undefined}
+                        aria-describedby="ajuda-do-convidado"
+                      />
+                    </Campo>
+                    {/* A EQUIPE CONVIDADA (#4006), também ao mudar o horário: o PATCH
+                        leva só a diferença (`equipeParaSalvar`). Num serviço a rota
+                        recusa `agenda_equipe_no_servico`, então o campo não aparece. */}
+                    {!tipo.servico && (
+                      <fieldset>
+                        <legend className={NOME_DO_CAMPO}>
+                          {t("Chamar alguém da equipe")} ({t("opcional")})
+                        </legend>
+                        <p className="text-sm text-text-muted">
+                          {t("Quem atende já recebe o convite. Cada pessoa marcada vê o horário na própria agenda.")}
+                        </p>
+                        <div className="mt-2 flex flex-wrap gap-2" data-testid="convidados-da-equipe">
+                          {pessoas.map((pessoa) => {
+                            const marcada = convidadosDaEquipe.includes(pessoa.id);
+                            const cheio = !marcada && convidadosDaEquipe.length >= MAXIMO_DE_CONVIDADOS_DA_EQUIPE;
+                            return (
+                              <label
+                                key={pessoa.id}
+                                className={cn(
+                                  "inline-flex min-h-11 cursor-pointer items-center rounded-[3px_14px_3px_14px] px-3.5 font-semibold md:min-h-9",
+                                  "has-focus-visible:ring-2 has-focus-visible:ring-ring",
+                                  marcada ? "bg-cta text-cta-foreground" : "bg-accent-50 dark:bg-accent-soft hover:bg-cta-leve",
+                                  cheio && "cursor-not-allowed opacity-50",
+                                )}
+                                title={cheio ? t("O convite cabe em até 20 pessoas da equipe.") : undefined}
+                              >
+                                <input
+                                  type="checkbox"
+                                  className="sr-only"
+                                  checked={marcada}
+                                  disabled={cheio}
+                                  onChange={() => alternarConvidadoDaEquipe(pessoa.id)}
+                                />
+                                {pessoa.nome}
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </fieldset>
+                    )}
+                    {!remarcandoId && (
+                      <Campo
+                        nome={t("Anotação para a equipe")}
+                        para="observacao-do-compromisso"
+                        opcional
+                        ajuda={<span id="ajuda-da-observacao">{t("Aparece na descrição do compromisso.")}</span>}
+                      >
+                        <textarea
+                          id="observacao-do-compromisso"
+                          data-testid="observacao-do-compromisso"
+                          rows={2}
+                          value={observacao}
+                          onChange={(e) => setObservacao(e.target.value)}
+                          className={cn(CAMPO, "resize-y")}
+                          aria-describedby="ajuda-da-observacao"
+                        />
+                      </Campo>
+                    )}
+                  </>
+                }
+                remarcando={remarcandoId !== null}
+                onCancelar={() => fecharMarcacao()}
+                onMarcarOutro={() => setMostrandoMarcado(false)}
                 // O mês que abre é o da organização, como a grade ao lado.
                 ancora={ancoraLocalDoDia(hojeNaOrganizacao)}
                 agora={new Date()}
@@ -1662,6 +1504,7 @@ export function AgendaClient({
                       setResponsaveis([]);
                       // Guardado para o fechamento saber para onde levar a grade.
                       setMarcadoEm(instante);
+                      setMostrandoMarcado(true);
                       return r;
                     })
                     .catch((err: unknown) => {
@@ -1697,7 +1540,6 @@ export function AgendaClient({
               />
             </div>
           )}
-          </div>
         </DialogContent>
       </Dialog>
 
@@ -1711,223 +1553,85 @@ export function AgendaClient({
           if (!aberto) setCancelandoId(null);
         }}
       >
-        {/* Modal pequeno, como o "Cancelar agendamento" do protótipo
-            (fidelidade 22/12). Era gaveta à direita. */}
-        <DialogContent className="w-[calc(100%-2rem)]">
-          <DialogHeader className="pr-8 text-left">
-            <DialogTitle>{t("Cancelar agendamento")}</DialogTitle>
+        <DialogContent className="w-[calc(100%-2rem)]" data-testid="painel-de-cancelamento">
+          <DialogHeader>
+            <DialogTitle>
+              {cancelado?.quemSeraAtendido
+                ? t("Cancelar o horário de {nome}?").replace("{nome}", cancelado.quemSeraAtendido)
+                : t("Cancelar este horário?")}
+            </DialogTitle>
+            <DialogDescription>
+              {cancelado
+                ? `${cancelado.titulo}, ${dataEHora(
+                    dataDeParede(new Date(cancelado.comeca), fusoDaAgenda),
+                    t,
+                    localeDaData,
+                  )}.`
+                : t("Este horário não está mais na lista.")}
+            </DialogDescription>
           </DialogHeader>
-          <div className="space-y-3" data-testid="painel-de-cancelamento">
-            <p className="text-sm text-text-muted">
-              {(() => {
-                const alvo = todos.find((a) => a.id === cancelandoId);
-                if (!alvo) return t("Este agendamento não está mais na lista.");
-                const quem = alvo.quemSeraAtendido ? ` ${t("de")} ${alvo.quemSeraAtendido}` : "";
-                return `${alvo.titulo}${quem}, ${format(
-                  dataDeParede(new Date(alvo.comeca), fusoDaAgenda),
-                  t("d 'de' MMMM 'às' HH:mm"),
-                  { locale: localeDaData },
-                )}.`;
-              })()}
-            </p>
-            <label
-              className="block text-xs font-medium text-text-muted"
-              htmlFor="motivo-do-cancelamento"
-            >
-              {t("Motivo do cancelamento")}
-            </label>
-            <textarea
+          <Campo nome={t("Motivo")} para="motivo-do-cancelamento" ajuda={t("A equipe lê este motivo na agenda.")}>
+            <input
               id="motivo-do-cancelamento"
               data-testid="motivo-do-cancelamento"
               value={motivo}
               onChange={(e) => setMotivo(e.target.value)}
-              rows={3}
-              className="w-full rounded-md border border-border bg-surface p-2 text-sm outline-hidden focus:border-border-strong"
-              placeholder={t("O paciente pediu para remarcar por telefone")}
+              className={CAMPO}
+              placeholder={t("Ex.: pediu para remarcar")}
             />
-            <div className="flex justify-end gap-2">
-              <Button variant="ghost" size="sm" onClick={() => setCancelandoId(null)}>
-                {t("Voltar")}
-              </Button>
-              <Button
-                size="sm"
-                variant="destructive"
-                data-testid="confirmar-cancelamento"
-                // O mínimo de 3 é o da rota. Desabilitar aqui evita um 422 que a
-                // pessoa não tem como prever — o botão diz o que falta pelo estado.
-                disabled={motivo.trim().length < 3 || cancelar.isPending}
-                onClick={() => {
-                  const id = cancelandoId;
-                  if (!id) return;
-                  void cancelar
-                    .mutateAsync({
-                      id,
-                      revision: agendamentos.find((a) => a.id === id)?.revision,
-                      reason: motivo.trim(),
-                    })
-                    .then(
-                      () => setCancelandoId(null),
-                      () => undefined,
-                    );
-                }}
-              >
-                {cancelar.isPending ? t("Cancelando…") : t("Cancelar agendamento")}
-              </Button>
-            </div>
-          </div>
+          </Campo>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCancelandoId(null)}>
+              {t("Voltar")}
+            </Button>
+            <Button
+              variant="destructive"
+              data-perigo=""
+              data-testid="confirmar-cancelamento"
+              disabled={motivo.trim().length < 3 || cancelar.isPending}
+              onClick={() => {
+                const id = cancelandoId;
+                if (!id) return;
+                void cancelar
+                  .mutateAsync({
+                    id,
+                    revision: agendamentos.find((a) => a.id === id)?.revision,
+                    reason: motivo.trim(),
+                  })
+                  .then(
+                    () => setCancelandoId(null),
+                    () => undefined,
+                  );
+              }}
+            >
+              {cancelar.isPending ? t("Cancelando…") : t("Cancelar horário")}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {modo === "agenda" && (
         <>
-      {/* A COLUNA DA AGENDA (protótipo "Órbita"): minicalendário, Pessoas, as
-          conexões do Google e do Outlook, as datas dos negócios e o cartão de
-          hoje. No celular ela vem DEPOIS da grade: nada some, só desce. */}
-      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start">
-        <aside className="order-last flex min-w-0 flex-col gap-4 lg:order-none" data-testid="coluna-da-agenda">
-          {!celular && (
-          <>
-          <CartaoDeHoje
-            agendamentos={agendamentosDaGrade}
-            pessoas={pessoas}
-            hoje={hojeNaOrganizacao}
-            fuso={fusoDaAgenda}
-            onAbrir={abrirCompromisso}
-          />
-          <MiniCalendario
-            ancora={ancora}
-            hoje={ancoraLocalDoDia(hojeNaOrganizacao)}
-            diasComCompromisso={diasComCompromisso}
-            onEscolher={(dia) => setAncora(ancoraLocalDoDia(format(dia, "yyyy-MM-dd")))}
-          />
-          </>
+      {isolada !== null && (
+        <p className="quina-p flex items-center justify-between gap-3 bg-cta-leve px-4 py-2.5" data-testid="agenda-de-uma-pessoa">
+          <span>
+            {t("Mostrando só a agenda de")} <b className="font-semibold">{pessoas.find((p) => p.id === isolada)?.nome}</b>.
+          </span>
+          <button
+            type="button"
+            className="shrink-0 font-semibold text-cta-forte underline-offset-4 hover:underline"
+            onClick={() => setIsolada(null)}
+          >
+            {t("Ver todas")}
+          </button>
+        </p>
+      )}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+          {visao === "mes" && (
+            <h2 data-testid="periodo" className="font-display text-2xl leading-tight font-semibold first-letter:uppercase">
+              {periodo}
+            </h2>
           )}
-          {pessoas.length > 1 && (
-            <RecolhivelNoCelular recolher={celular} titulo={t("Pessoas")} testid="recolhivel-pessoas">
-            <section className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-5">
-              <h2 className={cn("font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-text-subtle", celular && "sr-only")}>
-                {t("Pessoas")}
-              </h2>
-              {/* Protótipo: um seletor "Todos" / uma pessoa. "Ver em quadro" (uma
-                  linha por pessoa) é função do app que o protótipo não mostra no
-                  alternador; mora aqui, junto de quem atende. */}
-              <select
-                data-testid="filtro-de-pessoas"
-                data-isolada={isolada ?? "todos"}
-                aria-label={t("Pessoas")}
-                value={isolada ?? "todos"}
-                onChange={(e) => setIsolada(e.target.value === "todos" ? null : e.target.value)}
-                className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-text hover:border-border-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-500"
-              >
-                <option value="todos">{t("Todos")}</option>
-                {pessoas.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.nome}
-                  </option>
-                ))}
-              </select>
-              {temQuadro && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="w-fit"
-                  data-testid="visao-quadro"
-                  aria-pressed={visao === "quadro"}
-                  onClick={() => setVisao(visao === "quadro" ? "semana" : "quadro")}
-                >
-                  {visao === "quadro" ? t("Voltar à semana") : t("Ver em quadro")}
-                </Button>
-              )}
-            </section>
-            </RecolhivelNoCelular>
-          )}
-          {/* "HORÁRIOS LIVRES DE" — o protótipo não tem barra acima da grade;
-              a escolha do tipo que pinta os blocos livres mora aqui na coluna,
-              logo abaixo de Pessoas (desvio registrado no PLANO.md). */}
-          {tiposIniciais.length > 1 && (
-            <section
-              data-testid="tipo-da-grade"
-              className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-5"
-            >
-              <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-text-subtle">
-                {t("Horários livres de")}
-              </h2>
-              <div className="flex flex-wrap gap-1.5">
-                {tiposIniciais.map((opcao) => (
-                  <button
-                    key={opcao.id}
-                    type="button"
-                    data-testid={`tipo-da-grade-${opcao.id}`}
-                    aria-pressed={opcao.id === tipoSelecionado?.id}
-                    onClick={() => escolherTipo(opcao.id)}
-                    className={cn(
-                      "rounded-full border px-2.5 py-0.5 text-xs transition-colors duration-fast",
-                      opcao.id === tipoSelecionado?.id
-                        ? "border-transparent bg-accent text-accent-foreground"
-                        : "border-border text-text-muted hover:border-border-strong hover:text-text",
-                    )}
-                  >
-                    {opcao.nome}
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-          <RecolhivelNoCelular recolher={celular} titulo={t("Google Agenda")} testid="recolhivel-google">
-          <CartaoDaConexaoGoogle
-            configurado={googleConfigurado}
-            falta={faltaNoGoogle}
-            linkDeConfiguracao={linkDeConfiguracaoDoGoogle}
-            contaConectada={contaConectada}
-            enderecoDeRetorno={enderecoDeRetorno}
-          />
-          </RecolhivelNoCelular>
-          {outlook && (
-            <RecolhivelNoCelular recolher={celular} titulo={t("Outlook")} testid="recolhivel-outlook">
-            <React.Suspense fallback={null}>
-              <CartaoDaConexaoOutlook {...outlook} />
-            </React.Suspense>
-            </RecolhivelNoCelular>
-          )}
-          {/*
-            A CAMADA "DATAS DOS NEGÓCIOS" (#3221) — acima da grade, e não dentro
-            dela.
-
-            ─── Por que acima, e não dentro das células ──────────────────────────
-
-            A grade é uma tabela de HORAS × PESSOAS: cada célula é um instante, e o
-            que mora nela é compromisso com começo e fim. Um embarque não tem hora —
-            ele é um DIA —, e enfiá-lo numa célula de hora obrigaria a escolher uma
-            hora que ninguém marcou (09:00? a primeira livre?) e a fazê-lo parecer
-            um compromisso, que é justamente o que a camada promete NÃO ser: ela não
-            ocupa horário livre, não entra em `crm_find_free_slots` e não manda
-            lembrete.
-
-            ─── O que ela NÃO muda no resto da tela ──────────────────────────────
-
-            Desligada (o padrão), ela é um interruptor sem corpo: `agendamentos` da
-            grade continua sendo exatamente a mesma lista, nenhuma busca sai, e
-            nenhum item é desenhado. É o que o teste de controle mede comparando a
-            região da grade com e sem a camada.
-
-            Sem funil com campo de data a prop vem vazia e o componente devolve
-            `null` — nesse caso a tela não muda um byte em relação à de antes desta
-            entrega.
-          */}
-          {(!celular || (funisComDatas ?? []).length > 0) && (
-          <RecolhivelNoCelular recolher={celular} titulo={t("Datas dos leads")} testid="recolhivel-datas-dos-leads">
-          <CamadaDatasDosNegocios
-            funis={funisComDatas ?? []}
-            janela={janelaDaCamada}
-            escolhaInicial={escolhaDaCamada}
-            aoEscolher={gravarEscolhaDaCamada}
-          />
-          </RecolhivelNoCelular>
-          )}
-        </aside>
-
-        <div className="flex min-h-0 min-w-0 flex-col gap-4">
           {/* ⚠️ O VAZIO NÃO ESCONDE MAIS A GRADE, e o achado veio do CI.
               Isto era um ternário: com zero agendamentos, `EmptyAgenda` entrava NO
               LUGAR de `GradeDaAgenda`. Numa instalação nova — que é o estado de
@@ -2031,12 +1735,13 @@ export function AgendaClient({
                não achava tipo nenhum para manter e o F5 seguinte voltava ao
                primeiro (#1657). */
             onAbrirAgendamento={abrirCompromisso}
-            onEscolherDia={(dia) => setAncora(ancoraLocalDoDia(format(dia, "yyyy-MM-dd")))}
-            onNovo={podeMarcar ? abrirMarcacao : undefined}
+            onEscolherDia={(dia) => {
+              setAncora(ancoraLocalDoDia(format(dia, "yyyy-MM-dd")));
+              setVisao("dia");
+            }}
             className="min-h-0 flex-1"
           />
         </div>
-      </div>
 
       {/*
         ⚠️ A LISTA DAQUI NÃO É A MESMA DA GRADE, e a diferença é uma linha.
@@ -2070,11 +1775,9 @@ export function AgendaClient({
         </>
       )}
 
-      {modo === "historico" && tiposIniciais.some((tipo) => tipo.servicoColetivo) && (
-        <ReservasColetivas today={hojeNaOrganizacao} zone={fusoDaAgenda} canWrite={podeMarcar} />
-      )}
       {modo === "historico" && (
       <HistoricoDaAgenda
+        mudancas={mudancas}
         agendamentos={agendamentosAcionaveis}
         pessoas={pessoas}
         agora={new Date()}
@@ -2086,18 +1789,7 @@ export function AgendaClient({
         // nasciam cinzas em toda linha, de toda organização — e o `title` dizia
         // "Disponível quando a agenda estiver conectada", que é falso: PATCH e
         // DELETE não tocam o Google. Só a IA conseguia remarcar ou cancelar.
-        onRemarcar={(id) => {
-          // A equipe que o compromisso JÁ tem entra no seletor: editar é ver o
-          // que está lá, não uma tela em branco que desconvidaria todo mundo no
-          // primeiro salvamento (#4006). A foto fica guardada para o diff.
-          const alvo = agendamentos.find((a) => a.id === id);
-          const equipe = alvo?.convidadosDaEquipe ?? [];
-          setEquipeAoAbrir(equipe);
-          setConvidadosDaEquipe(equipe);
-          setTipoDaRemarcacaoId(alvo?.tipoId ?? null);
-          setRemarcandoId(id);
-          setMarcando(true);
-        }}
+        onRemarcar={abrirRemarcacao}
         onCancelar={(id) => {
           setMotivo("");
           setCancelandoId(id);

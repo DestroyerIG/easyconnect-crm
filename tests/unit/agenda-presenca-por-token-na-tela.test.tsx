@@ -95,15 +95,15 @@ describe("o detalhe do compromisso diz QUEM registrou a presença", () => {
   it("registro de integração por token não aparece como registro da equipe", async () => {
     api.get.mockResolvedValue({ data: { ...compromisso, outcome_source_kind: "api_token" } });
     abrirDetalhe();
-    const autoria = await screen.findByTestId("compromisso-autoria-da-presenca");
-    expect(autoria.textContent).toContain("Presença registrada por uma integração (token de API)");
+    const autoria = (await screen.findByTestId("compromisso-autoria-da-presenca")).parentElement!;
+    expect(autoria.textContent).toContain("Presença registrada por uma integração");
     expect(autoria.textContent).not.toContain("pela equipe");
   });
 
   it("registro feito por pessoa na Agenda continua dizendo que foi a equipe (controle)", async () => {
     api.get.mockResolvedValue({ data: { ...compromisso, outcome_source_kind: "user" } });
     abrirDetalhe();
-    const autoria = await screen.findByTestId("compromisso-autoria-da-presenca");
+    const autoria = (await screen.findByTestId("compromisso-autoria-da-presenca")).parentElement!;
     expect(autoria.textContent).toContain("Presença registrada pela equipe");
     expect(autoria.textContent).not.toContain("integração");
   });
@@ -111,8 +111,8 @@ describe("o detalhe do compromisso diz QUEM registrou a presença", () => {
   it("em espanhol, a autoria da integração também é traduzida", async () => {
     api.get.mockResolvedValue({ data: { ...compromisso, outcome_source_kind: "api_token" } });
     abrirDetalhe("es");
-    const autoria = await screen.findByTestId("compromisso-autoria-da-presenca");
-    expect(autoria.textContent).toContain("Asistencia registrada por una integración (token de API)");
+    const autoria = (await screen.findByTestId("compromisso-autoria-da-presenca")).parentElement!;
+    expect(autoria.textContent).toContain("Asistencia registrada por una integración");
   });
 });
 

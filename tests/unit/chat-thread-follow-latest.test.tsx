@@ -14,7 +14,8 @@ vi.mock("@/hooks/inbox/useClaimConversation", () => ({ useClaimConversation: () 
 vi.mock("@/hooks/inbox/useDeleteNote", () => ({ useDeleteNote: () => ({ mutate: vi.fn() }) }));
 vi.mock("@/hooks/inbox/useAlterarMensagem", () => ({ useAlterarMensagem: () => ({ editar: {}, apagar: {}, ocultar: {}, restaurar: {} }) }));
 vi.mock("@/hooks/ai/useDebugToggle", () => ({ useDebugToggle: () => ({ enabled: false }) }));
-vi.mock("@/hooks/auth/AuthProvider", () => ({ useActiveOrg: () => ({ role: "agent" }), useUser: () => ({ id: "u-1" }) }));
+vi.mock("@/hooks/auth/AuthProvider", () => ({
+  usePermission: () => true, useActiveOrg: () => ({ role: "agent" }), useUser: () => ({ id: "u-1" }) }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (s: string) => s }));
 vi.mock("@/hooks/i18n/useLocaleDeData", () => ({ useLocaleDeData: () => undefined }));
 vi.mock("@/components/inbox/MessageBubble", () => ({ MessageBubble: ({ message }: { message: Message }) => <div>{message.body}</div> }));
@@ -116,7 +117,7 @@ describe("ChatThread: novas mensagens, histórico e viewport", () => {
   it("carregar antigas preserva a âncora pelo crescimento acima e não vai ao rodapé", () => {
     state.older = true;
     const { rerender, scroller, metrics } = mount();readingHistory(scroller, metrics);
-    fireEvent.click(screen.getByRole("button", { name: "Carregar mais antigas" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ver mensagens anteriores" }));
     expect(state.fetch).toHaveBeenCalledOnce();
     state.pages = 2;state.messages = [message(0), ...state.messages];metrics.height += 800;
     rerender(<ChatThread conversationId="c-1" />);

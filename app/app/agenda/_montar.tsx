@@ -25,11 +25,10 @@ import { diaDeHojeNoFuso, semanaSemente } from "@/lib/agenda/semana-semente";
 import { DIAS_DO_HISTORICO_DEPOIS } from "@/lib/agenda/recorte-da-grade";
 import { fusoUtilizavel } from "@/lib/tempo/fusos";
 import { nomeDoContato, type ContatoNomeavel } from "@/lib/contacts/rotulo-do-contato";
+import { lerMudancasDoHistorico } from "@/lib/agenda/mudancas-do-historico";
 import { logger } from "@/lib/logger";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { moduloLigado } from "@/lib/instalacao/modulos";
 
 import type { Agendamento as AgendamentoDaTela } from "@/components/agenda/tipos";
 
@@ -116,9 +115,6 @@ export async function montarAgenda(modo: "agenda" | "historico") {
   const provedorDaAgenda = (await agendaAuthority(supabase, activeOrg.orgId)).provider;
   const agendaExterna = provedorDaAgenda === "local" ? null : provedorDaAgenda;
   const podeAbrirFeegow = ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager;
-  // A porta "Lista de espera" do cabeçalho (protótipo "Órbita") só aparece com o
-  // módulo instalado: sem ele a rota faz `notFound()`.
-  const listaDeEsperaLigada = await moduloLigado(createAdminClient(), "lista_de_espera");
 
   /**
    * O RELÓGIO É DA ORGANIZAÇÃO — decisão do dono do produto (2026-09-20, #1350):
@@ -171,7 +167,7 @@ export async function montarAgenda(modo: "agenda" | "historico") {
     supabase
       .from("calendar_appointments")
       .select(
-        "id, revision, title, starts_at, ends_at, status, owner_user_id, team_guest_user_ids, contact_id, event_type_id, service_occurrence_id, location_kind, contacts(name, display_name), calendar_appointment_responsibles(user_id)",
+        "id, revision, title, starts_at, ends_at, status, owner_user_id, team_guest_user_ids, contact_id, event_type_id, service_occurrence_id, location_kind, contacts(name, display_name), calendar_appointment_responsibles(user_id), created_by_kind",
       )
       .eq("organization_id", activeOrg.orgId)
       .gte("starts_at", inicio.toISOString())
@@ -369,6 +365,9 @@ export async function montarAgenda(modo: "agenda" | "historico") {
     else profissionaisDoTipo.set(linha.event_type_id, [linha.user_id]);
   }
 
+  const mudancas =
+    modo === "historico" ? await lerMudancasDoHistorico(activeOrg.orgId, (linhas ?? []).map((l) => l.id)) : undefined;
+
   return (
     <>
     {agendaExterna && (
@@ -408,8 +407,8 @@ export async function montarAgenda(modo: "agenda" | "historico") {
       escolhaDaCamada={escolhaDaCamada}
       googleConfigurado={googleConfigurado}
       diasDeAtendimento={diasDeAtendimentoDasJornadas((jornadas ?? []).map((j) => j.schedule))}
-      listaDeEsperaLigada={listaDeEsperaLigada}
       modo={modo}
+      mudancas={mudancas}
       outlook={{
         configurado: outlookConfigurado,
         conta: contasDoOutlook?.map((c) => c.account_email).join(", ") || null,
@@ -429,6 +428,7 @@ export async function montarAgenda(modo: "agenda" | "historico") {
       // tela esconder é cortesia: quem decide segue sendo a rota.
       agendaExterna={agendaExterna}
       podeAbrirFeegow={podeAbrirFeegow}
+      podeConfigurar={podeAbrirFeegow}
       podeMarcar={!agendaExterna && ROLE_RANK[activeOrg.role] >= ROLE_RANK.agent}
       tiposIniciais={(tipos ?? []).map((t) => ({
         id: t.id,
@@ -460,6 +460,7 @@ export async function montarAgenda(modo: "agenda" | "historico") {
           revision: a.revision,
           titulo: a.title ?? "Agendamento",
           responsavelId: a.owner_user_id ?? "",
+          ...(a.created_by_kind === "ai" ? { marcadoPelaIa: true } : {}),
           convidadosDaEquipe: a.team_guest_user_ids,
           responsaveis: (a.calendar_appointment_responsibles ?? []).map((r) => r.user_id),
           tipoId: a.event_type_id,

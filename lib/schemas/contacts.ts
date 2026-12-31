@@ -389,6 +389,14 @@ export const contactListQuerySchema = z.object({
    * sempre); `z.enum` recusa o valor inventado com 422, como o `modo`.
    */
   blocked: z.enum(["yes", "no"]).optional(),
+  /** Só quem já comprou (negócio ganho) ou, com a regra da agenda ligada, já foi atendido. */
+  clientes: z.enum(["true"]).optional(),
+  /** Só quem entrou a partir deste instante. */
+  criado_desde: z.string().datetime({ offset: true }).optional(),
+  /** Só quem não tem atividade desde este instante (quem nunca teve conta pela criação). */
+  sem_atividade_desde: z.string().datetime({ offset: true }).optional(),
+  /** Traz `resumo` em cada contato: situação, quem cuidou e compras. */
+  resumo: z.enum(["true"]).optional(),
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   order_by: z.enum(CONTACT_ORDER_BY).default("last_activity_at"),

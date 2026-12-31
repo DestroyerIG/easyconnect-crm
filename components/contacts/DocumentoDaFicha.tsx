@@ -99,36 +99,28 @@ export function DocumentoDaFicha({
 
   return (
     <div>
-      <dt className="text-xs font-semibold text-text-subtle">{rotulo}</dt>
-      <dd className="mt-0.5 text-sm">
+      <div className="flex items-baseline justify-between gap-3.5">
+      <dt className="flex-none text-text-muted">{rotulo}</dt>
+      <dd className="m-0 min-w-0 text-right font-semibold">
         {!temDocumento ? (
-          "—"
+          t("Não informado")
         ) : estado === "revelado" && valor ? (
-          <span className="flex flex-wrap items-center gap-2">
+          <span className="flex flex-wrap items-baseline justify-end gap-x-3">
             <span data-testid="documento-revelado" className="tabular-nums">
               {valor}
             </span>
-            <Button type="button" size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={ocultar}>
+            <Button type="button" variant="link" className="h-auto min-h-0 p-0" onClick={ocultar}>
               {t("Ocultar")}
             </Button>
           </span>
         ) : (
-          <span className="flex flex-wrap items-center gap-2">
-            {/* `T('Cadastrado')` + a máscara do protótipo: o número não vem à tela. */}
-            <span className="inline-flex h-6 items-center rounded-[5px] bg-surface-elevated px-2 text-xs font-semibold text-text-muted">
-              {t("Cadastrado")}
-            </span>
-            {mascararComoCpf && (
-              <span className="font-mono text-[13px]" aria-hidden>
-                ***.***.***-**
-              </span>
-            )}
+          <span className="flex flex-wrap items-baseline justify-end gap-x-3">
+            <span>{t("Cadastrado")}</span>
             {podeVer && estado !== "verificando" && (
               <Button
                 type="button"
-                size="sm"
-                variant="ghost"
-                className="h-6 px-2 text-xs"
+                variant="link"
+                className="h-auto min-h-0 p-0"
                 onClick={() => void mostrar()}
               >
                 {t("Mostrar")}
@@ -137,23 +129,24 @@ export function DocumentoDaFicha({
           </span>
         )}
       </dd>
+      </div>
       {temDocumento && estado === "verificando" && (
-        <p role="status" className="mt-0.5 text-[13px] text-text-subtle">
+        <p role="status" className="mt-0.5 text-right text-sm text-text-muted">
           {t("Verificando permissão…")}
         </p>
       )}
       {temDocumento && estado === "negado" && (
-        <p role="status" className="mt-0.5 text-[13px] text-text-subtle">
+        <p role="status" className="mt-0.5 text-right text-sm text-text-muted">
           {t("Você não tem permissão para ver este documento.")}
         </p>
       )}
       {temDocumento && estado === "indisponivel" && (
-        <p role="status" className="mt-0.5 text-[13px] text-text-subtle">
+        <p role="status" className="mt-0.5 text-right text-sm text-text-muted">
           {t("Não foi possível mostrar agora. Tente de novo.")}
         </p>
       )}
       {temDocumento && !podeVer && (
-        <p className="mt-0.5 text-[13px] text-text-subtle">
+        <p className="mt-0.5 text-right text-sm text-text-muted">
           {t("Só gerente ou administrador vê o número.")}
         </p>
       )}

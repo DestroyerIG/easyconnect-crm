@@ -2,7 +2,7 @@
  * COMENTÁRIOS DA PÁGINA DO FACEBOOK — o que a rede avisa DEPOIS do comentário
  * (`aplicarAlteracaoDoComentario`): editado, apagado, ocultado, reexibido.
  *
- * Spec `docs/arvisx/specs/agente-de-comentarios.md`, PR 2. O banco é o falso de
+ * Spec `docs/easyconnect/specs/agente-de-comentarios.md`, PR 2. O banco é o falso de
  * `tests/helpers`, que aplica os filtros de verdade: é ele que prova que a
  * alteração só toca a linha da organização e da rede da sessão.
  */

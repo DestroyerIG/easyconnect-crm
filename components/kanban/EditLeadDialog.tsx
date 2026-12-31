@@ -13,20 +13,20 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { CAMPO, Campo, MaisOpcoes, NOME_DO_CAMPO } from "@/components/tela/Campo";
 import { useEditLead } from "@/hooks/kanban/useUpdateLead";
 import type { Lead } from "@/lib/types/leads";
 import { updateLeadSchema, type UpdateLeadInput } from "@/lib/schemas/leads";
-import { MOEDA_PADRAO, formatCents, parseReaisToCents, simboloDaMoeda } from "@/lib/money";
+import { MOEDA_PADRAO, formatCents, parseReaisToCents } from "@/lib/money";
 import { useVendasDoNegocio } from "@/hooks/vendas/useVendasRegistradas";
 import { ContactTagsEditor } from "@/components/inbox/ContactTagsEditor";
 import { useContact } from "@/hooks/contacts/useContact";
-import { useContactList } from "@/hooks/contacts/useContactList";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { lerRecorrenciaDoFormulario } from "@/lib/leads/valor-recorrente";
+import { CampoDeDinheiro, valorParaDigitar } from "./CampoDeDinheiro";
+import { CamposDaMensalidade, mostrarCamposDaMensalidade } from "./CamposDaMensalidade";
 import { EcoDoValor } from "./EcoDoValor";
+import { BuscaDeContatos } from "./SeletorDeContato";
 
 /**
  * As etiquetas do negócio SAÍRAM deste formulário (#2979): quem as edita é o
@@ -50,11 +50,6 @@ interface Props {
   onOpenChange: (v: boolean) => void;
   lead: Lead;
   pipelineId: string;
-}
-
-function centsToReais(cents: number | null | undefined): string {
-  if (cents === null || cents === undefined) return "";
-  return (cents / 100).toFixed(2).replace(".", ",");
 }
 
 /** Duração em meses como texto (`null` = sem prazo, que é o campo vazio). */
@@ -94,8 +89,8 @@ export function EditLeadDialog({ open, onOpenChange, lead, pipelineId }: Props) 
     defaultValues: {
       title: lead.title,
       description: lead.description ?? "",
-      valueReais: centsToReais(lead.value_cents),
-      valorRecorrenteReais: centsToReais(lead.recurring_value_cents),
+      valueReais: valorParaDigitar(lead.value_cents, moedaDoValor),
+      valorRecorrenteReais: valorParaDigitar(lead.recurring_value_cents, moedaDoValor),
       recorrenciaMeses: mesesComoTexto(lead.recurring_months),
       expected_close_date: lead.expected_close_date ?? "",
     },
@@ -106,8 +101,8 @@ export function EditLeadDialog({ open, onOpenChange, lead, pipelineId }: Props) 
       form.reset({
         title: lead.title,
         description: lead.description ?? "",
-        valueReais: centsToReais(lead.value_cents),
-        valorRecorrenteReais: centsToReais(lead.recurring_value_cents),
+        valueReais: valorParaDigitar(lead.value_cents, moedaDoValor),
+        valorRecorrenteReais: valorParaDigitar(lead.recurring_value_cents, moedaDoValor),
         recorrenciaMeses: mesesComoTexto(lead.recurring_months),
         expected_close_date: lead.expected_close_date ?? "",
       });
@@ -148,6 +143,7 @@ export function EditLeadDialog({ open, onOpenChange, lead, pipelineId }: Props) 
       moedaDoValor,
     );
     if (!leitura.ok) {
+      mostrarCamposDaMensalidade();
       form.setError(leitura.campo === "valor" ? "valorRecorrenteReais" : "recorrenciaMeses", {
         message:
           leitura.motivo === "valor_invalido"
@@ -190,129 +186,86 @@ export function EditLeadDialog({ open, onOpenChange, lead, pipelineId }: Props) 
     }
   }
 
+  const erros = form.formState.errors;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("Editar negócio")}</DialogTitle>
-          <DialogDescription>
-            {t("Atualize os campos. Mover de etapa ou marcar ganho/perdido tem opções próprias.")}
-          </DialogDescription>
+          <DialogDescription>{t("Para mudar de etapa, use Mover.")}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="title">{t("Título")}</Label>
-            <Input
+        <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4">
+          <Campo
+            nome={t("Título")}
+            para="title"
+            ajuda={erros.title && <span role="alert" className="text-error-fg">{t("Escreva um título.")}</span>}
+          >
+            <input
               id="title"
+              className={CAMPO}
+              aria-invalid={erros.title ? true : undefined}
               {...form.register("title", { required: true, minLength: 2 })}
             />
-          </div>
+          </Campo>
 
-          {/* O CONTATO acima dos outros campos: é ele que decide se a IA e o
-              WhatsApp têm para quem falar; o resto é o valor do negócio. */}
-          <ContatoDoNegocioEscolhido contactId={contactId} onEscolher={setContactId} />
-
-          <div className="space-y-2">
-            <Label htmlFor="description">{t("Descrição")}</Label>
-            <Textarea id="description" rows={3} {...form.register("description")} />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
-              {/* O rótulo segue a moeda do NEGÓCIO (a organização é a reserva):
-                  `R$` em duro mentia para quem opera em euro. */}
-              <Label htmlFor="valueReais">{t("Valor")} ({simboloDaMoeda(moedaDoValor)})</Label>
+          <div>
+            {/* A moeda é a do NEGÓCIO (a organização é a reserva). */}
+            <Campo nome={t("Valor")} para="valueReais">
               {valorPelasVendas ? (
-                <>
-                  <Input
-                    id="valueReais"
-                    readOnly
-                    aria-readonly
-                    data-testid="valor-pelas-vendas"
-                    value={formatCents(somaDasVendas, moedaDoValor)}
-                    className="bg-surface-elevated"
-                  />
-                  <p className="text-xs text-text-muted" data-testid="valor-pelas-vendas-legenda">
-                    {vendasDoNegocio.length > 0
-                      ? `${t("Soma de")} ${vendasDoNegocio.length} ${t("venda(s) registrada(s)")}`
-                      : t("Soma das vendas registradas")}
-                  </p>
-                </>
+                <input
+                  id="valueReais"
+                  readOnly
+                  aria-readonly
+                  data-testid="valor-pelas-vendas"
+                  value={formatCents(somaDasVendas, moedaDoValor)}
+                  className={`${CAMPO} bg-surface-elevated`}
+                />
               ) : (
-                <>
-                  <Input
-                    id="valueReais"
-                    inputMode="decimal"
-                    placeholder="0,00"
-                    {...form.register("valueReais")}
-                  />
-                  <EcoDoValor control={form.control} moeda={moedaDoValor} />
-                  {form.formState.errors.valueReais && (
-                    <p className="text-xs text-error-fg">
-                      {form.formState.errors.valueReais.message}
-                    </p>
-                  )}
-                </>
+                <CampoDeDinheiro
+                  id="valueReais"
+                  moeda={moedaDoValor}
+                  aria-invalid={erros.valueReais ? true : undefined}
+                  {...form.register("valueReais")}
+                />
               )}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="expected_close_date">{t("Fechamento previsto")}</Label>
-              <Input
-                id="expected_close_date"
-                type="date"
-                {...form.register("expected_close_date")}
-              />
-            </div>
+            </Campo>
+            {valorPelasVendas ? (
+              <p className="mt-1 text-sm text-text-muted" data-testid="valor-pelas-vendas-legenda">
+                {vendasDoNegocio.length === 1
+                  ? t("É o valor da venda registrada.")
+                  : vendasDoNegocio.length > 1
+                    ? t("É a soma de {n} vendas registradas.").replace("{n}", () => String(vendasDoNegocio.length))
+                    : t("É a soma das vendas registradas.")}
+              </p>
+            ) : (
+              <>
+                <EcoDoValor control={form.control} moeda={moedaDoValor} />
+                {erros.valueReais && (
+                  <p role="alert" className="mt-1 text-sm text-error-fg">
+                    {erros.valueReais.message}
+                  </p>
+                )}
+              </>
+            )}
           </div>
 
-          {/* A MENSALIDADE (fatia 1 da #3602): o negócio de setup + mensalidade
-              aparece com os dois valores no card, e este é o lugar de mudá-los.
-              Apagar o valor recorrente limpa periodicidade e duração junto. */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
-              <Label htmlFor="valorRecorrenteReais">
-                {t("Valor recorrente (mensal)")} ({simboloDaMoeda(moedaDoValor)})
-              </Label>
-              <Input
-                id="valorRecorrenteReais"
-                inputMode="decimal"
-                placeholder="0,00"
-                {...form.register("valorRecorrenteReais")}
-              />
-              <EcoDoValor
-                control={form.control}
-                moeda={moedaDoValor}
-                campo="valorRecorrenteReais"
-              />
-              {form.formState.errors.valorRecorrenteReais && (
-                <p className="text-xs text-error-fg">
-                  {form.formState.errors.valorRecorrenteReais.message}
-                </p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="recorrenciaMeses">{t("Duração (meses)")}</Label>
-              <Input
-                id="recorrenciaMeses"
-                inputMode="numeric"
-                placeholder={t("sem prazo")}
-                {...form.register("recorrenciaMeses")}
-              />
-              {form.formState.errors.recorrenciaMeses && (
-                <p className="text-xs text-error-fg">
-                  {form.formState.errors.recorrenciaMeses.message}
-                </p>
-              )}
-            </div>
-          </div>
+          <Campo nome={t("Fechamento previsto")} para="expected_close_date">
+            <input
+              id="expected_close_date"
+              type="date"
+              className={CAMPO}
+              {...form.register("expected_close_date")}
+            />
+          </Campo>
 
-          <div className="space-y-2">
-            {/* A etiqueta do NEGÓCIO (#2979): o MESMO editor do Inbox, gravando
+          <div>
+            {/* A etiqueta do NEGÓCIO (#2979): o MESMO editor da conversa, gravando
                 na OUTRA caixa — `crm_leads.tags` por `PATCH /api/v1/leads/{id}`,
                 nunca o perfil do contato (`lib/types/leads.ts`). Ele grava na
-                hora, como no Inbox; por isso este formulário não carrega mais
-                o campo de texto livre que substituía a lista inteira. */}
-            <p className="text-sm font-medium">{t("Tags do negócio")}</p>
+                hora; por isso este formulário não carrega um campo de texto
+                livre, que substituiria a lista inteira ao salvar. */}
+            <p className={NOME_DO_CAMPO}>{t("Etiquetas")}</p>
             <ContactTagsEditor
               entityType="lead"
               entityId={lead.id}
@@ -322,13 +275,16 @@ export function EditLeadDialog({ open, onOpenChange, lead, pipelineId }: Props) 
             />
           </div>
 
+          <MaisOpcoes testId="editar-negocio-mais-opcoes">
+            <ContatoDoNegocioEscolhido contactId={contactId} onEscolher={setContactId} />
+            <Campo nome={t("Descrição")} para="description">
+              <textarea id="description" rows={3} className={CAMPO} {...form.register("description")} />
+            </Campo>
+            <CamposDaMensalidade form={form} moeda={moedaDoValor} />
+          </MaisOpcoes>
+
           <DialogFooter>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => onOpenChange(false)}
-              disabled={edit.isPending}
-            >
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={edit.isPending}>
               {t("Cancelar")}
             </Button>
             <Button type="submit" disabled={edit.isPending}>
@@ -359,9 +315,8 @@ export function EditLeadDialog({ open, onOpenChange, lead, pipelineId }: Props) 
  * ESCOLHE: a busca é a mesma rota da lista (`GET /api/v1/contacts?search=`), que
  * já casa variações de telefone.
  *
- * A busca só é MONTADA quando a pessoa pede: `useContactList` não tem
- * `enabled`, e um campo de busca sempre aberto custaria uma requisição de
- * contatos em todo "Editar lead" do quadro.
+ * A busca só é MONTADA quando a pessoa pede: um campo de busca sempre aberto
+ * custaria uma requisição de contatos em todo "Editar negócio" do quadro.
  */
 function ContatoDoNegocioEscolhido({
   contactId,
@@ -378,102 +333,41 @@ function ContatoDoNegocioEscolhido({
   const vinculado = data?.data;
 
   return (
-    <div className="space-y-2" data-testid="contato-do-negocio-no-formulario">
-      <p className="text-sm font-medium">{t("Contato do negócio")}</p>
+    <div data-testid="contato-do-negocio-no-formulario">
       {escolhendo ? (
-        <BuscaDeContato
-          onEscolher={(id) => {
-            onEscolher(id);
-            setEscolhendo(false);
-          }}
-          onFechar={() => setEscolhendo(false)}
-        />
-      ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="min-w-0 truncate text-sm text-text-muted">
-            {contactId
-              ? vinculado
-                ? nomeDoContato(vinculado)
-                : t("Carregando…")
-              : t("Este negócio não tem contato vinculado.")}
-          </span>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            className="h-7 px-2 text-xs"
-            onClick={() => setEscolhendo(true)}
-          >
-            {contactId ? t("Trocar contato") : t("Escolher contato")}
+        <div className="grid gap-2">
+          <BuscaDeContatos
+            id="busca-de-contato"
+            testId="busca-de-contato-do-negocio"
+            rotulo={t("Buscar contato")}
+            semId={contactId}
+            sempreAberta
+            onEscolher={(contato) => {
+              onEscolher(contato.id);
+              setEscolhendo(false);
+            }}
+          />
+          <Button type="button" variant="ghost" className="w-fit" onClick={() => setEscolhendo(false)}>
+            {t("Deixar como está")}
           </Button>
         </div>
-      )}
-    </div>
-  );
-}
-
-/** A busca em si — montada só enquanto a escolha está aberta. */
-function BuscaDeContato({
-  onEscolher,
-  onFechar,
-}: {
-  onEscolher: (id: string) => void;
-  onFechar: () => void;
-}) {
-  const t = useT();
-  const [busca, setBusca] = useState("");
-  const termo = busca.trim();
-  const { data, isLoading } = useContactList({ search: termo || undefined, limit: 5 });
-  const contatos = data?.pages[0]?.data ?? [];
-
-  return (
-    <div
-      className="space-y-2 rounded-md border border-border p-2"
-      data-testid="busca-de-contato-do-negocio"
-    >
-      <Label htmlFor="busca-de-contato" className="text-xs">
-        {t("Buscar contato")}
-      </Label>
-      <Input
-        id="busca-de-contato"
-        value={busca}
-        placeholder={t("Nome ou telefone")}
-        onChange={(e) => setBusca(e.target.value)}
-      />
-      {isLoading && <p className="text-[11px] text-text-muted">{t("Carregando…")}</p>}
-      {!isLoading && contatos.length === 0 && (
-        <p className="text-[11px] text-text-muted">{t("Nenhum contato encontrado.")}</p>
-      )}
-      <ul className="space-y-1">
-        {contatos.map((contato) => (
-          <li key={contato.id} className="flex items-center gap-2 text-xs">
-            <span className="min-w-0 truncate">{nomeDoContato(contato)}</span>
-            {contato.phone_number && (
-              <span className="shrink-0 text-text-muted">{contato.phone_number}</span>
-            )}
-            {/* `type="button"`: dentro de `<form>`, o padrão é submit — o mesmo
-                defeito que o "+" do editor de etiquetas teve (teste da #3021). */}
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="ml-auto h-6 px-2 text-[11px]"
-              onClick={() => onEscolher(contato.id)}
-            >
-              {t("Usar")}
+      ) : (
+        <>
+          <p className={NOME_DO_CAMPO}>{t("Contato")}</p>
+          <div className="quina-p flex flex-wrap items-center justify-between gap-x-3 gap-y-1 bg-accent-50 py-1.5 pr-1.5 pl-4 dark:bg-accent-soft">
+            <span className="min-w-0 wrap-anywhere">
+              {contactId
+                ? vinculado
+                  ? nomeDoContato(vinculado)
+                  : t("Carregando…")
+                : t("Este negócio ainda não tem contato.")}
+            </span>
+            <Button type="button" variant="ghost" onClick={() => setEscolhendo(true)}>
+              {contactId ? t("Trocar contato") : t("Escolher contato")}
             </Button>
-          </li>
-        ))}
-      </ul>
-      <Button
-        type="button"
-        size="sm"
-        variant="ghost"
-        className="h-6 px-2 text-[11px] text-text-muted"
-        onClick={onFechar}
-      >
-        {t("Cancelar")}
-      </Button>
+          </div>
+        </>
+      )}
     </div>
   );
 }

@@ -213,9 +213,9 @@ describe("telas_apontar: o botão que o painel acende", () => {
     cap("telas_apontar").executar(entrada as never, ctx(papel)) as Promise<Record<string, unknown>>;
 
   it("devolve o botão só se ele estiver na lista fechada da tela, e lista os que podem ser mostrados", async () => {
-    const r = await apontar({ href: "/app/contacts", botao: "importar csv" });
-    expect(r.botao).toBe("Importar CSV");
-    expect(r.botoes_da_tela).toEqual(["Novo contato", "Importar CSV"]);
+    const r = await apontar({ href: "/app/contacts", botao: "trazer contatos" });
+    expect(r.botao).toBe("Trazer contatos");
+    expect(r.botoes_da_tela).toEqual(["Novo contato", "Trazer contatos"]);
   });
 
   it("botão inventado não vira anel: a resposta marca botao_desconhecido e não traz botao", async () => {

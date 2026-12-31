@@ -35,7 +35,7 @@ const cena = vi.hoisted(() => ({
     oferecidos: [] as Array<Record<string, unknown>>,
     padraoId: null as string | null,
     exigeEscolha: false,
-    // ArvisX: `CadastroNaTela` traz se o seletor de planos aparece (`planosDoSeletor`).
+    // EasyConnect: `CadastroNaTela` traz se o seletor de planos aparece (`planosDoSeletor`).
     mostraSeletor: false,
     diasDeTesteSemEscolha: null as number | null,
   },
@@ -50,7 +50,7 @@ vi.mock("@/components/auth/EntrarComGoogle", () => ({
 vi.mock("@/components/auth/LoginForm", () => ({
   LoginForm: () => <form data-sonda="formulario-de-login" />,
 }));
-// ArvisX: o cadastro com seletor abre em dois passos (cartões, depois o formulário).
+// EasyConnect: o cadastro com seletor abre em dois passos (cartões, depois o formulário).
 // O que se mede aqui é o botão do Google no passo do formulário: o passo dos
 // cartões vira transparente, como fica quando o plano já foi escolhido.
 vi.mock("@/components/auth/EscolhaDoPlano", () => ({

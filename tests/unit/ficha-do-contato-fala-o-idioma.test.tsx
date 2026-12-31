@@ -91,8 +91,7 @@ const rotulos = () => screen.getAllByText(/./, { selector: "dt" }).map((dt) => d
 describe("a ficha do contato fala o idioma da tela", () => {
   it("em espanhol: o título da linha do tempo e os rótulos traduzidos", () => {
     abrirFicha("es");
-    // Sem abas (protótipo): a linha do tempo é um cartão com título.
-    expect(screen.getByRole("heading", { level: 2, name: "Línea de tiempo" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Historial" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 2, name: "Timeline" })).toBeNull();
     expect(rotulos()).toContain("Correo");
     expect(rotulos()).toContain("Etiquetas");
@@ -101,11 +100,10 @@ describe("a ficha do contato fala o idioma da tela", () => {
     expect(rotulos()).not.toContain("Tags");
   });
 
-  it("em português: o cartão diz Linha do tempo, e E-mail e Tags continuam", () => {
+  it("em português: a ficha diz Histórico, E-mail e Etiquetas", () => {
     abrirFicha("pt-BR");
-    expect(screen.getByRole("heading", { level: 2, name: "Linha do tempo" })).toBeInTheDocument();
-    // Fidelidade (22/12/2026): o rótulo do protótipo é "E-mail".
+    expect(screen.getByRole("heading", { level: 2, name: "Histórico" })).toBeInTheDocument();
     expect(rotulos()).toContain("E-mail");
-    expect(rotulos()).toContain("Tags");
+    expect(rotulos()).toContain("Etiquetas");
   });
 });

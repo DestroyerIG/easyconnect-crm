@@ -1,6 +1,6 @@
 /**
  * O PEDIDO ao modelo no turno de comentário — seção 5.4 da spec
- * (`docs/arvisx/specs/agente-de-comentarios.md`), na ordem dela:
+ * (`docs/easyconnect/specs/agente-de-comentarios.md`), na ordem dela:
  *
  *   1. as instruções da versão publicada do agente + o bloco FIXO da plataforma;
  *   2. a rede e o limite de tamanho;

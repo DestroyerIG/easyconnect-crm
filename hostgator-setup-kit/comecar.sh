@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# ArvisX CRM — a porta de entrada.
+# EasyConnect CRM — a porta de entrada.
 #
 # Diferente do install.sh, este script roda no SEU computador (macOS, Linux ou
 # WSL), antes de existir servidor. Ele responde a única pergunta que trava quem
@@ -9,19 +9,19 @@
 #
 # Uso:
 #   bash comecar.sh
-#   curl -fsSL https://raw.githubusercontent.com/BarrosPL/arvisx-crm/main/hostgator-setup-kit/comecar.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/DestroyerIG/easyconnect-crm/main/hostgator-setup-kit/comecar.sh | bash
 #   (repo privado: o raw só responde com token; o caminho normal é `bash comecar.sh`
 #   dentro de um clone)
 #
 set -euo pipefail
 
-REPO_URL="${REPO_URL:-https://github.com/BarrosPL/arvisx-crm.git}"
+REPO_URL="${REPO_URL:-https://github.com/DestroyerIG/easyconnect-crm.git}"
 # Link de parceria com a HostGator. Mesma URL e mesmo rótulo do README: uma
 # promessa só, num lugar só — duas redações da mesma oferta viram duas ofertas.
 VPS_URL="https://www.hostgator.com.br/52708-141-3-52.html"
-# ArvisX: no lugar do link da comunidade do upstream (de terceiro), o suporte
-# da ArvisX. Gêmea de SUPORTE_ARVISX no install.sh.
-SUPORTE_ARVISX="suporte@arvisx.com.br"
+# EasyConnect: no lugar do link da comunidade do upstream (de terceiro), o suporte
+# da EasyConnect. Gêmea de SUPORTE_EASYCONNECT no install.sh.
+SUPORTE_EASYCONNECT="suporte@easyconnectcg.com.br"
 
 # ── Aparência ───────────────────────────────────────────────────────────────
 # Gêmeas das do install.sh (que por sua vez é standalone porque roda antes do
@@ -248,8 +248,8 @@ done
 cat <<FIM
   ─── Quando travar ────────────────────────────────────────
 
-  Fale com o suporte da ArvisX:
+  Fale com o suporte da EasyConnect:
 
-       ${SUPORTE_ARVISX}
+       ${SUPORTE_EASYCONNECT}
 
 FIM

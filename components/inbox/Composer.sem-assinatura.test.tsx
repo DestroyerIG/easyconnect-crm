@@ -141,7 +141,7 @@ describe("Composer — Enviar sem assinatura (#6541)", () => {
 
   it("a nota interna não oferece a opção (não passa pelo canal)", async () => {
     renderComposer();
-    await userEvent.click(screen.getByRole("button", { name: "Nota interna" }));
+    await userEvent.click(screen.getByRole("button", { name: "Nota para a equipe" }));
     await digitar("anotação");
 
     expect(screen.queryByRole("button", { name: "Opções de envio" })).toBeNull();

@@ -176,6 +176,7 @@ describe("a régua da ordem tem um lugar só", () => {
   });
 
   it("⭐ o PREDICADO da Fila também vem de um lugar só", () => {
+    // A lista EasyConnect não numera mais a fila; quem ainda usa o predicado é a rota.
     // A ordem passou a ter dono (acima), e o predicado que decide se ela vale
     // continuava em duas cópias: a rota (que ordena) e a lista (que numera "1º,
     // 2º…" e mostra o tempo de espera). Ganhar uma condição num só dos dois
@@ -187,7 +188,6 @@ describe("a régua da ordem tem um lugar só", () => {
 
     for (const caminho of [
       "app/api/v1/conversations/_handler.ts",
-      "components/inbox/ConversationList.tsx",
     ]) {
       const semComentarios = fonte(caminho)
         .replace(/\/\*[\s\S]*?\*\//g, "")

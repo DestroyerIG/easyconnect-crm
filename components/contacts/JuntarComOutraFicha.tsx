@@ -22,20 +22,18 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { phoneForDisplay } from "@/lib/channels/phone-variants";
+import { telefoneCurto } from "@/lib/channels/phone-variants";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { useContactList } from "@/hooks/contacts/useContactList";
 import { useMergeContacts } from "@/hooks/contacts/useMergeContacts";
 import type { Contact } from "@/lib/types/contacts";
-import { ComparacaoDeFichas } from "@/components/contacts/ComparacaoDeFichas";
-import {
-  ConfirmarJuncao,
-  avisarResultadoDaJuncao,
-} from "@/components/contacts/ConfirmarJuncao";
+import { EscolherQuemFica } from "@/components/contacts/EscolherQuemFica";
+import { FotoDoContato } from "@/components/contacts/CabecaDoContato";
+import { CAMPO, Campo } from "@/components/tela/Campo";
+import { avisarResultadoDaJuncao } from "@/lib/contacts/avisar-juncao";
 
-type FichaAtual = Pick<Contact, "id" | "name" | "display_name" | "phone_number">;
+type FichaAtual = Pick<Contact, "id" | "name" | "display_name" | "phone_number"> & { email?: string | null };
 
 interface Props {
   contatoAtual: FichaAtual;
@@ -64,7 +62,7 @@ function ResultadosDaBusca({
 
   if (q.isLoading) return <Skeleton className="h-16 w-full" />;
   if (q.isError) {
-    return <p className="text-sm text-error-fg">{t("Não foi possível buscar agora.")}</p>;
+    return <p role="alert" className="text-error-fg">{t("Não foi possível buscar agora.")}</p>;
   }
 
   // Anonimizada ou já absorvida não é ficha que se junta: a lista já esconde as
@@ -75,18 +73,19 @@ function ResultadosDaBusca({
   );
 
   if (candidatos.length === 0) {
-    return <p className="py-4 text-center text-sm text-muted-foreground">{t("Nenhuma ficha encontrada.")}</p>;
+    return <p className="text-text-muted">{t("Nenhuma ficha encontrada.")}</p>;
   }
 
   return (
-    <ul className="divide-y divide-border">
+    <ul className="divide-y divide-border/70">
       {candidatos.map((c) => (
-        <li key={c.id} className="flex items-center justify-between gap-3 py-2">
-          <span className="min-w-0">
-            <span className="block truncate text-sm font-medium">{rotuloDoContato(c, t)}</span>
-            <span className="block truncate text-xs text-muted-foreground">
-              {c.phone_number ? phoneForDisplay(c.phone_number) : (c.email ?? "—")}
-            </span>
+        <li key={c.id} className="flex items-center gap-3 py-2.5">
+          <FotoDoContato contato={c} nome={rotuloDoContato(c, t)} />
+          <span className="min-w-0 flex-1 wrap-anywhere">
+            <b className="block font-semibold">{rotuloDoContato(c, t)}</b>
+            <small className="block text-sm text-text-muted">
+              {c.phone_number ? telefoneCurto(c.phone_number) : c.email}
+            </small>
           </span>
           <Button size="sm" variant="outline" onClick={() => onComparar(c)}>
             {t("Comparar")}
@@ -105,7 +104,6 @@ export function JuntarComOutraFicha({ contatoAtual, open, onOpenChange }: Props)
   const [busca, setBusca] = useState("");
   const [escolhida, setEscolhida] = useState<Contact | null>(null);
   const [principal, setPrincipal] = useState(contatoAtual.id);
-  const [confirmando, setConfirmando] = useState(false);
 
   useEffect(() => {
     const h = setTimeout(() => setBusca(termo.trim()), ESPERA_DA_BUSCA_MS);
@@ -118,7 +116,6 @@ export function JuntarComOutraFicha({ contatoAtual, open, onOpenChange }: Props)
       setBusca("");
       setEscolhida(null);
       setPrincipal(contatoAtual.id);
-      setConfirmando(false);
     }
     onOpenChange(aberto);
   }
@@ -130,16 +127,8 @@ export function JuntarComOutraFicha({ contatoAtual, open, onOpenChange }: Props)
     setPrincipal(contatoAtual.id);
   }
 
-  const absorvida = principal === contatoAtual.id ? escolhida : contatoAtual;
-  const nomeDeQuemFica = rotuloDoContato(
-    principal === contatoAtual.id ? contatoAtual : escolhida,
-    t,
-  );
-  const nomeDaAbsorvida = absorvida ? rotuloDoContato(absorvida, t) : "";
-
   async function juntar() {
     if (!escolhida) return;
-    setConfirmando(false);
     const secundario = principal === contatoAtual.id ? escolhida.id : contatoAtual.id;
     try {
       const res = await merge.mutateAsync({
@@ -160,66 +149,43 @@ export function JuntarComOutraFicha({ contatoAtual, open, onOpenChange }: Props)
 
   return (
     <Dialog open={open} onOpenChange={fechar}>
-      <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto">
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t("Juntar com outra ficha")}</DialogTitle>
+          <DialogTitle>{escolhida ? t("São a mesma pessoa?") : t("Juntar com outra ficha")}</DialogTitle>
           <DialogDescription>
-            {t("Escolha a ficha que vai ser absorvida. Confira os dois cadastros antes de juntar.")}
+            {escolhida ? t("Escolha qual ficha fica.") : t("Procure a ficha que é da mesma pessoa.")}
           </DialogDescription>
         </DialogHeader>
-
-        {escolhida === null ? (
-          <div className="space-y-3">
-            <Input
-              type="search"
-              value={termo}
-              onChange={(e) => setTermo(e.target.value)}
-              placeholder={t("Buscar por nome ou telefone…")}
-              aria-label={t("Buscar por nome ou telefone…")}
-              autoFocus
-            />
-            {busca.length < 2 ? (
-              <p className="text-sm text-muted-foreground">
-                {t("Digite um nome ou telefone para achar a outra ficha.")}
-              </p>
-            ) : (
-              <ResultadosDaBusca
-                busca={busca}
-                contatoAtualId={contatoAtual.id}
-                onComparar={comparar}
+        {escolhida ? (
+          <EscolherQuemFica fichas={[contatoAtual, escolhida]} principal={principal} aoEscolher={setPrincipal} />
+        ) : (
+          <div className="grid gap-3">
+            <Campo nome={t("Buscar")} para="juntar-busca">
+              <input
+                id="juntar-busca"
+                type="search"
+                autoComplete="off"
+                autoFocus
+                className={CAMPO}
+                value={termo}
+                onChange={(e) => setTermo(e.target.value)}
+                placeholder={t("Nome ou telefone")}
               />
+            </Campo>
+            {busca.length >= 2 && (
+              <ResultadosDaBusca busca={busca} contatoAtualId={contatoAtual.id} onComparar={comparar} />
             )}
           </div>
-        ) : (
-          <div className="space-y-3">
-            <ComparacaoDeFichas
-              ids={[contatoAtual.id, escolhida.id]}
-              principalId={principal}
-              onEscolherPrincipal={setPrincipal}
-            />
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Button variant="ghost" size="sm" onClick={() => setEscolhida(null)}>
-                {t("Voltar à busca")}
-              </Button>
-              <Button size="sm" onClick={() => setConfirmando(true)} disabled={merge.isPending}>
-                {merge.isPending ? t("Juntando…") : t("Juntar")}
-              </Button>
-            </div>
-            <ConfirmarJuncao
-              aberto={confirmando}
-              onAbertoChange={setConfirmando}
-              nomeDeQuemFica={nomeDeQuemFica}
-              nomesAbsorvidos={nomeDaAbsorvida}
-              pendente={merge.isPending}
-              onConfirmar={() => void juntar()}
-            />
-          </div>
         )}
-
         <DialogFooter>
-          <Button variant="ghost" onClick={() => fechar(false)}>
-            {t("Fechar")}
+          <Button variant="outline" onClick={() => (escolhida ? setEscolhida(null) : fechar(false))}>
+            {escolhida ? t("Voltar à busca") : t("Cancelar")}
           </Button>
+          {escolhida && (
+            <Button onClick={() => void juntar()} disabled={merge.isPending} data-testid="juntar-fichas">
+              {merge.isPending ? t("Juntando…") : t("Juntar fichas")}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

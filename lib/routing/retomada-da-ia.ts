@@ -10,7 +10,7 @@
  * agente (`conversa_de_humano`).
  *
  * Resultado medido numa instalação de teste (D6, 2026-11-20): a pessoa clicou em
- * "Devolver ao automático", o cliente escreveu, a IA respondeu — e 30 segundos
+ * "Devolver para a IA", o cliente escreveu, a IA respondeu — e 30 segundos
  * depois a distribuição entregou a conversa de novo ao técnico, que nem tinha
  * sido chamado. A devolução explícita não valia nada: o próximo "oi" do cliente a
  * desfazia.

@@ -97,7 +97,7 @@ describe("os elos que somem sem barulho", () => {
     expect(fonte).toMatch(/queryKey: \["templates-da-conversa", fonte\]/);
   });
 
-  it("ArvisX: a aba do canal do parceiro saiu de Conexões, e o cliente de modelos continua no repositório", () => {
+  it("EasyConnect: a aba do canal do parceiro saiu de Conexões, e o cliente de modelos continua no repositório", () => {
     // Decisão do dono em 12/11/2026: o cliente não vê mais a conexão por
     // provedor parceiro. A casca não monta mais o cliente de modelos SEM rota (o
     // do parceiro); o da aba Graph, com rota, continua (caso abaixo). Nada foi

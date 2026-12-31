@@ -90,7 +90,7 @@ export function totalDeConversas(linhas: LinhaCanal[]): number {
  *
  * Sobe de unidade até DIAS e mostra só as duas maiores: "592 d 13 h", e não
  * "853303min 52s" (o número de produção que motivou a troca, protótipo
- * `docs/arvisx/prototipo/ads-desempenho`). O formato é só a apresentação: a
+ * `docs/easyconnect/prototipo/ads-desempenho`). O formato é só a apresentação: a
  * medida (`ttfr` da `fn_metrics_attendants`, migration 9671) não muda aqui.
  */
 export function formatarDuracao(seconds: number | null): string {

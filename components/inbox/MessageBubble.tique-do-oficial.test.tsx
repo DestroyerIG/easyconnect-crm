@@ -86,7 +86,7 @@ describe("MessageBubble — tique do canal oficial (#4316)", () => {
         message={msg({ status: "failed", delivered_at: ENTREGUE, read_at: LIDA })}
       />,
     );
-    expect(screen.getByText("Falhou")).toBeInTheDocument();
+    expect(screen.getByText(/Não enviada/)).toBeInTheDocument();
     expect(screen.queryByLabelText("Lida")).not.toBeInTheDocument();
   });
 

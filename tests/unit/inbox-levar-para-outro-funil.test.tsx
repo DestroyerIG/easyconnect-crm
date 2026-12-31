@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
@@ -17,6 +17,7 @@ import { ApiError } from "@/lib/api/types";
  * `POST /api/v1/leads/[id]/clone` — nada de transferência é reimplementado.
  *
  * Estes casos cobrem, um a um, os seis critérios de aceite da issue:
+    await abrirMover();
  *  1) a ação aparece no lead ativo, ao lado de "Mover para";
  *  2) o diálogo lista só os funis de destino válidos — o funil atual fica de fora;
  *  3) ao confirmar, o painel recarrega, o negócio NOVO vira o ATIVO e a origem
@@ -58,6 +59,7 @@ vi.mock("@/hooks/contacts/useUpdateContact", () => ({
 // testes próprios (tarefa-da-demanda-no-inbox, tarefas-da-demanda-no-painel).
 vi.mock("@/components/inbox/TarefasDaDemanda", () => ({ TarefasDaDemanda: () => null }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
+  usePermission: () => true,
   useAuth: () => ({
     user: { support: null, is_platform_admin: false },
     activeOrg: { orgId: "org-1", name: "Org", role: estado.papel },
@@ -164,12 +166,18 @@ beforeEach(() => {
   post.mockReset();
 });
 
+/** Trocar de etapa e de funil ficam no botão "Mover" da ficha. */
+async function abrirMover() {
+  fireEvent.click(await screen.findByRole("button", { name: "Mover" }));
+}
+
 describe("painel do inbox — Levar para outro funil", () => {
   it("1. a ação aparece no lead ativo, ao lado de 'Mover para'", async () => {
     get.mockResolvedValue(resumo(INICIAL));
     renderPainel();
 
     await screen.findByTestId("inbox-lead-l-1");
+    await abrirMover();
     const acao = screen.getByTestId("inbox-levar-para-outro-funil");
     expect(acao.textContent).toContain("Levar para outro funil");
     // "ao lado de Mover para": as duas convivem no bloco do negócio ativo.
@@ -181,6 +189,7 @@ describe("painel do inbox — Levar para outro funil", () => {
     renderPainel();
     const user = userEvent.setup();
 
+    await abrirMover();
     await user.click(await screen.findByTestId("inbox-levar-para-outro-funil"));
 
     const seletor = await screen.findByRole("combobox", { name: "Funil de destino" });
@@ -210,6 +219,7 @@ describe("painel do inbox — Levar para outro funil", () => {
     await screen.findByTestId("inbox-lead-l-1");
     const leiturasAntes = leiturasDoResumo();
 
+    await abrirMover();
     await user.click(screen.getByTestId("inbox-levar-para-outro-funil"));
     await user.click(await screen.findByRole("combobox", { name: "Funil de destino" }));
     await user.click(await screen.findByRole("option", { name: "Funil Destino" }));
@@ -239,6 +249,7 @@ describe("painel do inbox — Levar para outro funil", () => {
 
     // Controle de vacuidade: o bloco do negócio desenhou — a AÇÃO é que não.
     await screen.findByTestId("inbox-lead-l-1");
+    await abrirMover();
     expect(screen.queryByTestId("inbox-levar-para-outro-funil")).toBeNull();
   });
 
@@ -259,6 +270,7 @@ describe("painel do inbox — Levar para outro funil", () => {
     renderPainel();
     const user = userEvent.setup();
 
+    await abrirMover();
     await user.click(await screen.findByTestId("inbox-levar-para-outro-funil"));
     await user.click(await screen.findByRole("combobox", { name: "Funil de destino" }));
     await user.click(await screen.findByRole("option", { name: "Funil Destino" }));

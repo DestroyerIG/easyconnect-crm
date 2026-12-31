@@ -1,43 +1,28 @@
 "use client";
 
-import type * as React from "react";
 import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
-import { ItemDaLista, ListaDoKit } from "@/components/crm-b2b/kit-da-ficha";
-import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
+
+import { Campo, CAMPO, Segmento } from "@/components/tela/Campo";
+import { LinhaDaLista, QuadroDaTela } from "@/components/tela/QuadroDaTela";
+import { Liga } from "@/components/tela/SecaoDaTela";
+import { Selo } from "@/components/tela/Selo";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { CartaoDoKit } from "@/components/ui/kit-do-prototipo";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Check, PencilSimple, Plus, Trash } from "@/lib/ui/icons";
-import { useT } from "@/hooks/i18n/useT";
 import { useAdicionarTelefone } from "@/hooks/contacts/useAdicionarTelefone";
 import { useEditarTelefone } from "@/hooks/contacts/useEditarTelefone";
 import { useEditarTelefonePrincipal } from "@/hooks/contacts/useEditarTelefonePrincipal";
 import { useRemoverTelefone } from "@/hooks/contacts/useRemoverTelefone";
 import { useTornarTelefonePrincipal } from "@/hooks/contacts/useTornarTelefonePrincipal";
+import { useT } from "@/hooks/i18n/useT";
 import { ApiError } from "@/lib/api/types";
-import { telefoneLegivel } from "@/lib/channels/phone-variants";
+import { telefoneCurto } from "@/lib/channels/phone-variants";
 import type {
   Contact,
   TelefoneExtra,
@@ -107,429 +92,269 @@ export function mensagemDeErro(err: unknown, t: (texto: string) => string): stri
   return t("Erro inesperado. Tente novamente.");
 }
 
-type Edicao = { modo: "adicionar" } | { modo: "principal" } | { modo: "extra"; id: string };
+/** "Tem WhatsApp" no meio da linha. */
+const minuscula = (texto: string | null) => (texto && /^[A-Z][a-z]+ /.test(texto) ? texto.charAt(0).toLowerCase() + texto.slice(1) : texto);
+
+type Alvo = { modo: "novo" } | { modo: "principal" } | { modo: "extra"; extra: TelefoneExtraDaFicha };
 
 interface Rascunho {
   numero: string;
   tipo: TipoDeTelefone;
   whatsapp: WhatsappDoTelefone;
   rotulo: string;
-}
-
-const RASCUNHO_VAZIO: Rascunho = { numero: "", tipo: "celular", whatsapp: "nao_sei", rotulo: "" };
-
-function SeletorDeTipo({
-  id,
-  valor,
-  onChange,
-}: {
-  id: string;
-  valor: TipoDeTelefone;
-  onChange: (v: TipoDeTelefone) => void;
-}) {
-  const t = useT();
-  return (
-    <Select value={valor} onValueChange={(v) => onChange(v as TipoDeTelefone)}>
-      <SelectTrigger id={id} aria-label={t("Tipo")} className="w-full sm:w-36">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="celular">{t("Celular")}</SelectItem>
-        <SelectItem value="fixo">{t("Fixo")}</SelectItem>
-        <SelectItem value="outro">{t("Outro")}</SelectItem>
-      </SelectContent>
-    </Select>
-  );
-}
-
-function SeletorDeWhatsapp({
-  id,
-  valor,
-  onChange,
-}: {
-  id: string;
-  valor: WhatsappDoTelefone;
-  onChange: (v: WhatsappDoTelefone) => void;
-}) {
-  const t = useT();
-  return (
-    <Select value={valor} onValueChange={(v) => onChange(v as WhatsappDoTelefone)}>
-      <SelectTrigger id={id} aria-label={t("WhatsApp")} className="w-full sm:w-52">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="sim">{t("Tem WhatsApp")}</SelectItem>
-        <SelectItem value="nao">{t("Sem WhatsApp")}</SelectItem>
-        <SelectItem value="nao_sei">{t("WhatsApp: não sabemos")}</SelectItem>
-      </SelectContent>
-    </Select>
-  );
+  principal: boolean;
 }
 
 /**
- * O bloco de telefones da ficha (Spec 31, B2, tela). Sem extra mostra a linha
- * "Telefone" de sempre, com o tipo ao lado do número; com extra, "Telefones" com
- * o principal e cada extra. Quem tem papel `agent` ou acima edita: adiciona,
- * muda tipo/WhatsApp/rótulo, remove e torna principal. Quem só lê vê a lista.
+ * Os telefones da ficha. Quem é `agent` ou acima toca no número para editar; quem
+ * só lê vê a lista.
  */
-export function TelefonesDaFicha({
-  contato,
-  podeEditar,
-}: {
-  contato: Contact;
-  podeEditar: boolean;
-}) {
+export function TelefonesDaFicha({ contato, podeEditar }: { contato: Contact; podeEditar: boolean }) {
   const t = useT();
-  const contactId = contato.id;
   const extras = (contato.additional_phones ?? []) as TelefoneExtraDaFicha[];
-  const temExtra = extras.length > 0;
+  const [alvo, setAlvo] = useState<Alvo | null>(null);
 
-  const adicionar = useAdicionarTelefone(contactId);
-  const editarExtra = useEditarTelefone(contactId);
-  const editarPrincipal = useEditarTelefonePrincipal(contactId);
-  const removerExtra = useRemoverTelefone(contactId);
-  const tornarPrincipal = useTornarTelefonePrincipal(contactId);
-
-  const [edicao, setEdicao] = useState<Edicao | null>(null);
-  const [rascunho, setRascunho] = useState<Rascunho>(RASCUNHO_VAZIO);
-  const [erro, setErro] = useState<string | null>(null);
-
-  const ocupado =
-    adicionar.isPending ||
-    editarExtra.isPending ||
-    editarPrincipal.isPending ||
-    removerExtra.isPending ||
-    tornarPrincipal.isPending;
-
-  function fecharEdicao() {
-    setEdicao(null);
-    setRascunho(RASCUNHO_VAZIO);
-    setErro(null);
-  }
-
-  function abrirAdicionar() {
-    setErro(null);
-    setRascunho(RASCUNHO_VAZIO);
-    setEdicao({ modo: "adicionar" });
-  }
-
-  function abrirEdicaoDoPrincipal() {
-    setErro(null);
-    setRascunho({
-      numero: "",
-      tipo: (contato.phone_type ?? "celular") as TipoDeTelefone,
-      whatsapp: (contato.phone_whatsapp ?? "nao_sei") as WhatsappDoTelefone,
-      rotulo: "",
-    });
-    setEdicao({ modo: "principal" });
-  }
-
-  function abrirEdicaoDoExtra(extra: TelefoneExtraDaFicha) {
-    setErro(null);
-    setRascunho({
-      numero: "",
-      tipo: extra.type,
-      whatsapp: extra.whatsapp,
-      rotulo: extra.label ?? "",
-    });
-    setEdicao({ modo: "extra", id: extra.id });
-  }
-
-  async function salvar() {
-    if (!edicao) return;
-    setErro(null);
-    try {
-      if (edicao.modo === "adicionar") {
-        if (!rascunho.numero.trim()) {
-          setErro(t("Digite o número do telefone."));
-          return;
-        }
-        await adicionar.mutateAsync({
-          phone_number: rascunho.numero.trim(),
-          type: rascunho.tipo,
-          whatsapp: rascunho.whatsapp,
-          label: rascunho.rotulo.trim() || undefined,
-        });
-      } else if (edicao.modo === "extra") {
-        await editarExtra.mutateAsync({
-          phoneId: edicao.id,
-          type: rascunho.tipo,
-          whatsapp: rascunho.whatsapp,
-          label: rascunho.rotulo.trim() || null,
-        });
-      } else {
-        await editarPrincipal.mutateAsync({
-          phone_type: rascunho.tipo,
-          phone_whatsapp: rascunho.whatsapp,
-        });
-      }
-      fecharEdicao();
-    } catch (err) {
-      setErro(mensagemDeErro(err, t));
-    }
-  }
-
-  async function remover(id: string) {
-    setErro(null);
-    try {
-      await removerExtra.mutateAsync(id);
-    } catch (err) {
-      setErro(mensagemDeErro(err, t));
-    }
-  }
-
-  /**
-   * "Tornar principal" de um extra troca direto: desde a 9354 o rótulo acompanha
-   * o número nos dois sentidos (`contacts.phone_label`), então não há perda
-   * para avisar (#4242).
-   */
-  async function tornarPrincipalDoExtra(id: string) {
-    setErro(null);
-    try {
-      await tornarPrincipal.mutateAsync(id);
-    } catch (err) {
-      setErro(mensagemDeErro(err, t));
-    }
-  }
-
-  const tituloDoModal =
-    edicao?.modo === "adicionar" ? t("Adicionar telefone") : t("Telefone");
-  const comRotulo = edicao !== null && edicao.modo !== "principal";
-
-  /** Tipo · rótulo · WhatsApp · origem: a linha de baixo do `.list__item`. */
-  function detalhes(partes: {
-    tipo: string | null | undefined;
-    rotulo: string | null | undefined;
-    whatsapp: string | null | undefined;
-    daFusao?: boolean;
-  }) {
-    const itens: React.ReactNode[] = [];
-    const tipo = textoDoTipoDoTelefone(partes.tipo, t);
-    if (tipo) itens.push(tipo);
-    if (partes.rotulo) itens.push(partes.rotulo);
-    const whatsapp = textoDoWhatsappDoTelefone(partes.whatsapp, t);
-    if (whatsapp)
-      itens.push(
-        partes.whatsapp === "sim" ? (
-          <Badge key="wa" variant="success" className="align-middle">
-            {whatsapp}
-          </Badge>
-        ) : (
-          whatsapp
-        ),
-      );
-    if (partes.daFusao) itens.push(t("Veio da junção de fichas"));
-    return itens.map((item, i) => (
-      <span key={i}>
-        {i > 0 && " · "}
-        {item}
-      </span>
-    ));
-  }
+  const linhas = [
+    ...(contato.phone_number
+      ? [
+          {
+            chave: "principal",
+            numero: contato.phone_number,
+            principal: true,
+            alvo: { modo: "principal" } as Alvo,
+            detalhe: [contato.phone_type, contato.phone_whatsapp, contato.phone_label, false] as const,
+          },
+        ]
+      : []),
+    ...extras.map((extra) => ({
+      chave: extra.id,
+      numero: extra.phone_number,
+      principal: false,
+      alvo: { modo: "extra", extra } as Alvo,
+      detalhe: [extra.type, extra.whatsapp, extra.label, extra.origin === "fusao"] as const,
+    })),
+  ];
 
   return (
-    <CartaoDoKit
-      titulo={t("Telefones")}
-      data-testid="telefones-da-ficha"
-      acao={
-        podeEditar ? (
-          <Button type="button" variant="outline" size="sm" onClick={abrirAdicionar} disabled={ocupado}>
-            <Plus size={16} weight="bold" aria-hidden />
-            {t("Adicionar telefone")}
-          </Button>
-        ) : null
-      }
-    >
-      {!contato.phone_number && !temExtra ? (
-        <p className="text-sm text-text-subtle">—</p>
+    <QuadroDaTela titulo={t("Telefones")} data-testid="telefones-da-ficha">
+      {linhas.length === 0 ? (
+        <p className="text-text-muted">{t("Nenhum telefone ainda.")}</p>
       ) : (
-        <ListaDoKit>
-          {contato.phone_number && (
-            <ItemDaLista
-              icone="phone"
-              titulo={
-                <>
-                  <span>{telefoneLegivel(contato.phone_number)}</span>
-                  <Badge variant="info">{t("Principal")}</Badge>
-                </>
-              }
-              sub={detalhes({
-                tipo: contato.phone_type,
-                // #4242, item 2: o rótulo que veio do extra promovido.
-                rotulo: contato.phone_label,
-                whatsapp: contato.phone_whatsapp,
-              })}
-              direita={
-                podeEditar ? (
-                  <AcoesDoTelefone>
-                    <DropdownMenuItem
-                      className="min-h-11 lg:min-h-0"
-                      disabled={ocupado}
-                      onSelect={abrirEdicaoDoPrincipal}
-                    >
-                      <PencilSimple size={16} weight="bold" aria-hidden />
-                      {t("Editar")}
-                    </DropdownMenuItem>
-                    {temExtra && (
-                      <DropdownMenuItem disabled className="flex-col items-start gap-0.5">
-                        <span className="flex items-center gap-2">
-                          <Trash size={16} weight="bold" aria-hidden />
-                          {t("Remover")}
-                        </span>
-                        <span className="text-xs text-text-subtle">
-                          {t("Torne outro número principal antes de remover este.")}
-                        </span>
-                      </DropdownMenuItem>
-                    )}
-                  </AcoesDoTelefone>
-                ) : null
-              }
-            />
-          )}
-          {extras.map((extra) => (
-            <ItemDaLista
-              key={extra.id}
-              icone="phone"
-              titulo={<span>{telefoneLegivel(extra.phone_number)}</span>}
-              sub={detalhes({
-                tipo: extra.type,
-                rotulo: extra.label,
-                whatsapp: extra.whatsapp,
-                daFusao: extra.origin === "fusao",
-              })}
-              direita={
-                podeEditar ? (
-                  <AcoesDoTelefone>
-                    <DropdownMenuItem
-                      className="min-h-11 lg:min-h-0"
-                      disabled={ocupado}
-                      onSelect={() => abrirEdicaoDoExtra(extra)}
-                    >
-                      <PencilSimple size={16} weight="bold" aria-hidden />
-                      {t("Editar")}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      className="min-h-11 lg:min-h-0"
-                      disabled={ocupado}
-                      onSelect={() => void tornarPrincipalDoExtra(extra.id)}
-                    >
-                      <Check size={16} weight="bold" aria-hidden />
-                      {t("Tornar principal")}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      className="min-h-11 text-error-fg focus:text-error-fg lg:min-h-0"
-                      disabled={ocupado}
-                      onSelect={() => void remover(extra.id)}
-                    >
-                      <Trash size={16} weight="bold" aria-hidden />
-                      {t("Remover")}
-                    </DropdownMenuItem>
-                  </AcoesDoTelefone>
-                ) : null
-              }
-            />
+        <ul className="m-0 list-none p-0">
+          {linhas.map(({ chave, numero, principal, alvo: destino, detalhe: [tipo, whatsapp, rotulo, daJuncao] }) => (
+            <LinhaDaLista
+              key={chave}
+              testId={`telefone-${chave}`}
+              titulo={telefoneCurto(numero)}
+              detalhe={[
+                textoDoTipoDoTelefone(tipo, t),
+                minuscula(textoDoWhatsappDoTelefone(whatsapp, t)),
+                rotulo,
+                daJuncao ? t("Veio da junção de fichas") : null,
+              ]
+                .filter(Boolean)
+                .join(", ")}
+              aoAbrir={podeEditar ? () => setAlvo(destino) : undefined}
+              rotuloDeAbrir={`${t("Editar")} ${telefoneCurto(numero)}`}
+            >
+              {principal ? <Selo tom="ok">{t("Principal")}</Selo> : podeEditar ? <Selo>{t("Editar")}</Selo> : null}
+            </LinhaDaLista>
           ))}
-        </ListaDoKit>
+        </ul>
       )}
-
-      {erro && edicao === null && (
-        <p role="alert" className="text-sm text-error-fg">
-          {erro}
-        </p>
+      {podeEditar && (
+        <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => setAlvo({ modo: "novo" })}>
+          {t("Adicionar telefone")}
+        </Button>
       )}
-
-      {/* Adicionar e editar num modal pequeno sobre a ficha (protótipo `ct-telefone`). */}
-      <Dialog open={edicao !== null} onOpenChange={(aberto) => !aberto && fecharEdicao()}>
-        <DialogContent className="sm:max-w-[520px]">
-          <DialogHeader>
-            <DialogTitle>{tituloDoModal}</DialogTitle>
-          </DialogHeader>
-          <form
-            className="grid gap-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void salvar();
-            }}
-          >
-            {edicao?.modo === "adicionar" && (
-              <div className="grid gap-1.5">
-                <Label htmlFor="telefone-novo-numero">{t("Número")}</Label>
-                <Input
-                  id="telefone-novo-numero"
-                  type="tel"
-                  autoComplete="tel"
-                  value={rascunho.numero}
-                  onChange={(e) => setRascunho({ ...rascunho, numero: e.target.value })}
-                />
-                <p className="text-xs text-text-subtle">{t("Digite o número do telefone.")}</p>
-              </div>
-            )}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="grid gap-1.5">
-                <Label htmlFor="telefone-tipo">{t("Tipo")}</Label>
-                <SeletorDeTipo
-                  id="telefone-tipo"
-                  valor={rascunho.tipo}
-                  onChange={(tipo) => setRascunho({ ...rascunho, tipo })}
-                />
-              </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor="telefone-whatsapp">{t("WhatsApp")}</Label>
-                <SeletorDeWhatsapp
-                  id="telefone-whatsapp"
-                  valor={rascunho.whatsapp}
-                  onChange={(whatsapp) => setRascunho({ ...rascunho, whatsapp })}
-                />
-              </div>
-            </div>
-            {comRotulo && (
-              <div className="grid gap-1.5">
-                <Label htmlFor="telefone-rotulo">{t("Rótulo (opcional)")}</Label>
-                <Input
-                  id="telefone-rotulo"
-                  maxLength={60}
-                  value={rascunho.rotulo}
-                  onChange={(e) => setRascunho({ ...rascunho, rotulo: e.target.value })}
-                />
-              </div>
-            )}
-            {erro && (
-              <p role="alert" className="text-sm text-error-fg">
-                {erro}
-              </p>
-            )}
-            <DialogFooter>
-              <Button type="button" variant="ghost" onClick={fecharEdicao} disabled={ocupado}>
-                {t("Cancelar")}
-              </Button>
-              <Button type="submit" disabled={ocupado}>
-                {t("Salvar")}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-    </CartaoDoKit>
+      {alvo && <JanelaDoTelefone contato={contato} alvo={alvo} temExtra={extras.length > 0} aoFechar={() => setAlvo(null)} />}
+    </QuadroDaTela>
   );
 }
 
-/** O "⋯" de cada telefone (`K.more` "Ações do telefone"). */
-function AcoesDoTelefone({ children }: { children: React.ReactNode }) {
+function JanelaDoTelefone({
+  contato,
+  alvo,
+  temExtra,
+  aoFechar,
+}: {
+  contato: Contact;
+  alvo: Alvo;
+  temExtra: boolean;
+  aoFechar: () => void;
+}) {
   const t = useT();
+  const adicionar = useAdicionarTelefone(contato.id);
+  const editarExtra = useEditarTelefone(contato.id);
+  const editarPrincipal = useEditarTelefonePrincipal(contato.id);
+  const removerExtra = useRemoverTelefone(contato.id);
+  const tornarPrincipal = useTornarTelefonePrincipal(contato.id);
+  const [erro, setErro] = useState<string | null>(null);
+  const [rascunho, setRascunho] = useState<Rascunho>(() => {
+    const vazio = { numero: "", rotulo: "", principal: false };
+    if (alvo.modo === "novo") return { ...vazio, tipo: "celular", whatsapp: "nao_sei" };
+    if (alvo.modo === "extra") {
+      const { type, whatsapp, label } = alvo.extra;
+      return { ...vazio, tipo: type, whatsapp, rotulo: label ?? "" };
+    }
+    return {
+      ...vazio,
+      tipo: (contato.phone_type ?? "celular") as TipoDeTelefone,
+      whatsapp: (contato.phone_whatsapp ?? "nao_sei") as WhatsappDoTelefone,
+    };
+  });
+  const mudar = (parte: Partial<Rascunho>) => setRascunho((atual) => ({ ...atual, ...parte }));
+  const ocupado = [adicionar, editarExtra, editarPrincipal, removerExtra, tornarPrincipal].some((m) => m.isPending);
+
+  async function tentar(gravar: () => Promise<unknown>) {
+    setErro(null);
+    try {
+      await gravar();
+      aoFechar();
+    } catch (err) {
+      setErro(mensagemDeErro(err, t));
+    }
+  }
+
+  const salvar = () =>
+    tentar(async () => {
+      const { numero, tipo, whatsapp, rotulo, principal } = rascunho;
+      if (alvo.modo === "principal") {
+        await editarPrincipal.mutateAsync({ phone_type: tipo, phone_whatsapp: whatsapp });
+        return;
+      }
+      let id = alvo.modo === "extra" ? alvo.extra.id : undefined;
+      if (alvo.modo === "extra") {
+        await editarExtra.mutateAsync({ phoneId: alvo.extra.id, type: tipo, whatsapp, label: rotulo.trim() || null });
+      } else {
+        const criado = await adicionar.mutateAsync({
+          phone_number: numero.trim(),
+          type: tipo,
+          whatsapp,
+          label: rotulo.trim() || undefined,
+        });
+        id = criado?.data?.became_primary ? undefined : criado?.data?.id;
+      }
+      if (principal && id) await tornarPrincipal.mutateAsync(id);
+    });
+
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label={t("Ações do telefone")}
-          className="shrink-0 lg:size-8"
+    <Dialog open onOpenChange={(v) => !v && aoFechar()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("Telefone")}</DialogTitle>
+          <DialogDescription>{t("O principal é o usado nas conversas.")}</DialogDescription>
+        </DialogHeader>
+        <form
+          className="grid gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void salvar();
+          }}
         >
-          <IconeDoMenu nome="more" className="text-text-muted" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">{children}</DropdownMenuContent>
-    </DropdownMenu>
+          {alvo.modo === "novo" ? (
+            <Campo nome={t("Número")} para="telefone-novo-numero">
+              <input
+                id="telefone-novo-numero"
+                type="tel"
+                autoComplete="off"
+                required
+                className={CAMPO}
+                value={rascunho.numero}
+                onChange={(e) => mudar({ numero: e.target.value })}
+              />
+            </Campo>
+          ) : (
+            <Campo
+              nome={t("Número")}
+              para="telefone-numero"
+              ajuda={
+                alvo.modo === "principal"
+                  ? t("Para trocar este número, use Editar no topo da ficha.")
+                  : t("Para trocar este número, remova e adicione o novo.")
+              }
+            >
+              <input
+                id="telefone-numero"
+                readOnly
+                className={CAMPO}
+                value={telefoneCurto(alvo.modo === "extra" ? alvo.extra.phone_number : (contato.phone_number ?? ""))}
+              />
+            </Campo>
+          )}
+          <Segmento
+            nome={t("Tipo")}
+            testId="telefone-tipo"
+            valor={rascunho.tipo}
+            aoMudar={(tipo) => mudar({ tipo })}
+            opcoes={[
+              { valor: "celular", nome: t("Celular") },
+              { valor: "fixo", nome: t("Fixo") },
+              { valor: "outro", nome: t("Outro") },
+            ]}
+          />
+          <Segmento
+            nome={t("Tem WhatsApp?")}
+            testId="telefone-whatsapp"
+            valor={rascunho.whatsapp}
+            aoMudar={(whatsapp) => mudar({ whatsapp })}
+            opcoes={[
+              { valor: "sim", nome: t("Sim") },
+              { valor: "nao", nome: t("Não") },
+              { valor: "nao_sei", nome: t("Não sei") },
+            ]}
+          />
+          {alvo.modo !== "principal" && (
+            <>
+              <Campo nome={t("Nome")} opcional para="telefone-rotulo">
+                <input
+                  id="telefone-rotulo"
+                  maxLength={60}
+                  placeholder={t("Ex.: trabalho")}
+                  className={CAMPO}
+                  value={rascunho.rotulo}
+                  onChange={(e) => mudar({ rotulo: e.target.value })}
+                />
+              </Campo>
+              {contato.phone_number && (
+                <Liga
+                  id="telefone-principal"
+                  nome={t("Usar como principal")}
+                  marcado={rascunho.principal}
+                  aoMudar={(principal) => mudar({ principal })}
+                />
+              )}
+            </>
+          )}
+          {alvo.modo === "principal" && temExtra && (
+            <p className="text-sm text-text-muted">{t("Para remover este, torne outro número principal antes.")}</p>
+          )}
+          {erro && (
+            <p role="alert" className="text-error-fg">
+              {erro}
+            </p>
+          )}
+          <DialogFooter>
+            {alvo.modo === "extra" ? (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={ocupado}
+                onClick={() => void tentar(() => removerExtra.mutateAsync(alvo.extra.id))}
+              >
+                {t("Remover")}
+              </Button>
+            ) : (
+              <Button type="button" variant="outline" disabled={ocupado} onClick={aoFechar}>
+                {t("Cancelar")}
+              </Button>
+            )}
+            <Button type="submit" disabled={ocupado}>
+              {ocupado ? t("Salvando…") : t("Salvar telefone")}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

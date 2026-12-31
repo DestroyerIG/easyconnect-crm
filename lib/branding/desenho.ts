@@ -23,22 +23,24 @@
 export type Glifo = { readonly transform: string; readonly d: string };
 
 /**
- * O "A" da ArvisX: um triângulo sem travessão, com os dois anéis dourados (o
- * "elo") cruzando a base. Desenhado em vetor simples para seguir o tema; a arte
- * original (PNG) fica em docs/arvisx/prototipo/marca/.
+ * O símbolo da EasyConnect simplificado: a esfera em fitas, como faixas curvas
+ * dentro de um círculo. É só a reserva em vetor dos ícones gerados no servidor,
+ * usada se o PNG oficial (public/marca/easyconnect-simbolo.png) não puder ser
+ * lido; a arte oficial fica em marca-easyconnect/.
  */
-const D_A = "M108 10L198 206H156L140 170H76L60 206H18Z M108 78L84 134H132Z";
+const D_FITAS_ESCURAS =
+  "M14 142C54 128 112 116 146 92C172 74 190 56 194 44C204 62 210 84 210 104C176 150 110 146 40 184C28 172 18 158 14 142Z";
 
-/** Os dois anéis, como caminho único com furo (fill-rule: evenodd). */
-const D_ANEIS =
-  "M70 120c-38 0-68 13-68 30s30 30 68 30 68-13 68-30-30-30-68-30Zm0 13c30 0 53 8 53 17s-23 17-53 17-53-8-53-17 23-17 53-17Z" +
-  "M146 130c-38 0-68 13-68 30s30 30 68 30 68-13 68-30-30-30-68-30Zm0 13c30 0 53 8 53 17s-23 17-53 17-53-8-53-17 23-17 53-17Z";
+/** As fitas claras, acima e abaixo da principal (fill-rule: evenodd). */
+const D_FITAS_CLARAS =
+  "M10 122C8 60 52 8 112 6C142 6 168 18 184 34C168 70 72 82 10 122Z" +
+  "M56 196C104 164 168 164 206 128C196 176 156 210 108 210C88 210 70 205 56 196Z";
 
 export const SIMBOLO = {
   viewBox: "0 0 216 216",
   transform: "translate(0 0)",
-  d: D_A,
-  aneis: D_ANEIS,
+  d: D_FITAS_ESCURAS,
+  aneis: D_FITAS_CLARAS,
 } as const;
 
 /**
@@ -49,12 +51,12 @@ export const SIMBOLO = {
 export const LOGOTIPO = {
   viewBox: "0 0 1230 216",
   proporcao: 1230 / 216,
-  simbolo: { transform: "translate(0 0)", d: D_A, aneis: D_ANEIS },
-  nome: { texto: "ARVISX", x: 240, y: 152, tamanho: 118, espacamento: 8 },
+  simbolo: { transform: "translate(0 0)", d: D_FITAS_ESCURAS, aneis: D_FITAS_CLARAS },
+  nome: { texto: "EASYCONNECT", x: 240, y: 152, tamanho: 118, espacamento: 8 },
   sufixo: { texto: "CRM", x: 240, y: 152, tamanho: 118, espacamento: 8 },
 } as const;
 
 export const CORES_DA_MARCA = {
-  claro: { simbolo: "#d4af37", nome: "#0f131a", sufixo: "#a8871f" },
-  escuro: { simbolo: "#e0bc45", nome: "#eef0f3", sufixo: "#e0bc45" },
+  claro: { simbolo: "#3d8bf0", nome: "#0a1f55", sufixo: "#0354cc" },
+  escuro: { simbolo: "#3d8bf0", nome: "#eef0f3", sufixo: "#3d8bf0" },
 } as const;

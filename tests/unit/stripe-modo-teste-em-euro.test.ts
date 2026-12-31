@@ -3,7 +3,7 @@
  *
  * O que este arquivo prova, sem nenhuma chamada real (a Stripe aqui é um
  * `fetch` de mentira; o teste contra a conta de teste é scripts/smoke-stripe.ts
- * e o passo a passo de docs/arvisx/STRIPE-MODO-TESTE.md):
+ * e o passo a passo de docs/easyconnect/STRIPE-MODO-TESTE.md):
  *
  *   1. O produto e o preço saem DO PLANO. Um produto por plano, com id
  *      previsível (`dc_plano_<uuid>`), criado uma vez e só renomeado depois. O

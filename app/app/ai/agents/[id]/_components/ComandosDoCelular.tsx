@@ -76,7 +76,7 @@ export function ComandosDoCelular({ agentId, inicial, disabled, aoSalvar }: Prop
       </div>
       <p className="text-xs text-muted-foreground">
         {t(
-          "Atenção: o comando é digitado no chat do cliente e pode aparecer para ele. Vale por conversa, e a pausa só termina com #on ou pelo botão “devolver ao automático”.",
+          "Atenção: o comando é digitado no chat do cliente e pode aparecer para ele. Vale por conversa, e a pausa só termina com #on ou pelo botão “Devolver para a IA”.",
         )}
       </p>
     </Card>

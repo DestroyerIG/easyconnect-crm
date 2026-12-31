@@ -77,7 +77,7 @@ vi.mock("@/hooks/inbox/useEnderecoDaResposta", () => ({
 }));
 vi.mock("@/components/inbox/FaixaDaCarteira", () => ({ FaixaDaCarteira: () => null }));
 vi.mock("@/components/inbox/ReassignDialog", () => ({ ReassignDialog: () => null }));
-vi.mock("@/components/inbox/SnoozeButton", () => ({ SnoozeButton: () => null }));
+vi.mock("@/components/inbox/SnoozeButton", () => ({ ItemLembrar: () => null, DialogoLembrar: () => null }));
 // O "Usar como exemplo para a IA" do menu do cabeçalho grava por `useMutation`.
 vi.mock("@/hooks/inbox/useMarcarComoExemplo", () => ({ useMarcarComoExemplo: () => ({ alternar: vi.fn() }) }));
 vi.mock("@/components/inbox/JanelaSelo", () => ({ JanelaSelo: () => null }));
@@ -93,8 +93,7 @@ vi.mock("@/components/voice/VoiceCallContext", () => ({
   useVoiceCall: () => ({ call: null, startCall: vi.fn() }),
 }));
 
-import { ConversationHeader } from "./ConversationHeader";
-import { ConversationListItem } from "./ConversationListItem";
+import { RotuloDoCanal } from "@/components/channels/RotuloDoCanal";
 import { PontoDoCanal } from "@/components/channels/RotuloDoCanal";
 import { ConversaSlot } from "@/components/kanban/ConversaSlot";
 import { CoresDosCanaisProvider } from "@/hooks/channels/useCoresDosCanais";
@@ -145,23 +144,14 @@ function comOsDois(no: React.ReactNode, cores: Record<string, string | null> = {
 }
 
 describe("cor escolhida no rótulo do canal (#5469)", () => {
-  it("o cartão da Inbox usa a cor escolhida para o número", () => {
+  it("o rótulo do número (ficha e funil) usa a cor escolhida", () => {
     render(
       comOsDois(
-        <ConversationListItem conversation={A} {...conversaDeExemplo.props} mostrarCanal />,
+        <RotuloDoCanal canalId={A.channel_session_id} nome="A" testid="canal-da-conversa-linha" />,
       ),
     );
 
     expect(screen.getByTestId("canal-da-conversa-linha")).toHaveAttribute(
-      "data-cor-do-canal",
-      COR_DE_A,
-    );
-  });
-
-  it("o cabeçalho da conversa usa a MESMA cor escolhida", () => {
-    render(comOsDois(<ConversationHeader conversation={A} />));
-
-    expect(screen.getByTestId("canal-da-conversa")).toHaveAttribute(
       "data-cor-do-canal",
       COR_DE_A,
     );
@@ -203,8 +193,8 @@ describe("cor escolhida no rótulo do canal (#5469)", () => {
     canais.lista = [canal(ID_A, "Comercial", COR_DE_A), canal(ID_B, "Corretora", COR_DE_B)];
     render(
       <CoresDosCanaisProvider>
-        <ConversationListItem conversation={A} {...conversaDeExemplo.props} mostrarCanal />
-        <ConversationListItem conversation={B} {...conversaDeExemplo.props} mostrarCanal />
+        <RotuloDoCanal canalId={A.channel_session_id} nome="A" testid="canal-da-conversa-linha" />
+        <RotuloDoCanal canalId={B.channel_session_id} nome="B" testid="canal-da-conversa-linha" />
       </CoresDosCanaisProvider>,
     );
 
@@ -217,7 +207,7 @@ describe("cor escolhida no rótulo do canal (#5469)", () => {
     canais.lista = [canal(ID_A, "Comercial", null), canal(ID_B, "Corretora", null)];
     render(
       <CoresDosCanaisProvider>
-        <ConversationListItem conversation={A} {...conversaDeExemplo.props} mostrarCanal />
+        <RotuloDoCanal canalId={A.channel_session_id} nome="A" testid="canal-da-conversa-linha" />
       </CoresDosCanaisProvider>,
     );
 

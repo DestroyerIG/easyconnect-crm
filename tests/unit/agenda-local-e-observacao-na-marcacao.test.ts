@@ -28,12 +28,8 @@ describe("endereço e observação existem na marcação e chegam ao compromisso
     expect(tela).toContain("EnderecoDaMarcacao");
     expect(tela).toContain('data-testid="observacao-do-compromisso"');
     // Remarcar não oferece: o PATCH ainda não aceita estes campos.
-    const bloco = tela.slice(
-      tela.indexOf("{!remarcandoId ? ("),
-      tela.indexOf("<PainelDeMarcacao"),
-    );
-    expect(bloco).toContain("EnderecoDaMarcacao");
-    expect(bloco).toContain("observacao-do-compromisso");
+    expect(tela).toContain("{!remarcandoId && <EnderecoDaMarcacao");
+    expect(tela).toMatch(/\{!remarcandoId && \(\s*<Campo\s+nome=\{t\("Anotação para a equipe"\)\}/);
   });
 
   it("o POST manda location_details e description — não notes", () => {
@@ -56,7 +52,7 @@ describe("endereço e observação existem na marcação e chegam ao compromisso
     // asserção é de FORMA do `select`, então ela acompanha a string. O que ela
     // vigia continua igual: a rota lê `description` e o par de local.
     expect(get).toMatch(/select\(\s*"id,title,description,notes,location_kind,location_details,/);
-    expect(detalhe).toContain('data-testid="compromisso-local"');
+    expect(detalhe).toContain('lugar, "compromisso-lugar"');
     expect(detalhe).toContain('data-testid="compromisso-observacao"');
   });
 

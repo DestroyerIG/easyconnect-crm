@@ -74,7 +74,7 @@ describe("documento do contato: a tela valida no campo", () => {
     const usuario = userEvent.setup();
     api.post.mockResolvedValue({ data: { contact: { id: "contato-teste" } } });
     render(<NewContactDialog open onOpenChange={() => {}} />);
-    await usuario.type(screen.getByLabelText(/^Email$/), "contato@example.test");
+    await usuario.type(screen.getByLabelText(/^E-mail$/), "contato@example.test");
     const campo = screen.getByLabelText(/CPF/i);
     await usuario.type(campo, "123.456.789-00");
     await usuario.click(screen.getByRole("button", { name: "Criar contato" }));

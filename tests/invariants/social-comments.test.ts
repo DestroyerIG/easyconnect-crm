@@ -6,7 +6,7 @@ import {
 } from "./cobranca-helpers";
 
 /**
- * OS COMENTÁRIOS DO INSTAGRAM (ArvisX, migrations 9810 e 9819).
+ * OS COMENTÁRIOS DO INSTAGRAM (EasyConnect, migrations 9810 e 9819).
  *
  * `social_comments` guarda o que gente de fora escreveu numa publicação: o
  * texto e o nome de usuário de quem comentou. Desde a 9819 a leitura pela

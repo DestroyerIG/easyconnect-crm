@@ -270,7 +270,7 @@ describe("as dez tabelas da #5422 — um comando por policy, sem ALL", () => {
   // O filtro de cima olha só as permissivas, e uma RESTRITIVA de SELECT ou ALL
   // entra com AND em toda leitura: com a regra de escrita dentro, muda o que se lê
   // sem passar por ele. As únicas restritivas aceitas são as três travas de
-  // suporte e, na ArvisX, as três `org_suspensa_nao_grava_*` (migration 9806:
+  // suporte e, na EasyConnect, as três `org_suspensa_nao_grava_*` (migration 9806:
   // empresa suspensa não grava pela sessão). Nenhuma delas vale para SELECT.
   it.each(FATIA.map((f) => f.tabela))(
     "%s: as restritivas são só support_write_{delete,insert,update}",

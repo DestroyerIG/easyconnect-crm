@@ -263,7 +263,7 @@ export async function requireRole(min: Role, opts: RequireRoleOpts = {}): Promis
     return { ok: false, response: orgSuspensa(user, requestId) };
   }
 
-  // A TRAVA DAS TELAS DO PLANO (ArvisX, migration 9802), aqui porque este é o
+  // A TRAVA DAS TELAS DO PLANO (EasyConnect, migration 9802), aqui porque este é o
   // gate que toda rota /api/v1 já atravessa: rota ligada a uma tela que o plano
   // da empresa não libera → 403 `fora_do_plano:<destino>`. Antes do atalho de
   // platform admin: o plano é da EMPRESA, e quem acompanha vê o que ela vê.

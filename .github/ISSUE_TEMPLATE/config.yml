@@ -1,8 +1,8 @@
 blank_issues_enabled: true
 contact_links:
   - name: 💬 Perguntas e ideias
-    url: mailto:suporte@arvisx.com.br
-    about: Dúvidas de setup e ideias sobre o ArvisX CRM — escreva para suporte@arvisx.com.br.
+    url: mailto:suporte@easyconnectcg.com.br
+    about: Dúvidas de setup e ideias sobre o EasyConnect CRM — escreva para suporte@easyconnectcg.com.br.
   - name: 🔒 Vulnerabilidade de segurança
-    url: mailto:suporte@arvisx.com.br
-    about: Relato privado por e-mail (suporte@arvisx.com.br) — nunca abra issue pública para falha de segurança.
+    url: mailto:suporte@easyconnectcg.com.br
+    about: Relato privado por e-mail (suporte@easyconnectcg.com.br) — nunca abra issue pública para falha de segurança.

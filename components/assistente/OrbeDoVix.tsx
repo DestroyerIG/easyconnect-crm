@@ -150,7 +150,7 @@ function desenhar(
 
 /**
  * A MARCA: a versão calma do orbe, para o cabeçalho (40 px). Um anel da cor do
- * produto, um arco dourado da marca que gira (mais rápido ao pensar) e um núcleo
+ * produto, um arco na cor da marca que gira (mais rápido ao pensar) e um núcleo
  * que respira e cresce com a voz. Sem barras, sem pontos e sem brilho: em 40 px
  * isso viraria mancha, e o design system pede interface calma.
  */
@@ -230,7 +230,7 @@ export function OrbeDoVix({
     const ouro =
       (variavel ? getComputedStyle(canvas).getPropertyValue(variavel).trim() : corDoArco) ||
       getComputedStyle(document.documentElement).getPropertyValue("--color-brand").trim() ||
-      "#d4af37";
+      "#3d8bf0";
     const quadroDaVariante = (t: number, nivel: number, barras: number[]) =>
       variante === "marca" ? desenharMarca(ctx, tamanho, cor, ouro, estado, t, nivel) : desenhar(ctx, tamanho, cor, estado, t, nivel, barras);
     const reduzido = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;

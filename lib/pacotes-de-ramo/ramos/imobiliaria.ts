@@ -2,7 +2,7 @@
  * MODELO PRONTO — IMOBILIÁRIA (versão 1).
  *
  * Conteúdo da análise aprovada (22/12/2026), idêntico ao protótipo
- * `docs/arvisx/nichos/prototipo/assets/pacotes.js`. D5: zonas, portais e
+ * `docs/easyconnect/nichos/prototipo/assets/pacotes.js`. D5: zonas, portais e
  * consultores ficam com a imobiliária (campos nascem sem opções).
  */
 import { MARCA_DE_CAMPO_A_PREENCHER, type PacoteDeNicho } from "@/lib/ai/equipe-pronta/nichos/tipos";

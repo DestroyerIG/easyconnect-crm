@@ -5,7 +5,7 @@
  * Cada tupla é o par TypeScript de um CHECK do banco, e o invariante
  * `tests/invariants/vocabulario-banco-x-typescript.test.ts` compara os dois
  * lados lendo ESTE arquivo: um valor novo entra aqui e na migration no mesmo
- * commit. Plano: `docs/arvisx/nichos/PLANO-INSTALADOR.md` §3.4.
+ * commit. Plano: `docs/easyconnect/nichos/PLANO-INSTALADOR.md` §3.4.
  *
  * `pacote_instalacoes.pacote_id` fica SEM lista no CHECK (só o formato): a 2ª
  * leva acrescenta ramos sem migration, e o id válido é o do manifesto.

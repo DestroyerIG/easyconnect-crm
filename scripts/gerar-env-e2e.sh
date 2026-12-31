@@ -231,7 +231,7 @@ OWNER_EMAIL=dono@qa.local
 OWNER_PASSWORD=QaVps!2026#Dono
 OWNER_ORG_NAME=Loja-QA-VPS
 
-# ArvisX: o painel "Atualizar pela UI" vem desligado por padrão
+# EasyConnect: o painel "Atualizar pela UI" vem desligado por padrão
 # (lib/system/atualizacao-pela-tela.ts). A suíte liga para que
 # \`system-update.spec.ts\` continue provando a tela herdada do upstream.
 ATUALIZACAO_PELA_TELA=on

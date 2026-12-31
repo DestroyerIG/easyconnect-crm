@@ -132,7 +132,7 @@ describe.each(ICONES)("dica do ícone de $nome (#3268)", ({ rotulo, dica, alheia
 });
 
 describe("a dica não muda a caixa do compositor", () => {
-  it("clipe e emoji seguem filhos DIRETOS da caixa; o 'Sugerir resposta' é texto na linha dos modos", () => {
+  it("clipe e emoji seguem filhos DIRETOS da linha do campo; o 'Sugerir resposta' é texto na linha dos modos", () => {
     const qc = new QueryClient();
     render(
       <QueryClientProvider client={qc}>
@@ -141,12 +141,11 @@ describe("a dica não muda a caixa do compositor", () => {
     );
 
     const anexos = screen.getByRole("button", { name: /anexar/i });
-    const caixa = screen.getByTestId("caixa-do-composer");
+    const caixa = anexos.parentElement as HTMLElement;
     // Nada foi inserido entre a caixa e os botões: Provider/Tooltip/Trigger do
     // Radix não criam nó no DOM.
-    expect(anexos.parentElement).toBe(caixa);
     expect(caixa.className).toContain("items-end");
-    expect(screen.getByRole("button", { name: /emoji/i }).parentElement).toBe(caixa);
+    expect(caixa.contains(screen.getByRole("button", { name: /emoji/i }))).toBe(true);
     // O "Sugerir resposta" mostra o rótulo: o nome acessível é o texto visível
     // (axe label-content-name-mismatch), e ele não mora na caixa do campo.
     const sugerir = screen.getByRole("button", { name: /sugerir resposta/i });

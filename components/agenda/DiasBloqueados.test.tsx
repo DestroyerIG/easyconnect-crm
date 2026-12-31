@@ -33,7 +33,7 @@
  *      dia"), só a tela não deixava.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -61,6 +61,15 @@ function montar() {
   );
 }
 
+/** O formulário vive numa janela: abre-a e escolhe o que fazer com o dia. */
+async function abrirJanela(u: ReturnType<typeof userEvent.setup>, modo?: "fechar-horas" | "abrir") {
+  await u.click(screen.getByRole("button", { name: "Fechar ou abrir um dia" }));
+  if (modo) await u.click(await screen.findByTestId(`modo-do-dia-${modo}`));
+}
+
+/** As linhas da tabela, sem o cabeçalho. */
+const linhas = async () => (await screen.findAllByRole("row")).slice(1);
+
 /** O corpo do único POST que saiu. */
 function corpoEnviado(): Record<string, unknown> {
   expect(post).toHaveBeenCalledTimes(1);
@@ -77,8 +86,9 @@ describe("Dias fora da rotina — fechar e abrir", () => {
     const u = userEvent.setup();
     montar();
 
+    await abrirJanela(u);
     await u.type(screen.getByLabelText("Dia"), "2026-10-01");
-    await u.click(screen.getByRole("button", { name: "Fechar este dia" }));
+    await u.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => expect(post).toHaveBeenCalled());
     expect(corpoEnviado()).toMatchObject({
@@ -93,13 +103,13 @@ describe("Dias fora da rotina — fechar e abrir", () => {
     const u = userEvent.setup();
     montar();
 
-    await u.selectOptions(screen.getByTestId("modo-do-dia"), "abrir");
+    await abrirJanela(u, "abrir");
     await u.type(screen.getByLabelText("Dia"), "2026-10-01");
     await u.clear(screen.getByLabelText("Das"));
     await u.type(screen.getByLabelText("Das"), "14:00");
     await u.clear(screen.getByLabelText("Até"));
     await u.type(screen.getByLabelText("Até"), "18:00");
-    await u.click(screen.getByRole("button", { name: "Abrir este dia" }));
+    await u.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => expect(post).toHaveBeenCalled());
     expect(corpoEnviado()).toMatchObject({
@@ -114,14 +124,14 @@ describe("Dias fora da rotina — fechar e abrir", () => {
     const u = userEvent.setup();
     montar();
 
-    await u.selectOptions(screen.getByTestId("modo-do-dia"), "abrir");
+    await abrirJanela(u, "abrir");
     await u.type(screen.getByLabelText("Dia"), "2026-10-01");
     await u.clear(screen.getByLabelText("Das"));
     await u.type(screen.getByLabelText("Das"), "18:00");
     await u.clear(screen.getByLabelText("Até"));
     await u.type(screen.getByLabelText("Até"), "14:00");
 
-    expect(screen.getByRole("button", { name: "Abrir este dia" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
     expect(post).not.toHaveBeenCalled();
   });
 
@@ -129,7 +139,7 @@ describe("Dias fora da rotina — fechar e abrir", () => {
     const u = userEvent.setup();
     montar();
 
-    await u.selectOptions(screen.getByTestId("modo-do-dia"), "abrir");
+    await abrirJanela(u, "abrir");
     await u.type(screen.getByLabelText("Dia"), "2026-10-01");
     await u.clear(screen.getByLabelText("Das"));
     await u.type(screen.getByLabelText("Das"), "14:00");
@@ -137,7 +147,7 @@ describe("Dias fora da rotina — fechar e abrir", () => {
     await u.type(screen.getByLabelText("Até"), "18:00");
     // 01, 08, 15 e 22 de outubro — quatro quintas.
     await u.type(screen.getByLabelText("Repetir toda semana até (opcional)"), "2026-10-22");
-    await u.click(screen.getByRole("button", { name: "Abrir este dia" }));
+    await u.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => expect(post).toHaveBeenCalledTimes(4));
     expect(post.mock.calls.map((c) => (c[1] as { exception_date: string }).exception_date)).toEqual([
@@ -157,11 +167,11 @@ describe("Dias fora da rotina — fechar e abrir", () => {
     const u = userEvent.setup();
     montar();
 
-    await u.selectOptions(screen.getByTestId("modo-do-dia"), "abrir");
+    await abrirJanela(u, "abrir");
     await u.type(screen.getByLabelText("Dia"), "2026-10-01");
     // Dez anos: é o dedo escorregando na data, e sem teto viraria 520 linhas.
     await u.type(screen.getByLabelText("Repetir toda semana até (opcional)"), "2036-10-01");
-    await u.click(screen.getByRole("button", { name: "Abrir este dia" }));
+    await u.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => expect(post).toHaveBeenCalled());
     expect(post.mock.calls.length).toBe(53);
@@ -175,12 +185,13 @@ describe("Dias fora da rotina — fechar e abrir", () => {
     ];
     const user = userEvent.setup();
     montar();
-    const rows = await screen.findAllByRole("listitem");
+    const rows = await linhas();
+    await abrirJanela(user);
     await user.type(screen.getByLabelText("Dia"), "2027-01-01");
     await user.type(screen.getByLabelText("Repetir toda semana até (opcional)"), "2027-01-15");
-    await user.click(screen.getByRole("button", { name: "Fechar este dia" }));
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
 
-    expect(await screen.findByTestId("resultado-do-lote")).toHaveTextContent("2 dia(s) gravado(s) · 1 já existia(m)");
+    expect(await screen.findByTestId("resultado-do-lote")).toHaveTextContent("2 dias salvos. 1 já estava na lista.");
     expect(post.mock.calls.map((call) => call[1])).toEqual([
       { exception_date: "2027-01-01", is_unavailable: true, start_minute: 0, end_minute: 1440 },
       { exception_date: "2027-01-15", is_unavailable: true, start_minute: 0, end_minute: 1440 },
@@ -206,16 +217,16 @@ describe("Dias fora da rotina — fechar e abrir", () => {
     ];
     const u = userEvent.setup();
     montar();
-    await screen.findByText(/08\/10\/2026|10\/8\/2026/);
+    await screen.findByText(/quinta, 8 de outubro/i);
 
-    await u.selectOptions(screen.getByTestId("modo-do-dia"), "abrir");
+    await abrirJanela(u, "abrir");
     await u.type(screen.getByLabelText("Dia"), "2026-10-01");
     await u.clear(screen.getByLabelText("Das"));
     await u.type(screen.getByLabelText("Das"), "14:00");
     await u.clear(screen.getByLabelText("Até"));
     await u.type(screen.getByLabelText("Até"), "18:00");
     await u.type(screen.getByLabelText("Repetir toda semana até (opcional)"), "2026-10-15");
-    await u.click(screen.getByRole("button", { name: "Abrir este dia" }));
+    await u.click(screen.getByRole("button", { name: "Salvar" }));
 
     // 01, 08 e 15 eram os alvos; o 08 já existia com a MESMA faixa.
     await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
@@ -223,7 +234,7 @@ describe("Dias fora da rotina — fechar e abrir", () => {
       "2026-10-01",
       "2026-10-15",
     ]);
-    expect(await screen.findByTestId("resultado-do-lote")).toHaveTextContent("1");
+    expect(await screen.findByTestId("resultado-do-lote")).toHaveTextContent("1 já estava na lista.");
   });
 });
 
@@ -237,7 +248,7 @@ describe("Dias fora da rotina — fechar só algumas horas", () => {
     const u = userEvent.setup();
     montar();
 
-    await u.selectOptions(screen.getByTestId("modo-do-dia"), "fechar-horas");
+    await abrirJanela(u, "fechar-horas");
     expect(screen.getByTestId("explica-fechar-horas")).toHaveTextContent("O resto do dia segue a jornada de sempre.");
     await u.type(screen.getByLabelText("Dia"), "2026-11-03");
     await u.clear(screen.getByLabelText("Das"));
@@ -245,7 +256,7 @@ describe("Dias fora da rotina — fechar só algumas horas", () => {
     await u.clear(screen.getByLabelText("Até"));
     await u.type(screen.getByLabelText("Até"), "15:30");
     await u.type(screen.getByLabelText("Motivo (opcional)"), "Banco");
-    await u.click(screen.getByRole("button", { name: "Fechar estas horas" }));
+    await u.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => expect(post).toHaveBeenCalled());
     expect(corpoEnviado()).toEqual({
@@ -261,14 +272,14 @@ describe("Dias fora da rotina — fechar só algumas horas", () => {
     const u = userEvent.setup();
     montar();
 
-    await u.selectOptions(screen.getByTestId("modo-do-dia"), "fechar-horas");
+    await abrirJanela(u, "fechar-horas");
     await u.type(screen.getByLabelText("Dia"), "2026-11-03");
     await u.clear(screen.getByLabelText("Das"));
     await u.type(screen.getByLabelText("Das"), "15:00");
     await u.clear(screen.getByLabelText("Até"));
     await u.type(screen.getByLabelText("Até"), "14:00");
 
-    expect(screen.getByRole("button", { name: "Fechar estas horas" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
     expect(post).not.toHaveBeenCalled();
   });
 
@@ -281,16 +292,16 @@ describe("Dias fora da rotina — fechar só algumas horas", () => {
     ];
     const u = userEvent.setup();
     montar();
-    await screen.findByText(/10\/11\/2026|11\/10\/2026/);
+    await screen.findByText(/terça, 10 de novembro/i);
 
-    await u.selectOptions(screen.getByTestId("modo-do-dia"), "fechar-horas");
+    await abrirJanela(u, "fechar-horas");
     await u.type(screen.getByLabelText("Dia"), "2026-11-03");
     await u.clear(screen.getByLabelText("Das"));
     await u.type(screen.getByLabelText("Das"), "12:00");
     await u.clear(screen.getByLabelText("Até"));
     await u.type(screen.getByLabelText("Até"), "13:00");
     await u.type(screen.getByLabelText("Repetir toda semana até (opcional)"), "2026-11-17");
-    await u.click(screen.getByRole("button", { name: "Fechar estas horas" }));
+    await u.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
     expect(post.mock.calls.map((c) => (c[1] as { exception_date: string }).exception_date)).toEqual([
@@ -310,11 +321,12 @@ describe("Dias fora da rotina — fechar só algumas horas", () => {
     ];
     montar();
 
-    const itens = await screen.findAllByRole("listitem");
-    expect(itens.map((li) => li.textContent?.replace(/^[^·]*· /, "").replace(/Reabrir$/, ""))).toEqual([
-      "14:00–15:00 · fechado nessas horas · Banco",
-      "o dia todo",
-      "14:00–15:00 · aberto excepcionalmente",
-    ]);
+    const itens = await linhas();
+    expect(itens.map((l) => within(l).getAllByRole("cell")[1])).toHaveLength(3);
+    expect(itens[0]).toHaveTextContent("Fechado, 14h às 15h");
+    expect(itens[0]).toHaveTextContent("Banco");
+    expect(itens[1]).toHaveTextContent("Fechado");
+    expect(itens[1]).not.toHaveTextContent("Fechado,");
+    expect(itens[2]).toHaveTextContent("Aberto, 14h às 15h");
   });
 });

@@ -10,6 +10,7 @@ import {
 } from "@/lib/brasil-api/client";
 import { enrichCompanyFromBrasilApi } from "@/lib/crm-b2b/enrich";
 import { formatCnpj, MENSAGEM_DE_CNPJ_INVALIDO, normalizeCnpj } from "@/lib/crm-b2b/normalize";
+import { resumirEmpresas } from "@/lib/crm-b2b/resumo-das-listas";
 import { companyCreateSchema, companyPatchSchema, type CompanyCreate } from "@/lib/crm-b2b/schemas";
 
 type SB = SupabaseClient;
@@ -18,7 +19,7 @@ type SB = SupabaseClient;
 type LookupClient = { lookupCnpj(normalizedCnpj: string): Promise<BrasilApiResult> };
 
 const SELECT =
-  "id, organization_id, legal_name, trade_name, cnpj, normalized_cnpj, registration_status, legal_nature, company_size, share_capital, opened_at, main_cnae_code, main_cnae_description, secondary_cnaes, street, number, complement, district, city, state, zip_code, email, phone, enrichment_status, enriched_at, enrichment_error, created_by, created_at, updated_at";
+  "id, organization_id, legal_name, trade_name, cnpj, normalized_cnpj, registration_status, legal_nature, company_size, share_capital, opened_at, main_cnae_code, main_cnae_description, secondary_cnaes, street, number, complement, district, city, state, zip_code, email, phone, enrichment_status, enriched_at, enrichment_error, created_by, created_at, updated_at, industry, employees, owner_user_id";
 
 function err(
   ctx: HandlerCtx,
@@ -30,6 +31,20 @@ function err(
   throw new ApiError(status, code, details, ctx.requestId, message);
 }
 
+/**
+ * O filtro por negócio: a empresa entra se algum contato ligado direto a ela, ou de
+ * alguém que trabalha nela, tem negócio naquele estado. As duas pontas são embeds
+ * só para filtrar; saem da resposta em `semFiltro`.
+ */
+const POR_NEGOCIO =
+  "f_direto:contacts!contacts_company_id_fkey(id, crm_leads!crm_leads_contact_id_fkey!inner(id)), f_pessoa:company_people(id, people!inner(id, contacts!contacts_person_id_fkey!inner(id, crm_leads!crm_leads_contact_id_fkey!inner(id))))";
+const STATUS_DO_FILTRO = { clientes: "won", negociando: "open" } as const;
+
+function semFiltro(linha: Record<string, unknown>) {
+  const { f_direto: _d, f_pessoa: _p, ...empresa } = linha;
+  return empresa as Record<string, unknown> & { id: string };
+}
+
 export async function listCompaniesHandler(
   supabase: SB,
   ctx: HandlerCtx,
@@ -37,13 +52,24 @@ export async function listCompaniesHandler(
     search?: string;
     limit?: number;
     pagina?: { page: number; order_by: string; order_dir: "asc" | "desc" };
+    /** Só quem já comprou, ou só quem tem negócio aberto. */
+    situacao?: "clientes" | "negociando";
+    /** Acrescenta quem decide, a situação e quanto há em aberto. */
+    resumo?: boolean;
   } = {},
 ) {
   const limit = Math.min(opts.limit ?? 50, 100);
   let q = supabase
     .from("companies")
-    .select(SELECT, opts.pagina ? { count: "exact" } : undefined)
+    .select((opts.situacao ? `${SELECT}, ${POR_NEGOCIO}` : SELECT) as string, opts.pagina ? { count: "exact" } : undefined)
     .eq("organization_id", ctx.organization_id);
+  if (opts.situacao) {
+    const status = STATUS_DO_FILTRO[opts.situacao];
+    q = q
+      .eq("f_direto.crm_leads.status", status)
+      .eq("f_pessoa.people.contacts.crm_leads.status", status)
+      .or("f_direto.not.is.null,f_pessoa.not.is.null");
+  }
   if (opts.pagina) {
     const inicio = (opts.pagina.page - 1) * limit;
     q = q
@@ -71,8 +97,15 @@ export async function listCompaniesHandler(
   if (opts.pagina && error?.code === "PGRST103") {
     let contagem = supabase
       .from("companies")
-      .select("id", { count: "exact", head: true })
+      .select((opts.situacao ? `id, ${POR_NEGOCIO}` : "id") as string, { count: "exact", head: true })
       .eq("organization_id", ctx.organization_id);
+    if (opts.situacao) {
+      const status = STATUS_DO_FILTRO[opts.situacao];
+      contagem = contagem
+        .eq("f_direto.crm_leads.status", status)
+        .eq("f_pessoa.people.contacts.crm_leads.status", status)
+        .or("f_direto.not.is.null,f_pessoa.not.is.null");
+    }
     if (opts.search?.trim()) {
       const s = `%${opts.search.trim()}%`;
       contagem = contagem.or(
@@ -86,7 +119,12 @@ export async function listCompaniesHandler(
   }
   if (error) err(ctx, 500, "internal_error", error.message);
 
-  const rows = data ?? [];
+  const lidas = ((data ?? []) as unknown as Record<string, unknown>[]).map(semFiltro);
+  const resumos =
+    opts.resumo && lidas.length > 0
+      ? await resumirEmpresas(supabase, ctx.organization_id, lidas.map((c) => c.id))
+      : null;
+  const rows = resumos ? lidas.map((c) => ({ ...c, resumo: resumos.get(c.id) })) : lidas;
   if (opts.pagina) {
     const total = count ?? 0;
     return { companies: rows, has_more: opts.pagina.page * limit < total, total };
@@ -111,7 +149,7 @@ async function vinculosDaEmpresa(
     const { data } = await supabase
       .from("company_people")
       .select(
-        "id, person_id, job_title, department, is_decision_maker, is_primary, notes, people:person_id(id, full_name, email, normalized_name)",
+        "id, person_id, job_title, department, is_decision_maker, buying_role, is_primary, notes, people:person_id(id, full_name, email, normalized_name)",
       )
       .eq("organization_id", ctx.organization_id)
       .eq("company_id", id);
@@ -119,7 +157,7 @@ async function vinculosDaEmpresa(
   }
   const { data: vinculos } = await supabase
     .from("company_people")
-    .select("id, person_id, job_title, department, is_decision_maker, is_primary, notes")
+    .select("id, person_id, job_title, department, is_decision_maker, buying_role, is_primary, notes")
     .eq("organization_id", ctx.organization_id)
     .eq("company_id", id);
   const linhas = vinculos ?? [];
@@ -163,6 +201,19 @@ export async function getCompanyHandler(supabase: SB, ctx: HandlerCtx, id: strin
   return { company: data, people: links, contacts };
 }
 
+/** O responsável vem da tela: só vale se for da equipe desta organização. */
+async function conferirResponsavel(supabase: SB, ctx: HandlerCtx, userId: string | null | undefined) {
+  if (!userId) return;
+  const { data, error } = await supabase
+    .from("user_organizations")
+    .select("user_id")
+    .eq("organization_id", ctx.organization_id)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) err(ctx, 500, "internal_error", error.message);
+  if (!data) err(ctx, 422, "validation_failed", "Essa pessoa não faz parte da equipe.");
+}
+
 export async function createCompanyHandler(
   supabase: SB,
   ctx: HandlerCtx,
@@ -172,6 +223,7 @@ export async function createCompanyHandler(
   const body: CompanyCreate = companyCreateSchema.parse(raw);
   const normalized = body.cnpj ? normalizeCnpj(body.cnpj) : null;
   if (body.cnpj && !normalized) err(ctx, 422, "validation_failed", MENSAGEM_DE_CNPJ_INVALIDO);
+  await conferirResponsavel(supabase, ctx, body.owner_user_id);
 
   if (normalized) {
     const { data: dup } = await supabase
@@ -198,6 +250,9 @@ export async function createCompanyHandler(
     city: body.city || null,
     state: body.state || null,
     zip_code: body.zip_code || null,
+    industry: body.industry || null,
+    employees: body.employees ?? null,
+    owner_user_id: body.owner_user_id ?? null,
     enrichment_status: "pending" as const,
     created_by: actorUserId,
   };
@@ -247,6 +302,16 @@ export async function patchCompanyHandler(
     if (body.cnpj && !normalized) err(ctx, 422, "validation_failed", MENSAGEM_DE_CNPJ_INVALIDO);
     patch.cnpj = normalized ? formatCnpj(normalized) : null;
     patch.normalized_cnpj = normalized;
+  }
+  if (body.owner_user_id) {
+    // Só confere quando muda: quem já saiu da equipe não trava a edição do resto.
+    const { data: atual } = await supabase
+      .from("companies")
+      .select("owner_user_id")
+      .eq("organization_id", ctx.organization_id)
+      .eq("id", id)
+      .maybeSingle();
+    if (atual?.owner_user_id !== body.owner_user_id) await conferirResponsavel(supabase, ctx, body.owner_user_id);
   }
 
   const { data, error } = await supabase

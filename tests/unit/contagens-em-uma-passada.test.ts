@@ -140,7 +140,7 @@ function zerar() {
  * voltaria em silêncio.
  */
 describe("as seis abas custam UMA leitura (#4325, causa 1)", () => {
-  it("nenhuma leitura de `conversations` — uma chamada à função", async () => {
+  it("uma chamada à função, e em `conversations` só a leitura do pedaço Equipe", async () => {
     zerar();
     await corpo();
 
@@ -148,7 +148,7 @@ describe("as seis abas custam UMA leitura (#4325, causa 1)", () => {
     expect(
       leiturasDeConversas.length,
       `a rota leu \`conversations\` ${leiturasDeConversas.length} vez(es); as seis abas têm de sair de uma passada só`,
-    ).toBe(0);
+    ).toBe(1); // a do pedaço "Equipe" da fita, que a função ainda não conta
 
     expect(chamadasRpc.length, "a passada única não foi chamada").toBe(1);
     expect(chamadasRpc[0]?.nome).toBe(FUNCAO_DAS_CONTAGENS);
@@ -165,6 +165,7 @@ describe("as seis abas custam UMA leitura (#4325, causa 1)", () => {
       "ai_agents",
       "conversation_participants",
       "attendant_sectors",
+      "conversations", // só o pedaço Equipe da fita
     ]);
   });
 
@@ -179,6 +180,7 @@ describe("as seis abas custam UMA leitura (#4325, causa 1)", () => {
       automatico: 1,
       unassigned: 3,
       mine: 2,
+      equipe: 0,
       all: 11,
       closed: 99,
       archived: 4,
@@ -187,7 +189,7 @@ describe("as seis abas custam UMA leitura (#4325, causa 1)", () => {
       por_fila: { [SETOR_A]: 2, [SETOR_B]: 1 },
     });
     expect(Object.keys(dados).sort()).toEqual(
-      ["all", "archived", "automatico", "closed", "fila", "mine", "pessoal", "por_fila", "truncadas", "unassigned"].sort(),
+      ["all", "archived", "automatico", "closed", "equipe", "fila", "mine", "pessoal", "por_fila", "truncadas", "unassigned"].sort(),
     );
   });
 
@@ -264,7 +266,7 @@ describe("a passada leva as réguas do TypeScript", () => {
     expect(argumentos.p_canal).toBe(SESSAO);
     expect(argumentos.p_setor).toBe(SETOR_A);
     expect(argumentos.p_so_nao_lidas).toBe(true);
-    expect(consultas).not.toContain("conversations");
+    expect(consultas.filter((t) => t === "conversations")).toHaveLength(1);
   });
 
   it("atendente escolhido vira `p_atendente`", async () => {
@@ -292,7 +294,7 @@ describe("com etiqueta escolhida, o caminho antigo continua", () => {
     expect(consultas.filter((t) => t === "conversations").length).toBeGreaterThan(0);
     // O contrato da resposta não muda por causa do caminho.
     expect(Object.keys(dados).sort()).toEqual(
-      ["all", "archived", "automatico", "closed", "fila", "mine", "pessoal", "por_fila", "truncadas", "unassigned"].sort(),
+      ["all", "archived", "automatico", "closed", "equipe", "fila", "mine", "pessoal", "por_fila", "truncadas", "unassigned"].sort(),
     );
   });
 });

@@ -37,7 +37,7 @@ import {
  */
 
 const RAIZ = path.resolve(__dirname, "../..");
-// ArvisX: o `README.md` da raiz é o do fork; o README em português do upstream,
+// EasyConnect: o `README.md` da raiz é o do fork; o README em português do upstream,
 // par do `README.en.md`, mora em `docs/upstream/README.md`.
 const README_PT = "docs/upstream/README.md";
 const FIXTURES = path.join(RAIZ, "tests", "fixtures", "readmes");

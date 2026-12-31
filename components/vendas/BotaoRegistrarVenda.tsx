@@ -43,7 +43,7 @@ export function BotaoRegistrarVenda({ leadId, titulo, moeda, className, aoRegist
           setAberto(true);
         }}
         className={cn(
-          "inline-flex shrink-0 items-center justify-center rounded-md p-1 text-text-muted transition-colors hover:bg-surface-elevated hover:text-accent",
+          "inline-flex shrink-0 items-center justify-center rounded-[3px_10px_3px_10px] p-1 text-cta-forte hover:bg-cta-leve focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden max-lg:relative max-lg:before:absolute max-lg:before:-inset-2.5",
           className,
         )}
       >

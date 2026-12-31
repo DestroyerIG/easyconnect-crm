@@ -7,8 +7,8 @@
  * e-mail) já ligado à pessoa. Sem esse piso (visualizador), nenhum dos dois
  * botões aparece.
  *
- * ArvisX: na nossa ficha (protótipo `#/pessoas/p1`) o mesmo botão se chama
- * "Criar contato" e fica abaixo da lista, ao lado de "Vincular contato".
+ * Na nossa ficha o botão se chama "Adicionar telefone ou e-mail" e fica em "Como
+ * falar", ao lado de "Vincular contato".
  */
 import { createElement } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -27,10 +27,13 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 import { PersonDetailClient } from "@/app/app/people/[id]/_client";
 import { IdiomaProvider } from "@/lib/i18n/IdiomaProvider";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+const comDados = (tela: React.ReactNode) => <QueryClientProvider client={new QueryClient()}>{tela}</QueryClientProvider>;
 
 function montar(locale: "pt-BR" | "es" = "pt-BR") {
   return render(
-    createElement(IdiomaProvider, { locale, children: <PersonDetailClient id="p-1" /> }),
+    createElement(IdiomaProvider, { locale, children: comDados(<PersonDetailClient id="p-1" />) }),
   );
 }
 
@@ -55,7 +58,7 @@ afterEach(() => {
 describe("Ficha da pessoa › Adicionar contato", () => {
   it("o atendente vê o botão e o clique abre o diálogo Novo contato", async () => {
     montar();
-    fireEvent.click(await screen.findByRole("button", { name: "Criar contato" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Adicionar telefone ou e-mail" }));
     expect(await screen.findByText("Novo contato")).toBeInTheDocument();
   });
 
@@ -67,13 +70,13 @@ describe("Ficha da pessoa › Adicionar contato", () => {
   it("o visualizador não vê nenhum dos dois botões", async () => {
     auth.role = "viewer";
     montar();
-    await screen.findByText("Nenhum contato vinculado.");
-    expect(screen.queryByRole("button", { name: "Criar contato" })).toBeNull();
+    await screen.findByText("Nenhum telefone nem e-mail ainda.");
+    expect(screen.queryByRole("button", { name: "Adicionar telefone ou e-mail" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Vincular contato" })).toBeNull();
   });
 
   it("em espanhol o botão aparece traduzido", async () => {
     montar("es");
-    expect(await screen.findByRole("button", { name: "Crear contacto" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Agregar teléfono o correo" })).toBeInTheDocument();
   });
 });

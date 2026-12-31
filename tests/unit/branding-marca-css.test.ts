@@ -99,7 +99,7 @@ describe("serialização — os dois blocos", () => {
         "--color-accent-fg",
         "--color-accent-hover",
         "--color-accent-soft",
-        // ArvisX: o botão principal e o filete da barra lateral pintam com
+        // EasyConnect: o botão principal e o filete da barra lateral pintam com
         // `--color-cta*` (ouro no produto); com marca própria os quatro seguem o
         // accent calculado, e por isso entram no bloco ao lado dos papéis do accent.
         "--color-cta",

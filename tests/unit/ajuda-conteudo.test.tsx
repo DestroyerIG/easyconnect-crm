@@ -91,11 +91,11 @@ describe("conteúdo da Ajuda acompanha o contexto do menu", () => {
     const filtro = vi.spyOn(navegacao, "destinosDaInterface");
     render(<AjudaConteudo atualizacaoPelaTela />);
     expect(filtro).toHaveBeenLastCalledWith(undefined, false, "viewer", [], []);
-    // ArvisX: o cartão do Guia de uso (treinamento) segue a mesma régua do catálogo.
+    // EasyConnect: o cartão do Guia de uso (treinamento) segue a mesma régua do catálogo.
     expect(urls()).toEqual(["/app/ajuda/treinamento", "/app/contacts", "/app/inbox", "/app/kanban", "/app/settings/atualizacao", "/app/team"]);
   });
 
-  it("ArvisX: com ATUALIZACAO_PELA_TELA desligada (padrão), o dono não ganha o atalho de Atualização", () => {
+  it("EasyConnect: com ATUALIZACAO_PELA_TELA desligada (padrão), o dono não ganha o atalho de Atualização", () => {
     // A tela responde 404 sem a env (`lib/system/atualizacao-pela-tela.ts`);
     // oferecer o link seria oferecer um 404 como ajuda.
     authRef.user = { is_platform_admin: true, idioma: "pt-BR" };

@@ -103,7 +103,7 @@ function SecaoDoChecklist({ leadId, podeEditar }: { leadId: string; podeEditar: 
   // sequência é montada e de onde a automação a aplica ao card.
   if (!carregando && !falhou && !checklist) {
     return (
-      <SecaoDoPainel id="checklist" testId="inbox-checklist" titulo={t("Checklist do card")}>
+      <SecaoDoPainel id="checklist" testId="inbox-checklist" titulo={t("Checklist do negócio")}>
         <div className="grid gap-2" data-testid="inbox-checklist-vazio">
           <p className="text-xs text-text-muted">{t("Nenhum plano de tarefas aplicado neste card.")}</p>
           <Button asChild variant="ghost" size="sm" className="justify-self-start">
@@ -125,7 +125,7 @@ function SecaoDoChecklist({ leadId, podeEditar }: { leadId: string; podeEditar: 
     <SecaoDoPainel
       id="checklist"
       testId="inbox-checklist"
-      titulo={t("Checklist do card")}
+      titulo={t("Checklist do negócio")}
       acao={
         checklist ? (
           <span className="text-xs text-muted-foreground" data-testid="inbox-checklist-progresso">

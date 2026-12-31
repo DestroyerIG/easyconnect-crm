@@ -102,7 +102,7 @@ describe("o passo do telefone pergunta como a pessoa já usa o número", () => {
     expect(screen.getByText(/como você já usa esse número/i)).toBeTruthy();
     expect(screen.getByTestId("forma-qr")).toBeTruthy();
     expect(screen.getByTestId("forma-oficial")).toBeTruthy();
-    // ArvisX, 12/11/2026: a forma "provedor parceiro" saiu da escolha (decisão do
+    // EasyConnect, 12/11/2026: a forma "provedor parceiro" saiu da escolha (decisão do
     // dono). São duas opções, e o texto de apoio fala "do outro", não "dos outros dois".
     expect(container.querySelectorAll('[data-testid^="forma-"]')).toHaveLength(2);
     expect(screen.queryByTestId("forma-parceiro")).toBeNull();

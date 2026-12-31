@@ -69,7 +69,7 @@ describe("moldes de acesso do GoTrue", () => {
 
   describe("o visual aprovado (casca de `estrutura.ts`)", () => {
     const PRODUTO: MarcaDeSaida = {
-      nome: "Arvisx CRM",
+      nome: "EasyConnect CRM",
       logoUrl: null,
       accent: "#283a55",
       accentFg: "#ffffff",
@@ -78,24 +78,24 @@ describe("moldes de acesso do GoTrue", () => {
 
     it("marca do produto: logo oficial para fundo escuro, em URL absoluta https", () => {
       const html = montarTemplateDeAcesso("recovery", PRODUTO);
-      expect(html).toContain('src="https://crm.arvisx.com.br/marca/arvisx-crm-escuro.png"');
+      expect(html).toContain('src="https://crm.easyconnectcg.com.br/marca/easyconnect-crm-escuro.png"');
       expect(html).toContain('height="36"');
     });
 
-    it("marca do produto: botão dourado com texto navy, e o nome vem da marca resolvida", () => {
+    it("marca do produto: botão azul com texto navy, e o nome vem da marca resolvida", () => {
       const html = montarTemplateDeAcesso("recovery", PRODUTO);
-      expect(html).toContain('bgcolor="#d4af37"');
+      expect(html).toContain('bgcolor="#3d8bf0"');
       expect(html).toMatch(/<a href="\{\{ \.RedirectTo \}\}&token_hash=\{\{ \.TokenHash \}\}" style="[^"]*color:#0f131a/);
-      expect(html).toContain("Arvisx CRM &middot;");
-      expect(html).toContain("suporte@arvisx.com.br");
+      expect(html).toContain("EasyConnect CRM &middot;");
+      expect(html).toContain("suporte@easyconnectcg.com.br");
     });
 
-    it("marca de revendedor: botão no accent dele, sem dourado, sem site nem suporte do produto", () => {
+    it("marca de revendedor: botão no accent dele, sem o azul do produto, sem site nem suporte do produto", () => {
       const html = montarTemplateDeAcesso("confirmation", MARCA);
       expect(html).toContain(`background:${MARCA.accent}`);
       expect(html).toContain(`color:${MARCA.accentFg}`);
-      expect(html).not.toContain("#d4af37");
-      expect(html).not.toContain("arvisx.com.br");
+      expect(html).not.toContain("#3d8bf0");
+      expect(html).not.toContain("easyconnectcg.com.br");
     });
 
     it("o logo sobre o navy prefere a versão para fundo escuro", () => {

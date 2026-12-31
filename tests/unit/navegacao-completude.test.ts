@@ -34,6 +34,8 @@ const NAV_ALLOWLIST: Record<string, string> = {
   "/app": "redirect para /app/inbox — não é tela, é o ponto de entrada",
   "/app/agenda/historico":
     "página própria do Histórico (protótipo #/agenda/historico), alcançada pelo botão Histórico no topo da Agenda",
+  "/app/agenda/dias-fechados": "feriados e dias extras: alcançada pelo botão «Dias fechados» no topo da Agenda",
+  "/app/agenda/turmas": "horários com várias pessoas: alcançada por «Turmas» no menu «Mais ações da agenda»",
   "/app/connections/nova":
     "escolha do tipo de canal (protótipo #/conexoes/nova), alcançada pelo botão «Adicionar canal» de Conexões",
   "/app/automacoes":
@@ -48,7 +50,10 @@ const NAV_ALLOWLIST: Record<string, string> = {
     "sub-fluxo de criar agente, alcançado pelo botão dentro da lista de Agentes",
   "/app/team/invite": "sub-fluxo de convite, alcançado de dentro de Equipe",
   "/app/contacts/duplicados":
-    "sub-tela de Contatos (protótipo #/contatos/duplicados, fidelidade 22/12/2026), alcançada pelo botão «Duplicados (N)» no cabeçalho de Contatos; antes era um diálogo na mesma tela",
+    "sub-tela de Contatos, alcançada pelo aviso «Há N contatos repetidos. Revisar» no pé da lista",
+  "/app/imports/nova": "página de trazer uma planilha: alcançada por «Importar planilha» no topo de Importações",
+  "/app/contacts/trazer":
+    "sub-tela de Contatos (planilha, celular, etiquetas e conversas antigas), alcançada pelo botão «Trazer contatos» no topo da lista",
   "/app/hotelaria/hoteis/novo":
     "sub-fluxo de cadastrar hotel (módulo hotelaria), alcançado pelo botão «Cadastrar hotel» na lista de Hotéis",
   "/app/team/novo":

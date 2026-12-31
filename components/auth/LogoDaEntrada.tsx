@@ -69,7 +69,7 @@ export function LogoDaEntrada({ marca }: { marca: MarcaDeSaida }) {
   if (marcaEhADoProduto({ name: marca.nome, logoUrl: null })) {
     return (
       <div className="flex justify-center">
-        <LogotipoDoProduto nome={marca.nome} className="h-[26px] w-auto" />
+        <LogotipoDoProduto nome={marca.nome} className="h-10 w-auto" />
       </div>
     );
   }

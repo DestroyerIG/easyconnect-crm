@@ -26,6 +26,8 @@ import type { Contact } from "@/lib/types/contacts";
 vi.mock("@/hooks/auth/AuthProvider", () => ({
   useActiveOrg: () => null,
   useAuth: () => ({ user: { id: "u-1", support: null }, activeOrg: null }),
+  useUser: () => ({ id: "u-1" }),
+  usePermission: () => true,
 }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (s: string) => s }));
 vi.mock("@/hooks/i18n/useLocaleDeData", () => ({ useLocaleDeData: () => undefined }));
@@ -40,6 +42,7 @@ vi.mock("next/link", () => ({
 vi.mock("@/hooks/contacts/useDeleteContact", () => ({
   useDeleteContact: () => ({ mutateAsync: vi.fn(), isPending: false }),
   mensagemDeBloqueioPorVinculo: () => null,
+  destinoDoBloqueio: () => ({ href: "/app/agenda", rotulo: "Abrir Agenda" }),
 }));
 
 function contato(pessoal: boolean, tags: string[]): Contact {
@@ -77,19 +80,16 @@ function tabela(contatos: Contact[]) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const ui: ReactNode = (
     <QueryClientProvider client={qc}>
-      <ContactsTable contacts={contatos} orderBy="last_activity_at" orderDir="desc" onSort={() => {}} />
+      <ContactsTable contacts={contatos} />
     </QueryClientProvider>
   );
   return render(ui);
 }
 
 describe("selo Pessoal é de coluna (critério 5)", () => {
-  it("pessoal com etiquetas: selo Pessoal visível, Ativo ausente", () => {
+  it("pessoal com etiquetas: a situação diz Pessoal, e só", () => {
     const { unmount } = tabela([contato(true, ["vip"])]);
     expect(screen.getByText("Pessoal")).toBeTruthy();
-    expect(screen.queryByText("Ativo")).toBeNull();
-    // As etiquetas continuam lá — o selo convive com elas, não sai delas.
-    expect(screen.getByText("vip")).toBeTruthy();
     unmount();
   });
 
@@ -98,22 +98,15 @@ describe("selo Pessoal é de coluna (critério 5)", () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     rerender(
       <QueryClientProvider client={qc}>
-        <ContactsTable
-          contacts={[contato(true, [])]}
-          orderBy="last_activity_at"
-          orderDir="desc"
-          onSort={() => {}}
-        />
+        <ContactsTable contacts={[contato(true, [])]} />
       </QueryClientProvider>,
     );
     expect(screen.getByText("Pessoal")).toBeTruthy();
-    expect(screen.queryByText("Ativo")).toBeNull();
     unmount();
   });
 
-  it("contato normal: Ativo visível, Pessoal ausente", () => {
+  it("contato normal: Pessoal ausente", () => {
     const { unmount } = tabela([contato(false, [])]);
-    expect(screen.getByText("Ativo")).toBeTruthy();
     expect(screen.queryByText("Pessoal")).toBeNull();
     unmount();
   });

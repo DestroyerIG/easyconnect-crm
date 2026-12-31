@@ -65,7 +65,7 @@ const PESSOAS: Pessoa[] = [{ id: "p1", nome: "Ana", trilha: 1 }];
 
 function y(hhmm: string): number {
   const [h = 0, m = 0] = hhmm.split(":").map(Number);
-  return ((h * 60 + m - 7 * 60) / 60) * 48;
+  return ((h * 60 + m - 7 * 60) / 60) * 50;
 }
 
 function maria(ate = "14:30"): Agendamento {
@@ -84,7 +84,7 @@ function maria(ate = "14:30"): Agendamento {
 function elemento(agendamentos: Agendamento[], agora = new Date(`${DIA}T08:00:00`)) {
   return (
     <AgendaInterativa
-      visao="dia"
+      visao="semana"
       ancora={new Date(`${DIA}T12:00:00`)}
       agora={agora}
       fuso={FUSO}

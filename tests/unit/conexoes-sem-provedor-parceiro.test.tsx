@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Conexões sem "Provedor parceiro", com a aba "Facebook / Instagram" (ArvisX,
+ * Conexões sem "Provedor parceiro", com a aba "Facebook / Instagram" (EasyConnect,
  * decisão do dono em 12/11/2026).
  *
  * O cliente não vê mais a conexão do WhatsApp por provedor parceiro. As abas que

@@ -55,7 +55,7 @@
         {
           "id": "p2",
           "titulo": "De onde vêm os pedidos",
-          "texto": "A tela \"Solicitações LGPD\" mostra os pedidos de clientes sobre os próprios dados. Eles só chegam aqui se você usar uma loja Nuvemshop conectada ao CRM (a Nuvemshop não faz parte do que o Arvisx CRM vende; se você não usa, esta aba fica vazia): quando um cliente da loja pede uma cópia dos dados ou pede para ser apagado, a loja manda o pedido para cá e o prazo começa a contar. Pedido feito por WhatsApp ou telefone não aparece nesta lista. Para apagar essa pessoa, abra a ficha dela em Contatos e use \"Anonimizar contato\". A Clínica Bem Viver tem a loja conectada e quatro pedidos.",
+          "texto": "A tela \"Solicitações LGPD\" mostra os pedidos de clientes sobre os próprios dados. Eles só chegam aqui se você usar uma loja Nuvemshop conectada ao CRM (a Nuvemshop não faz parte do que o EasyConnect CRM vende; se você não usa, esta aba fica vazia): quando um cliente da loja pede uma cópia dos dados ou pede para ser apagado, a loja manda o pedido para cá e o prazo começa a contar. Pedido feito por WhatsApp ou telefone não aparece nesta lista. Para apagar essa pessoa, abra a ficha dela em Contatos e use \"Anonimizar contato\". A Clínica Bem Viver tem a loja conectada e quatro pedidos.",
           "antes": [
             {
               "acao": "click",

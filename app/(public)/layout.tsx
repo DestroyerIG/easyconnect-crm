@@ -68,7 +68,7 @@ export default async function PublicLayout({ children }: { children: React.React
     <IdiomaProvider locale={locale}>
       {/*
         DIREÇÃO D · SIMPLES + fundo "Linhas" (aprovada pelo Lucas em 22/12/2026,
-        protótipo em docs/arvisx/prototipo/entrada): logo em cima, cartão discreto
+        protótipo em docs/easyconnect/prototipo/entrada): logo em cima, cartão discreto
         no centro, links pequenos abaixo, rodapé mínimo. Saiu a fachada dividida
         (painel navy com a frase da casa, os três itens e o cartão animado de
         WhatsApp): a tela de entrada é só a entrada.

@@ -18,7 +18,7 @@
  *     quando o contato não tem compra ganha (nunca vira bloco vazio).
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CRMSidePanel } from "@/components/inbox/CRMSidePanel";
@@ -239,6 +239,7 @@ vi.mock("@/lib/api/client", () => ({
 vi.mock("@/hooks/pipelines/useDefaultPipeline", () => ({
   useDefaultPipeline: () => ({ data: null, isError: false }),
 }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("@/hooks/inbox/useConversationTags", () => ({
   useUpdateConversationTags: () => ({ mutate: vi.fn(), isPending: false }),
@@ -351,14 +352,22 @@ describe("painel do Inbox", () => {
 });
 
 describe("ficha do contato", () => {
-  // Fidelidade (22/12/2026): na ficha, o MESMO dado no cartão "Últimas compras"
-  // do protótipo (troféu, título, "Ganho em", seta para o negócio).
-  it("monta o mesmo dado no cartão Últimas compras", async () => {
+  it("a compra aparece em Negócios e compras, com os campos escolhidos e o link do negócio", async () => {
+    const compra = { id: "l-maceio", title: "Pacote Maceió", status: "won", etapa: null, value_cents: 100, currency: "BRL",
+      recurring_value_cents: null, recurring_period: null, quando: "2026-02-01T10:00:00Z" };
+    const compras = { quantidade: 1, totais: [{ cents: 100, currency: "BRL" }], ultima: { quando: compra.quando, cents: 100, currency: "BRL" }, intervalo_dias: null };
+    get.mockImplementation((url: string) =>
+      Promise.resolve(
+        String(url).endsWith("/relacao")
+          ? { data: { negocios: [compra], compras, fita: [] } }
+          : { data: { compras: montarCompras([ganhaMaceio, ganhaNatal], ["destino"]) } },
+      ),
+    );
     const { ContactDetailClient } = await import("@/app/app/contacts/[id]/_client");
-    comProvider(<ContactDetailClient contactId={CONTACT_ID} />);
-    expect(screen.getByTestId("ultimas-compras-da-ficha")).toBeTruthy();
-    await waitFor(() => expect(screen.getByTestId("compra-l-maceio")).toBeTruthy());
-    expect(screen.getByTestId("compra-l-maceio")).toHaveTextContent("Pacote Maceió");
-    expect(screen.getByTestId("compra-abrir-l-maceio")).toHaveAttribute("href", "/app/leads/l-maceio");
+    comProvider(<ContactDetailClient contactId={CONTACT_ID} abaInicial="negocios" />);
+    const linha = await screen.findByTestId("negocio-l-maceio");
+    expect(within(linha).getByRole("link", { name: "Pacote Maceió" })).toHaveAttribute("href", "/app/leads/l-maceio");
+    await waitFor(() => expect(linha).toHaveTextContent(/Destino: /i));
+    expect(screen.getByText("1 compra")).toBeInTheDocument();
   });
 });

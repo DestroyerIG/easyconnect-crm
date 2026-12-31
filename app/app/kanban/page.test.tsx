@@ -36,7 +36,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: createClientMock }));
 
 vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 
-// ArvisX: o roteiro guiado é componente de servidor assíncrono, com teste próprio.
+// EasyConnect: o roteiro guiado é componente de servidor assíncrono, com teste próprio.
 vi.mock("@/app/app/_components/guia/BlocoDoGuia", () => ({ BlocoDoGuia: () => null }));
 
 // A lista em si tem o teste dela (`_client.test.tsx`); aqui o que se mede é a

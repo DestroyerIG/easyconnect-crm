@@ -158,7 +158,7 @@ function CorpoDoPainel({
             id="iniciar-conversa-para-quem"
             value={termo}
             autoComplete="off"
-            placeholder={t("Telefone ou nome do contato")}
+            placeholder={t("Nome ou telefone com DDD")}
             onChange={(evento) => {
               setTermo(evento.target.value);
               setContatoEscolhido(null);
@@ -168,7 +168,7 @@ function CorpoDoPainel({
           {alvoContato ? (
             <div
               className={cn(
-                "flex items-center gap-2 rounded-lg border border-primary bg-primary/5 px-3 py-2",
+                "flex items-center gap-2 quina-p border border-primary bg-primary/5 px-3 py-2",
                 "text-sm",
               )}
             >
@@ -178,7 +178,7 @@ function CorpoDoPainel({
               </span>
             </div>
           ) : telefone ? (
-            <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">
+            <div className="flex items-center gap-2 quina-p border border-border bg-muted/40 px-3 py-2 text-sm">
               <UserCircle size={16} weight="regular" aria-hidden className="shrink-0" />
               <span className="min-w-0 flex-1 truncate">
                 {t("Novo contato")}: {phoneForDisplay(telefone)}
@@ -193,7 +193,7 @@ function CorpoDoPainel({
                   key={c.id}
                   type="button"
                   className={cn(
-                    "flex w-full items-center gap-2 rounded-lg border border-border px-3 py-2 text-left text-sm",
+                    "flex w-full items-center gap-2 quina-p border border-border px-3 py-2 text-left text-sm",
                     "hover:border-accent hover:bg-accent-soft",
                   )}
                   onClick={() => setContatoEscolhido(c)}
@@ -231,7 +231,7 @@ function CorpoDoPainel({
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <Label htmlFor="iniciar-conversa-mensagem">{t("Primeira mensagem")}</Label>
+            <Label htmlFor="iniciar-conversa-mensagem">{t("Primeira mensagem (opcional)")}</Label>
             {listaDeModelos.length > 0 && (
               <Select
                 value={modelo}
@@ -261,12 +261,9 @@ function CorpoDoPainel({
             id="iniciar-conversa-mensagem"
             value={mensagem}
             rows={3}
-            placeholder={t("O que dizer ao contato (opcional)")}
+            placeholder={t("Escreva a mensagem")}
             onChange={(evento) => setMensagem(evento.target.value)}
           />
-          <p className="text-xs text-muted-foreground">
-            {t("A conversa abre atribuída a você: a IA não assume este atendimento.")}
-          </p>
         </div>
       </div>
 
@@ -282,7 +279,7 @@ function CorpoDoPainel({
             if (alvo) aoConfirmar({ alvo, mensagem: mensagem.trim() });
           }}
         >
-          {abrindo ? t("Abrindo…") : t("Criar conversa")}
+          {abrindo ? t("Abrindo…") : t("Começar conversa")}
         </Button>
       </DialogFooter>
     </>
@@ -347,7 +344,7 @@ export function IniciarConversaDialog({
             <DialogTitle>{t("Nova conversa")}</DialogTitle>
             <DialogDescription>
               {t(
-                "Diga para quem e o que dizer. O canal de saída é você quem escolhe quando há mais de um número.",
+                "A conversa abre com você. A IA não entra.",
               )}
             </DialogDescription>
           </DialogHeader>
@@ -407,7 +404,7 @@ export function BotaoIniciarConversa() {
         `--rodape-ocupado`/safe-area descontam a barra de baixo, pelo mesmo
         motivo que a camada da conversa desconta.
       */}
-      {/* ArvisX ("Órbita"): no computador o comando principal é o "+ Nova" do
+      {/* EasyConnect ("Órbita"): no computador o comando principal é o "+ Nova" do
           cabeçalho da lista (`NovaConversaNoCabecalho`); este ícone é o do
           upstream (#6667), para quando o botão for montado na linha da busca. */}
       <Button

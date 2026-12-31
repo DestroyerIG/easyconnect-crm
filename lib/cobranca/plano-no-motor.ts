@@ -1,5 +1,5 @@
 /**
- * O PLANO NO MOTOR DE IA E NOS CRONS (ArvisX, telas do plano — migration 9802).
+ * O PLANO NO MOTOR DE IA E NOS CRONS (EasyConnect, telas do plano — migration 9802).
  *
  * O motor (`lib/agent-engine`) e os workers falam `pg` puro, sem cliente
  * Supabase; esta é a mesma régua de lib/cobranca/telas-do-plano.ts, lida pela

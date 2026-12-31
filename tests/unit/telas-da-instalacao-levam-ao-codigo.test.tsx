@@ -105,7 +105,7 @@ async function servidorMcp() {
 
 async function atualizacao(ligada = true) {
   h.caminho = "/app/settings/atualizacao";
-  // ArvisX: a tela só existe com `ATUALIZACAO_PELA_TELA=on` (desligada por padrão).
+  // EasyConnect: a tela só existe com `ATUALIZACAO_PELA_TELA=on` (desligada por padrão).
   vi.stubEnv("ATUALIZACAO_PELA_TELA", ligada ? "on" : "");
   const { default: Pagina } = await import("@/app/app/settings/atualizacao/page");
   return Pagina();
@@ -158,7 +158,7 @@ describe("controles: quem não deve ir ao código abre a tela", () => {
   });
 });
 
-describe("ArvisX: atualização pela tela desligada (padrão)", () => {
+describe("EasyConnect: atualização pela tela desligada (padrão)", () => {
   it("nem o dono com o código provado abre a tela: 404", async () => {
     sessao("aal2");
     await expect(atualizacao(false)).rejects.toThrow("NOT_FOUND");

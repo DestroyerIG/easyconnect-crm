@@ -105,7 +105,10 @@ export async function GET(req: NextRequest): Promise<Response> {
       "updated_at",
       "desc",
     );
+    const situacao = req.nextUrl.searchParams.get("situacao");
     const result = await listCompaniesHandler(supabase, ctx, {
+      situacao: situacao === "clientes" || situacao === "negociando" ? situacao : undefined,
+      resumo: req.nextUrl.searchParams.get("resumo") === "1",
       search,
       limit: pagina?.limit ?? limit,
       pagina,

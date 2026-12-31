@@ -1,35 +1,18 @@
 "use client";
 
 /**
- * A PÁGINA DO NEGÓCIO, DO LADO DO CLIENTE (#4151).
+ * O lado vivo da página do negócio: quem pode ser dono, os campos do funil e mover de
+ * etapa pelo MESMO caminho do quadro (`useMoveCard`), com as mesmas janelas nas recusas.
  *
- * ─── O que esta camada faz, e o que ela NÃO faz ─────────────────────────────
- *
- * Ela NÃO desenha o negócio: quem desenha é `LeadDossier` com
- * `variante="pagina"` — os mesmos blocos da gaveta (campos, tarefas, propostas,
- * linha do tempo, conversa, atalhos). Aqui mora só o que o SERVIDOR não pode
- * fazer: reagir a um clique.
- *
- * O que ela faz é o mínimo para o cabeçalho ser vivo como no quadro:
- *
- *  1. listar quem pode ser dono (`ownerNames`) — mesma fonte do quadro;
- *  2. derivar os campos do funil (`camposPorEscopo(camposDoFunil(...))`) — mesma
- *     régua da gaveta, para os campos aparecerem iguais;
- *  3. MOVER a etapa pelo MESMO caminho do quadro (`useMoveCard`), com as mesmas
- *     recusas virando os mesmos diálogos (campos obrigatórios, motivo da perda,
- *     retomada como novo negócio).
- *
- * ─── Por que reler o negócio antes de mover ─────────────────────────────────
- *
- * `.../move` é OCC: manda-se o `updated_at` lido e o servidor recusa com 409 se
- * ele mudou. A página não tem o cache do quadro, então a régua dela é a da
- * leitura do servidor — que envelhece no instante em que alguém edita um campo
- * (inclusive a própria pessoa, no formulário logo abaixo). Ler a linha de novo
- * antes de escrever é o que evita "modificado por outro usuário" para quem
- * acabou de editar. Uma linha, uma vez, por mudança de etapa.
+ * O negócio vem do servidor, e as escritas da tela gravam no cache do quadro. Por isso
+ * toda gravação que dá certo pede a releitura da página: sem isso, editar o valor deixaria
+ * o número antigo no topo. O formulário não perde o que está sendo digitado (ele só
+ * recomeça quando o negócio é outro).
  */
 
-import { useCallback, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { LeadDossier } from "@/components/kanban/LeadDossier";
 import { CamposObrigatoriosDialog } from "@/components/kanban/CamposObrigatoriosDialog";
@@ -43,6 +26,7 @@ import {
   type RetomadaPendente,
 } from "@/hooks/kanban/useMoveCard";
 import { apiClient } from "@/lib/api/client";
+import type { AbaDoNegocio } from "@/lib/leads/abas-do-negocio";
 import { atalhosDoFunil } from "@/lib/leads/atalhos-do-card";
 import { camposDoFunil, camposPorEscopo } from "@/lib/leads/campos-do-funil";
 import { decideMotivoDaPerda } from "@/lib/leads/motivo-da-perda";
@@ -76,16 +60,36 @@ export function PaginaDoNegocio({
   pipeline: funil,
   etapas,
   voltarHref,
+  abaInicial,
 }: {
   lead: Lead;
   pipeline: Pipeline;
   etapas: Stage[];
   voltarHref: string;
+  abaInicial?: AbaDoNegocio;
 }) {
-  // O estado do negócio começa na leitura do servidor e anda com as escritas
-  // desta tela (mover etapa). O formulário de campos grava por conta própria —
-  // a régua dele é lida de novo antes do próximo move (ver acima).
+  const router = useRouter();
+  const qc = useQueryClient();
   const [negocio, setNegocio] = useState<Lead>(lead);
+  const [doServidor, setDoServidor] = useState(lead);
+  if (doServidor !== lead) {
+    setDoServidor(lead);
+    setNegocio(lead);
+  }
+
+  const reler = useCallback(() => router.refresh(), [router]);
+  useEffect(() => {
+    let espera: ReturnType<typeof setTimeout> | undefined;
+    const parar = qc.getMutationCache().subscribe((evento) => {
+      if (evento.type !== "updated" || evento.action.type !== "success") return;
+      clearTimeout(espera);
+      espera = setTimeout(reler, 250);
+    });
+    return () => {
+      clearTimeout(espera);
+      parar();
+    };
+  }, [qc, reler]);
 
   const { data: members } = useAssignableMembers(true);
   const ownerNames = useMemo(
@@ -101,6 +105,8 @@ export function PaginaDoNegocio({
     [funil.settings],
   );
   const atalhos = useMemo(() => atalhosDoFunil(funil.settings ?? null), [funil.settings]);
+
+  const abrirNegocio = useCallback((id: string) => router.push(`/app/leads/${id}/pagina`), [router]);
 
   const [recusa, setRecusa] = useState<RecusaDeCampos | null>(null);
   const [retomada, setRetomada] = useState<RetomadaPendente | null>(null);
@@ -154,16 +160,19 @@ export function PaginaDoNegocio({
   return (
     <>
       <LeadDossier
-        variante="pagina"
-        voltarHref={voltarHref}
         lead={negocio}
         pipelineId={funil.id}
+        nomeDoFunil={funil.name}
+        voltarHref={voltarHref}
+        abaInicial={abaInicial}
         fieldDefs={fieldDefs}
-        stageName={etapas.find((e) => e.id === negocio.stage_id)?.name ?? "—"}
         ownerNames={ownerNames}
         etapas={etapas}
         onMudarEtapa={mudarEtapa}
+        aoMudar={reler}
+        aoAbrirNegocio={abrirNegocio}
         atalhos={atalhos}
+        arquivado={funil.is_archived}
       />
 
       <CamposObrigatoriosDialog
@@ -224,6 +233,8 @@ export function PaginaDoNegocio({
           leadId={retomada.leadId}
           stageId={retomada.stageId}
           pipelineId={funil.id}
+          etapas={etapas.filter((e) => !e.is_won && !e.is_lost)}
+          aoCriar={abrirNegocio}
         />
       )}
     </>

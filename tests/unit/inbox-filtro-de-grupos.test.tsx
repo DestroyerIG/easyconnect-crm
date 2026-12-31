@@ -45,6 +45,7 @@ vi.mock("@/hooks/inbox/useClaimConversation", () => ({
   useClaimConversation: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock("@/hooks/inbox/useCloseConversation", () => ({
+  useReopenConversation: () => ({ mutate: vi.fn(), isPending: false }),
   useCloseConversation: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
@@ -63,10 +64,10 @@ async function clicarEmGrupos() {
   // "Grupos" mora na gaveta "Filtros" (o funil ao lado da busca, desenho
   // aprovado do protótipo): abre-se a gaveta, liga-se o filtro e fecha-se.
   fireEvent.click(await screen.findByTestId("abrir-filtros"));
-  const botao = await screen.findByRole("button", { name: "Grupos" });
+  const botao = await screen.findByRole("switch", { name: "Só grupos" });
   fireEvent.click(botao);
   fireEvent.keyDown(botao, { key: "Escape" });
-  await waitFor(() => expect(screen.queryByTestId("gaveta-de-filtros")).toBeNull());
+  await waitFor(() => expect(screen.queryByTestId("situacao-all")).toBeNull());
 }
 
 function urlsPedidas(): string[] {

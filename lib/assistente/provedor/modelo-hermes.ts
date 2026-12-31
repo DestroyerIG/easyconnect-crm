@@ -82,7 +82,7 @@ export class RespostaInvalidaDoHermes extends ErroDoHermes {
 
 /**
  * Valida a URL do Hermes: https, ou http só dentro da rede privada (máquina local ou nome de serviço
- * interno, que não tem ponto, como `arvisx_hermes-agent`). Um nome com ponto exige https.
+ * interno, que não tem ponto, como `easyconnect_hermes-agent`). Um nome com ponto exige https.
  * Devolve a base sem barra final, ou null.
  */
 export function urlDoHermesValida(bruta: string): string | null {

@@ -1,8 +1,10 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DragDropContext, type DropResult } from "@hello-pangea/dnd";
 import { useQueryClient } from "@tanstack/react-query";
 import { useT } from "@/hooks/i18n/useT";
+import { useAbrirNegocio } from "@/hooks/kanban/useAbrirNegocio";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { chaveDoQuadro, useBoard } from "@/hooks/kanban/useBoard";
@@ -14,6 +16,8 @@ import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
 import { useAtRiskLeads } from "@/hooks/leads/useAtRiskLeads";
 import { useReactivations } from "@/hooks/leads/useReactivations";
 import { midpoint } from "@/lib/kanban/fractional-indexing";
+import { larguraDaEtapa, tonsDasEtapas } from "@/lib/kanban/tom-da-etapa";
+import { MOEDA_PADRAO, somaPorMoeda } from "@/lib/money";
 import { ordenarEtapasDoFunil } from "@/lib/kanban/ordem-das-etapas";
 import { posicaoNoFimDaEtapa, proximoNaEtapaInteira } from "@/lib/kanban/vizinho-na-etapa";
 import { compararNaEtapa, posicaoNoTopoDaEtapa } from "@/lib/kanban/entrada-na-etapa";
@@ -23,9 +27,7 @@ import type { BoardData, Pipeline, Stage } from "@/lib/kanban/types";
 import { StageColumn } from "./StageColumn";
 import { NavegacaoDasEtapas } from "./celular/NavegacaoDasEtapas";
 import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
-import { LeadDossier } from "./LeadDossier";
 import { RetomarComoNovoNegocioDialog } from "./RetomarComoNovoNegocioDialog";
-import { atalhosDoFunil } from "@/lib/leads/atalhos-do-card";
 import { camposPorEscopo, camposDoFunil } from "@/lib/leads/campos-do-funil";
 import { motivosDeGanhoDoFunil } from "@/lib/leads/motivo-do-ganho-do-funil";
 
@@ -62,8 +64,8 @@ interface KanbanBoardProps {
    * então o cabeçalho fica só leitura para eles.
    */
   podeRenomearEtapa?: boolean;
-  /** Densidade compacta dos cards (issue #3461, item 2), escolhida na página. */
-  denso?: boolean;
+  /** "Mostrar detalhes no cartão", escolhido na página. */
+  detalhes?: boolean;
   /** A cor da etapa pinta a coluna inteira (preferência de quem olha). */
   corNaColuna?: boolean;
   /**
@@ -93,23 +95,26 @@ function groupLeadsByStage(stages: Stage[], leads: Lead[]): Map<string, Lead[]> 
   return map;
 }
 
-function BoardSkeleton() {
+export function BoardSkeleton() {
   return (
-    <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto p-4">
-      {[0, 1, 2].map((c) => (
-        <div
-          key={c}
-          className="flex w-80 shrink-0 flex-col gap-2 rounded-lg border border-border bg-surface-elevated/40 p-3"
-        >
-          <Skeleton className="h-5 w-32" />
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-24 w-full animate-pulse" />
-          ))}
-        </div>
-      ))}
+    <div className="flex min-h-0 flex-1 flex-col gap-[18px] overflow-hidden">
+      <Skeleton className="h-[76px] w-full rounded-[76px_4px_76px_4px] max-lg:hidden" />
+      <div className="grid gap-3.5 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((c) => (
+          <div key={c} className="grid gap-2.5 max-lg:not-first:hidden">
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="quina h-32 w-full" />
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
+
+/** Vão entre as colunas e o menor tamanho de cada uma, em px. */
+const VAO = 14;
+const MENOR_COLUNA = 204;
 
 export function KanbanBoard({
   pipelineId,
@@ -122,7 +127,7 @@ export function KanbanBoard({
   leadInicial,
   hrefDoNegocio,
   podeRenomearEtapa = false,
-  denso = false,
+  detalhes = false,
   corNaColuna = false,
   somenteLeitura = false,
   modoSelecao = false,
@@ -183,14 +188,7 @@ export function KanbanBoard({
     return Array.isArray(raw) ? raw.filter((t): t is string => typeof t === "string") : [];
   }, [pipelineProp, queryResult.data?.pipeline]);
 
-  // O dossiê é do BOARD e não da página: ele precisa do lead inteiro e do nome
-  // do estágio, que só existem aqui depois do agrupamento.
-  //
-  // `leadInicial` é o deep link: até aqui o dossiê SÓ abria por clique, então
-  // nenhuma outra tela do produto conseguia apontar para um lead específico —
-  // o histórico de captação tinha o id e nenhum lugar para levá-lo. Uma vez
-  // aberto, o estado local manda (fechar não reabre pela URL).
-  const [dossieId, setDossieId] = useState<string | null>(leadInicial ?? null);
+  const abrirNegocio = useAbrirNegocio();
   const [internalSelected, setInternalSelected] = useState<Set<string>>(new Set());
   const selectedLeadIds = useMemo(
     () => (selectedIds ? new Set(selectedIds) : internalSelected),
@@ -210,6 +208,12 @@ export function KanbanBoard({
         : queryResult.data,
     [useExternal, pipelineProp, stagesProp, leadsProp, queryResult.data],
   );
+  // Endereço antigo com `?lead=`: abre a página do negócio no lugar do quadro.
+  const router = useRouter();
+  const achou = Boolean(leadInicial && !somenteLeitura && data?.leads.some((l) => l.id === leadInicial));
+  useEffect(() => {
+    if (achou) router.replace(`/app/leads/${leadInicial}/pagina`);
+  }, [achou, leadInicial, router]);
   // Os callbacks que atravessam até os cards leem `data` e a seleção por ref
   // (#4788): com eles nas dependências, cada move, evento de realtime ou clique
   // de seleção trocava a função de todos os cards e redesenhava o quadro.
@@ -261,15 +265,31 @@ export function KanbanBoard({
 
   // Funil arquivado (#1298): o deep link `?lead=` também não abre o dossiê —
   // ele tem ações de escrita, e o quadro em leitura não as oferece.
-  const leadDoDossie =
-    dossieId && !somenteLeitura
-      ? (data?.leads.find((l) => l.id === dossieId) ?? null)
-      : null;
 
   const grouped = useMemo(() => {
     if (!data) return null;
     return groupLeadsByStage(etapasDoQuadro, data.leads);
   }, [data, etapasDoQuadro]);
+
+  // A fita e as colunas têm as mesmas larguras: a etapa com mais dinheiro é a mais
+  // larga. Com mais de uma moeda, compara na que mais aparece, sem converter.
+  const tons = useMemo(() => tonsDasEtapas(etapasDoQuadro), [etapasDoQuadro]);
+  const grade = useMemo(() => {
+    const moeda = (l: Lead) => l.currency ?? MOEDA_PADRAO;
+    const vezes = [...somaPorMoeda(data?.leads ?? [], (l) => (l.value_cents == null ? null : 1), moeda)];
+    const principal = vezes.sort(([a, x], [b, y]) => y - x || a.localeCompare(b))[0]?.[0] ?? MOEDA_PADRAO;
+    const somas = etapasDoQuadro.map(
+      (e) => somaPorMoeda(grouped?.get(e.id) ?? [], (l) => l.value_cents, moeda).get(principal) ?? 0,
+    );
+    const maior = Math.max(0, ...somas);
+    return {
+      gridTemplateColumns: etapasDoQuadro
+        .map((e, i) => `minmax(${MENOR_COLUNA}px, ${(e.is_lost ? 2.6 : larguraDaEtapa(somas[i] ?? 0, maior)).toFixed(2)}fr)`)
+        .join(" "),
+      columnGap: VAO,
+      minWidth: etapasDoQuadro.length * MENOR_COLUNA + (etapasDoQuadro.length - 1) * VAO,
+    };
+  }, [data?.leads, etapasDoQuadro, grouped]);
 
   // Um conjunto por vez, e não um card por vez: o board recebe o resultado do
   // gesto já resolvido pela coluna (um card, um intervalo, a etapa inteira). A
@@ -455,19 +475,16 @@ export function KanbanBoard({
           com `min-h-full`/`items-stretch`: a coluna curta ocupa a altura toda
           — inclusive depois de rolar além da tela (#3030) — e a comprida
           cresce com os cards, com o fundo acompanhando.
-          Sem padding no ALTO, e é de propósito: o `sticky` prende o cabeçalho
-          na borda do conteúdo do contêiner, então um `pt-4` deixava uma faixa
-          de 16px acima dele por onde os cards apareciam rolando (medido no e2e
-          "o quadro cabe na tela"). O respiro até os filtros vem do `gap-4` da
-          página. */}
+          Sem padding no ALTO: o `sticky` prende a fita na borda do conteúdo, e um
+          `pt` deixava uma faixa acima dela por onde os cartões apareciam rolando. */}
       <div
         className={
           celular
-            ? "flex min-h-0 flex-1 flex-col pb-24"
-            : "flex min-h-0 flex-1 items-start gap-3 overflow-auto px-4 pb-4"
+            ? "flex min-h-0 flex-1 flex-col pb-6"
+            : "-mx-(--respiro-da-pagina-lado) flex min-h-0 flex-1 items-start overflow-auto px-(--respiro-da-pagina-lado)"
         }
         data-quadro-do-funil
-        aria-label={celular && etapaAtivaNoCelular ? `${t("Leads em")} ${etapaAtivaNoCelular.name}` : undefined}
+        aria-label={celular && etapaAtivaNoCelular ? `${t("Negócios em")} ${etapaAtivaNoCelular.name}` : undefined}
         onTouchStart={
           celular
             ? (e) => {
@@ -506,9 +523,17 @@ export function KanbanBoard({
             então o `@hello-pangea/dnd` segue com a rolagem automática do
             arraste (Droppable dentro de outro rolável ele não suporta). */}
         <div
-          className={celular ? "flex w-full flex-col" : "flex min-h-full w-max items-stretch gap-3"}
+          className={celular ? "flex w-full flex-col" : "grid min-h-full w-full items-stretch"}
+          style={celular ? undefined : grade}
           data-faixa-das-etapas
         >
+          {!celular && (
+            // O fundo branco da fita, de ponta a ponta da tela.
+            <div
+              aria-hidden
+              className="sticky top-0 z-[9] col-span-full row-start-1 -mx-(--respiro-da-pagina-lado) h-[76px] self-start bg-surface"
+            />
+          )}
           {etapasDoQuadro.map((stage, k) => (
             <StageColumn
               key={stage.id}
@@ -522,41 +547,25 @@ export function KanbanBoard({
               canonicalTags={canonicalTags}
               selectedLeadIds={selectedLeadIds}
               onSelectMany={handleSelectMany}
-              onOpen={setDossieId}
+              onOpen={abrirNegocio}
               etapas={etapasDoQuadro}
               onMoverPara={aoMoverPelaLista}
               podeRenomear={podeRenomearEtapa}
               onRenomear={(nome) => renameStage.mutate({ stageId: stage.id, name: nome })}
               soltoId={soltoId}
-              abertoId={dossieId}
-              denso={denso}
+              detalhes={detalhes}
+              tom={tons.get(stage.id)}
+              coluna={k + 1}
+              primeira={k === 0}
+              ultima={k === etapasDoQuadro.length - 1}
               corNaColuna={corNaColuna}
               somenteLeitura={somenteLeitura}
               noCelular={celular ? (k === indiceNoCelular ? "ativa" : "oculta") : undefined}
-              emSelecao={celular && modoSelecao}
+              emSelecao={modoSelecao}
             />
           ))}
         </div>
       </div>
-      {leadDoDossie && (
-        <LeadDossier
-          open
-          onOpenChange={(v: boolean) => !v && setDossieId(null)}
-          lead={leadDoDossie}
-          pipelineId={pipelineId}
-          expandirHref={hrefDoNegocio?.(leadDoDossie.id)}
-          fieldDefs={camposPorEscopo(camposDoFunil(data.pipeline.settings ?? null), "negocio")}
-          stageName={
-            etapasDoQuadro.find((s) => s.id === leadDoDossie.stage_id)?.name ?? "—"
-          }
-          ownerNames={ownerNames}
-          etapas={etapasDoQuadro}
-          onMudarEtapa={(stageId) => aoMoverPelaLista(leadDoDossie, stageId)}
-          // Os atalhos do card (#3487) saem do `settings` do funil que este
-          // quadro já carregou — nenhuma chamada nova.
-          atalhos={atalhosDoFunil(data.pipeline.settings ?? null)}
-        />
-      )}
 
       <CamposObrigatoriosDialog
         open={recusaDeCampos !== null}

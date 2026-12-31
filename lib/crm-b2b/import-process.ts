@@ -32,6 +32,8 @@ export interface ProcessImportOpts {
   sheet: SheetMatrix;
   mapping: Partial<Record<MappingField, string>>;
   enrichCompanies?: boolean;
+  /** Etiqueta de todos os contatos que ESTA planilha criar, já normalizada. */
+  etiqueta?: string | null;
   /**
    * O veredito da PRÉVIA por linha (A23, #4888), indexado pelo número da linha na
    * planilha. Só as `nova` são gravadas; as demais viram `import_rows` com o
@@ -79,6 +81,8 @@ export async function processCompaniesPeopleImport(
     .eq("id", organizationId)
     .maybeSingle();
   const tagDeContatoNovo = tagDeContatoNovoDaOrg((organizacao as { settings?: unknown } | null)?.settings);
+
+  const etiquetas = [...new Set([tagDeContatoNovo, opts.etiqueta].filter((e): e is string => Boolean(e)))];
 
   const companyByKey = new Map<CompanyCacheKey, string>();
   const personByKey = new Map<PersonCacheKey, PessoaDoLote>();
@@ -149,7 +153,7 @@ export async function processCompaniesPeopleImport(
         companyByKey,
         personByKey,
         companiesToEnrich,
-        tagDeContatoNovo,
+        etiquetas,
       });
 
       await supabase
@@ -228,8 +232,8 @@ async function processOneRow(
     companyByKey: Map<string, string>;
     personByKey: Map<PersonCacheKey, PessoaDoLote>;
     companiesToEnrich: Set<string>;
-    /** A31: a etiqueta que o contato CRIADO recebe no INSERT (`null` = opção desligada). */
-    tagDeContatoNovo: string | null;
+    /** O que o contato CRIADO recebe no INSERT: a etiqueta de contato novo (A31) e a da planilha. */
+    etiquetas: string[];
   },
 ): Promise<{
   status: "success" | "conflict" | "failed";
@@ -465,7 +469,7 @@ async function processOneRow(
           source: "import_csv",
           source_metadata: { import_batch_id: ctx.batchId },
           created_by_user_id: userId,
-          ...(ctx.tagDeContatoNovo ? { tags: [ctx.tagDeContatoNovo] } : {}),
+          ...(ctx.etiquetas.length > 0 ? { tags: ctx.etiquetas } : {}),
         })
         .select("id")
         .single();

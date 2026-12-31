@@ -590,7 +590,7 @@ const stopGate: Gate = {
             reason:
               'o atendimento automático está pausado porque a conversa foi passada para a equipe ' +
               '(handoff humano/direcionamento manual) — o contato NÃO pediu para sair; a IA volta a ' +
-              'responder com "Devolver ao automático".',
+              'responder com "Devolver para a IA".',
           }
         : {
             pass: false,
@@ -2479,7 +2479,7 @@ export async function readStopFlags(
   if (linha?.stopped !== true) return { stopped: false, motivo: null };
   return {
     stopped: true,
-    // Etiqueta interna vence o handoff: "Devolver ao automático" não a desfaz,
+    // Etiqueta interna vence o handoff: "Devolver para a IA" não a desfaz,
     // e a tela não pode prometer uma devolução que o gate recusaria.
     motivo:
       linha.contato_interno === true

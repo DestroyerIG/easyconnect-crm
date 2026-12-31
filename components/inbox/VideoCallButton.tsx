@@ -204,7 +204,7 @@ export function VideoCallButton({
           ) : (
             <VideoCamera size={16} weight="bold" aria-hidden className="mr-2" />
           )}
-          {t("Videochamada")}
+          {t("Chamada de vídeo")}
         </DropdownMenuItem>
       ) : comoIcone ? (
         // `max-md:hidden` no invólucro: o display do botão e o do invólucro não
@@ -320,17 +320,17 @@ function DialogoVideo({
     <Dialog open onOpenChange={(v) => !v && onFechar()}>
       <DialogContent className="flex max-h-[90vh] max-w-2xl flex-col gap-4">
         <DialogHeader>
-          <DialogTitle>{t("Videochamada")}</DialogTitle>
+          <DialogTitle>{t("Chamada de vídeo")}</DialogTitle>
           <DialogDescription>
             {t(
-              "A sala abre em uma aba nova: é lá que o navegador pede câmera e microfone.",
+              "A sala abre em outra aba. O cliente entra pelo celular, sem instalar nada.",
             )}
           </DialogDescription>
         </DialogHeader>
 
         <p className="text-sm text-muted-foreground">
           {t(
-            "Envie o link pelo chat e o contato entra pelo celular, sem instalar nada. A sala vale só para esta chamada.",
+            "O link vale só para esta chamada.",
           )}
         </p>
 
@@ -358,7 +358,7 @@ function DialogoVideo({
         )}
 
         <DialogFooter className="gap-2 sm:justify-between">
-          <Button variant="ghost" onClick={onFechar}>
+          <Button variant="outline" onClick={onFechar}>
             {t("Fechar")}
           </Button>
           <div className="flex gap-2">
@@ -370,7 +370,7 @@ function DialogoVideo({
               disabled={enviar.isPending || !envioLiberado}
               data-testid="btn-enviar-link-video"
             >
-              {enviar.isPending ? t("Enviando…") : t("Enviar link na conversa")}
+              {enviar.isPending ? t("Enviando…") : t("Enviar link")}
             </Button>
           </div>
         </DialogFooter>

@@ -197,6 +197,16 @@ export const NAV_CATALOG = [
   },
   // ---- Atendimento — onde o operador passa o dia ----
   {
+    // A tela de entrada (`homeDaInterface`): o resumo do dia de quem abre o sistema.
+    href: "/app/hoje",
+    label: "Hoje",
+    description: "Quem espera resposta, o que a IA pede para decidir, a agenda e a meta do mês.",
+    icon: "Sun",
+    iconeDoPrototipo: "sun",
+    group: "atendimento",
+    sidebar: true,
+  },
+  {
     href: "/app/inbox",
     label: "Inbox",
     description: "As conversas de WhatsApp, com você e a IA atendendo lado a lado.",
@@ -661,7 +671,7 @@ export const NAV_CATALOG = [
     sidebar: true,
   },
   {
-    // Equipe de IA pronta (ArvisX, migration 9808): SDR, Agendamento, Proposta e
+    // Equipe de IA pronta (EasyConnect, migration 9808): SDR, Agendamento, Proposta e
     // Recuperador de vendas, instalados a partir de um questionário. É do plano
     // que libera esta tela: o perfil "completa" sem lista a recebe; um plano com
     // lista explícita só a recebe se a lista a marcar (quem decide é o cadastro
@@ -1662,7 +1672,7 @@ export const NAV_CATALOG = [
     modulo: "banco_externo",
   },
   {
-    // ArvisX: o treinamento do cliente (lições com foto de cada tela, histórias
+    // EasyConnect: o treinamento do cliente (lições com foto de cada tela, histórias
     // por nicho e busca), dentro da Ajuda. `sidebar: true` por decisão do Lucas
     // (09/11/2026): é o socorro de quem tem dúvida, então mora no rodapé fixo
     // do menu, logo abaixo de Configurações (o `Sidebar` o acha pelo `href`,
@@ -1698,7 +1708,7 @@ export const NAV_CATALOG = [
     icon: "BookOpen",
     group: "organizacao",
     section: "Ajuda",
-    // ArvisX: SEM `sidebar: true` — fora do menu do cliente até a Arvisx revisar o
+    // EasyConnect: SEM `sidebar: true` — fora do menu do cliente até a EasyConnect revisar o
     // conteúdo (o índice fala de agente de IA e de "atualizar esta instalação", que
     // não valem para todo cliente). A tela existe e segue alcançável pelo ⌘K e por
     // URL. Para voltar ao rodapé do menu: repor `sidebar: true` aqui e o `toBe(true)`

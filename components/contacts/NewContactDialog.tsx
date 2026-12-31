@@ -15,8 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { CAMPO, Campo, MaisOpcoes, NOME_DO_CAMPO } from "@/components/tela/Campo";
 import { normalizarTags } from "@/lib/contacts/tag-normalizada";
 import { FRASES_DE_FALHA } from "@/lib/channels/frases-de-falha";
 import { contactCreateSchemaDoPais, type ContactCreate } from "@/lib/schemas/contacts";
@@ -46,6 +45,7 @@ interface FormShape {
   email?: string;
   phone_number?: string;
   cpf?: string;
+  birthdate?: string;
   /** As etiquetas do contato novo — o seletor grava esta lista. */
   tags?: string[];
 }
@@ -164,6 +164,7 @@ export function NewContactDialog({
       email: dadosIniciais?.email ?? "",
       phone_number: dadosIniciais?.phone_number ?? "",
       cpf: "",
+      birthdate: "",
       tags: dadosIniciais?.tags ?? [],
       custom_fields: {},
     },
@@ -241,6 +242,7 @@ export function NewContactDialog({
     if (values.email?.trim()) payload.email = values.email.trim();
     if (values.phone_number?.trim()) payload.phone_number = values.phone_number.trim();
     if (values.cpf?.trim()) payload.cpf = values.cpf.trim();
+    if (values.birthdate) payload.birthdate = values.birthdate;
     if (tags.length) payload.tags = tags;
     if (Object.keys(values.custom_fields ?? {}).length) payload.custom_fields = values.custom_fields;
     // Endereço (#3494): só o que foi preenchido entra no corpo — campo vazio
@@ -319,11 +321,11 @@ export function NewContactDialog({
         <DialogHeader>
           <DialogTitle>{t("Novo contato")}</DialogTitle>
           <DialogDescription>
-            {t("Preencha pelo menos um identificador (email ou telefone).")}
+            {t("Basta o telefone ou o e-mail.")}
           </DialogDescription>
         </DialogHeader>
         {referenciaDoCard && (
-          <details className="text-xs text-text-muted">
+          <details className="text-sm text-text-muted">
             <summary>{t("Dados do negócio para conferência")}</summary>
             <p className="max-h-36 overflow-auto whitespace-pre-wrap">{referenciaDoCard}</p>
           </details>
@@ -335,78 +337,36 @@ export function NewContactDialog({
             event.stopPropagation();
             void form.handleSubmit(onSubmit)(event);
           }}
-          className="space-y-4"
+          className="grid gap-4"
         >
-          <div className="space-y-2">
-            <Label htmlFor="name">{t("Nome")}</Label>
-            <Input id="name" {...form.register("name")} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="email">{t("Email")}</Label>
-            <Input id="email" type="email" {...form.register("email")} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="phone_number">
-              {perfil.codigo === PAIS_PADRAO ? t("Telefone (DDD + número)") : t("Telefone (E.164)")}
-            </Label>
-            <Input
+          <Campo nome={t("Nome")} para="name">
+            <input id="name" autoComplete="off" className={CAMPO} {...form.register("name")} />
+          </Campo>
+          <Campo
+            nome={perfil.codigo === PAIS_PADRAO ? t("Telefone com DDD") : t("Telefone com código do país")}
+            para="phone_number"
+          >
+            <input
               id="phone_number"
-              placeholder={perfil.telefoneExemplo}
+              type="tel"
+              autoComplete="off"
+              placeholder={perfil.codigo === PAIS_PADRAO ? "(00) 00000-0000" : perfil.telefoneExemplo}
+              className={CAMPO}
               {...form.register("phone_number")}
             />
-          </div>
-          <div className="space-y-2">
-            {/* O documento é o do PAÍS da organização — a API já valida por ele
-                (`contactCreateSchemaDoPais`); só a tela escrevia "CPF" em duro. */}
-            <Label htmlFor="cpf">
-              {perfil.documento.rotulo} ({t("opcional")})
-            </Label>
-            {/* Validação no CAMPO, não no rodapé (#3496).
-                O servidor já recusava o documento pelo perfil do país; a tela
-                só avisava depois do clique, com a frase no rodapé do diálogo —
-                longe do campo e indistinguível de "não validou". Aqui a mesma
-                régua roda no blur (`mode: "onTouched"`), e a mensagem nasce
-                embaixo do input. Opcional continua opcional: vazio passa. */}
-            <Input
-              id="cpf"
-              placeholder={perfil.documento.exemplo}
-              aria-invalid={cpfError ? true : undefined}
-              aria-describedby={cpfError ? "cpf-erro" : undefined}
-              {...form.register("cpf", {
-                validate: (valor) => {
-                  const texto = (valor ?? "").trim();
-                  if (texto.length === 0) return true;
-                  return perfil.documento.valida(texto) || perfil.documento.mensagemInvalido;
-                },
-              })}
-            />
-            {cpfError && (
-              <p id="cpf-erro" role="alert" className="text-sm text-error-fg">
-                {cpfError.message}
-              </p>
-            )}
-          </div>
-          <div className="space-y-2">
-            <span className="text-sm font-medium">{t("Endereço")}</span>
-            <CamposDeEndereco
-              idPrefix="nc"
-              valores={endereco}
-              onCampo={(campo, valor) =>
-                setEndereco((atual) => ({ ...atual, [campo]: valor }))
-              }
-              consultarCep={perfil.codigo === PAIS_PADRAO}
-              perfil={perfil}
-              disabled={create.isPending}
-            />
-          </div>
-          <div className="space-y-2">
-            {/* Era um campo de texto livre "separadas por vírgula" — o formato
-                que a ficha deixou na #2732 e o funil na #2979. Aqui o mesmo
-                seletor da ficha: sugere o que já existe, reusa a grafia gravada
-                e colore com o tom do vocabulário. */}
-            <Label htmlFor="new-tags">{t("Tags")}</Label>
+          </Campo>
+          <Campo nome={t("E-mail")} para="email">
+            <input id="email" type="email" autoComplete="off" className={CAMPO} {...form.register("email")} />
+          </Campo>
+          <div>
+            {/* O mesmo seletor da ficha (#2732): sugere o que já existe, reusa a
+                grafia gravada e colore com o tom do vocabulário. */}
+            <label htmlFor="new-tags" className={NOME_DO_CAMPO}>
+              {t("Etiquetas")}
+            </label>
             <EtiquetasDoContato
               inputId="new-tags"
+              textoVazio=""
               value={tags}
               onChange={(next) => form.setValue("tags", next, { shouldDirty: true })}
               vocabulario={vocabulario.data}
@@ -418,32 +378,70 @@ export function NewContactDialog({
               erroNoVocabulario={vocabulario.isError || buscaNoVocabulario.isError}
             />
           </div>
-          {campos.length > 0 ? (
-            <div className="space-y-3 rounded-md border border-border p-3">
-              <h3 className="text-sm font-medium">{t("Campos personalizados")}</h3>
+          <MaisOpcoes testId="novo-contato-mais" aberto={campos.some((c) => c.required)}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Campo nome={t("Aniversário")} para="birthdate">
+                <input id="birthdate" type="date" className={CAMPO} {...form.register("birthdate")} />
+              </Campo>
+              {/* O documento é o do PAÍS da organização, com a régua do servidor no
+                  próprio campo (#3496). Vazio passa: é opcional. */}
+              <Campo nome={perfil.documento.rotulo} para="cpf">
+                <input
+                  id="cpf"
+                  placeholder={perfil.documento.exemplo}
+                  aria-invalid={cpfError ? true : undefined}
+                  aria-describedby={cpfError ? "cpf-erro" : undefined}
+                  className={CAMPO}
+                  {...form.register("cpf", {
+                    validate: (valor) => {
+                      const texto = (valor ?? "").trim();
+                      if (texto.length === 0) return true;
+                      return perfil.documento.valida(texto) || perfil.documento.mensagemInvalido;
+                    },
+                  })}
+                />
+                {cpfError && (
+                  <p id="cpf-erro" role="alert" className="mt-1 text-sm text-error-fg">
+                    {cpfError.message}
+                  </p>
+                )}
+              </Campo>
+            </div>
+            <CamposDeEndereco
+              idPrefix="nc"
+              valores={endereco}
+              onCampo={(campo, valor) => setEndereco((atual) => ({ ...atual, [campo]: valor }))}
+              consultarCep={perfil.codigo === PAIS_PADRAO}
+              perfil={perfil}
+              disabled={create.isPending}
+            />
+            {campos.length > 0 ? (
               <CustomFieldsEditor
                 fields={campos}
                 mode="contact"
                 value={customFields}
                 onChange={(next) => form.setValue("custom_fields", next, { shouldDirty: true })}
               />
-            </div>
-          ) : (
-            podeCriarCampos &&
-            funilDosCampos && <ComoCriarCamposDoContato nomeDoFunil={funilDosCampos.name} />
-          )}
+            ) : (
+              podeCriarCampos && funilDosCampos && <ComoCriarCamposDoContato nomeDoFunil={funilDosCampos.name} />
+            )}
+          </MaisOpcoes>
           {serverError && (
-            <p className="text-sm text-error-fg">{serverError}</p>
+            <p role="alert" className="text-sm text-error-fg">
+              {serverError}
+            </p>
           )}
           <DialogFooter>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => onOpenChange(false)}
-              disabled={create.isPending}
-            >
-              {t("Cancelar")}
-            </Button>
+            {!permitirIniciarConversa && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+                disabled={create.isPending}
+              >
+                {t("Cancelar")}
+              </Button>
+            )}
             {/* O CAMINHO DA #3483: salvar e já cair na conversa do contato.
                 `handleSubmit` direto no clique (e não um submit que lê uma
                 flag) porque o mesmo formulário tem dois desfechos diferentes —
@@ -452,11 +450,11 @@ export function NewContactDialog({
             {permitirIniciarConversa && (
               <Button
                 type="button"
-                variant="secondary"
+                variant="outline"
                 disabled={create.isPending || documentoInvalido}
                 onClick={form.handleSubmit((values) => void salvar(values, true))}
               >
-                {t("Salvar e iniciar conversa")}
+                {t("Salvar e conversar")}
               </Button>
             )}
             <Button type="submit" disabled={create.isPending || documentoInvalido}>

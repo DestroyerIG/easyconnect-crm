@@ -264,7 +264,7 @@ describe("manual do MCP — roteiro de só leitura não cita ferramenta que grav
 // estado sobre este módulo, então a guarda mora aqui.
 // ---------------------------------------------------------------------------
 
-// ArvisX: o `public/llms.txt` do upstream foi removido (marca, df50c8b525). Sem o
+// EasyConnect: o `public/llms.txt` do upstream foi removido (marca, df50c8b525). Sem o
 // arquivo, não há afirmação pública a vigiar; voltando o arquivo, a guarda volta.
 const LLMS_TXT = join(process.cwd(), "public/llms.txt");
 describe.skipIf(!existsSync(LLMS_TXT))("llms.txt público — a linha do servidor MCP", () => {

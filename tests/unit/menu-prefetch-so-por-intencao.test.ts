@@ -21,7 +21,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ARQUIVOS_DO_MENU = [
-  "components/shell/Sidebar.tsx",
+  "components/shell/MenuDoTopo.tsx",
   "components/shell/BarraInferior.tsx",
 ];
 
@@ -32,11 +32,17 @@ function fonte(relativo: string): string {
 /** Cada `<Link ...>` do arquivo, do `<Link` até o fecho da tag de abertura. */
 function tagsLink(texto: string): string[] {
   const tags: string[] = [];
-  let de = texto.indexOf("<Link");
+  // `<Link` como tag inteira: `<LinkDoItem` é componente nosso, e o `<Link>` dele está neste arquivo.
+  const TAG = /<Link(?![\w])/g;
+  const proxima = (de: number) => {
+    TAG.lastIndex = de;
+    return TAG.exec(texto)?.index ?? -1;
+  };
+  let de = proxima(0);
   while (de !== -1) {
     const fim = texto.indexOf(">", de);
     tags.push(texto.slice(de, fim === -1 ? undefined : fim));
-    de = texto.indexOf("<Link", fim === -1 ? texto.length : fim);
+    de = proxima(fim === -1 ? texto.length : fim);
   }
   return tags;
 }

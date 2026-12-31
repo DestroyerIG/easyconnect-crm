@@ -14,9 +14,9 @@
  * valendo — inbox filtrado, às vezes vazio, sem nada na tela dizendo por quê.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
-import { InboxFilters, visibleInboxTabs, type InboxFiltersValue } from "@/components/inbox/InboxFilters";
+import { InboxFilters, situacoesVisiveis, type InboxFiltersValue } from "@/components/inbox/InboxFilters";
 import type * as CanaisModule from "@/hooks/channels/useChannelSessions";
 import type { ChannelSession } from "@/hooks/channels/useChannelSessions";
 import type { ActiveOrg } from "@/lib/auth/types";
@@ -26,6 +26,7 @@ const activeOrgRef: { current: ActiveOrg | null } = { current: null };
 const canaisRef: { current: ChannelSession[] | undefined } = { current: [] };
 
 vi.mock("@/hooks/auth/AuthProvider", () => ({
+  usePermission: () => true,
   useAuth: () => ({ activeOrg: activeOrgRef.current }),
 }));
 // Só a listagem é dublada: `channelLabel` do módulo real é o que resolve o rótulo
@@ -71,7 +72,7 @@ function canal(over: Partial<ChannelSession> = {}): ChannelSession {
   };
 }
 
-const SELETOR = "Filtrar por número de WhatsApp";
+const SELETOR = "Número de WhatsApp";
 
 beforeEach(() => {
   setOrg("agent", "own_and_unassigned");
@@ -81,108 +82,22 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe("visibleInboxTabs (lógica pura de visões)", () => {
-  it("agent em own_and_unassigned NÃO vê 'all'", () => {
-    expect(visibleInboxTabs("agent", "own_and_unassigned")).not.toContain("all");
+describe("situações do painel, por papel", () => {
+  it("atendente não vê a caixa Pessoal; gestor e administrador veem", () => {
+    expect(situacoesVisiveis("agent")).not.toContain("pessoal");
+    expect(situacoesVisiveis("manager")).toContain("pessoal");
+    expect(situacoesVisiveis("admin")).toContain("pessoal");
   });
-  it("agent em 'own' NÃO vê 'all'", () => {
-    expect(visibleInboxTabs("agent", "own")).not.toContain("all");
+  it("as abertas, as fechadas e as arquivadas são de todos os papéis", () => {
+    for (const papel of ["viewer", "agent", "manager", "admin"] as const)
+      expect(situacoesVisiveis(papel)).toEqual(expect.arrayContaining(["all", "closed", "archived"]));
   });
-  it("agent em 'own_and_sector' VÊ 'all' (é onde aparece a conversa do colega do setor)", () => {
-    expect(visibleInboxTabs("agent", "own_and_sector")).toContain("all");
-  });
-  it("agent em 'all' VÊ 'all'", () => {
-    expect(visibleInboxTabs("agent", "all")).toContain("all");
-  });
-  it("manager sempre vê 'all' (org-wide read)", () => {
-    expect(visibleInboxTabs("manager", "own")).toContain("all");
-  });
-  it("viewer sempre vê 'all' (org-wide read)", () => {
-    expect(visibleInboxTabs("viewer", "own")).toContain("all");
-  });
-  it("admin sempre vê 'all'", () => {
-    expect(visibleInboxTabs("admin", "own")).toContain("all");
-  });
-  it("as 3 visões nomeadas existem (Minhas/Fila/Todas) para manager", () => {
-    const tabs = visibleInboxTabs("manager", "own_and_unassigned");
-    expect(tabs).toEqual(expect.arrayContaining(["mine", "unassigned", "all"]));
-  });
-});
-
-describe("InboxFilters render — 3 visões + escopo", () => {
-  it("centraliza a aba selecionada e indica as abas fora da coluna", () => {
-    setOrg("manager", "all");
-    let onResize: ResizeObserverCallback = () => {};
-    const disconnect = vi.fn();
-    vi.stubGlobal("ResizeObserver", class {
-      constructor(callback: ResizeObserverCallback) { onResize = callback; }
-      observe() {}
-      disconnect = disconnect;
-    });
-
-    try {
-      const onChange = vi.fn();
-      const { rerender } = render(<InboxFilters value={VALUE} onChange={onChange} />);
-      const list = screen.getByRole("tablist");
-      let width = 180;
-      Object.defineProperty(list, "clientWidth", { configurable: true, get: () => width });
-      Object.defineProperty(list, "scrollWidth", { configurable: true, value: 520 });
-      vi.spyOn(list, "getBoundingClientRect").mockReturnValue({ left: 0 } as DOMRect);
-      const all = screen.getByRole("tab", { name: /Todas/ });
-      Object.defineProperty(all, "offsetWidth", { configurable: true, value: 40 });
-      vi.spyOn(all, "getBoundingClientRect").mockImplementation(
-        () => ({ left: 210 - list.scrollLeft }) as DOMRect,
-      );
-      rerender(<InboxFilters value={{ ...VALUE, tab: "all" }} onChange={onChange} />);
-      expect(list.scrollLeft).toBe(140);
-      expect(screen.getByRole("button", { name: "Aba anterior" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Próxima aba" })).toBeInTheDocument();
-      fireEvent.click(screen.getByRole("button", { name: "Próxima aba" }));
-      expect(onChange).toHaveBeenCalledWith({ ...VALUE, tab: "closed" });
-
-      width = 260;
-      act(() => onResize([], {} as ResizeObserver));
-      expect(list.scrollLeft).toBe(100);
-
-      const archived = screen.getByRole("tab", { name: /Arquivadas/ });
-      Object.defineProperty(archived, "offsetWidth", { configurable: true, value: 60 });
-      vi.spyOn(archived, "getBoundingClientRect").mockImplementation(
-        () => ({ left: 430 - list.scrollLeft }) as DOMRect,
-      );
-      rerender(<InboxFilters value={{ ...VALUE, tab: "archived" }} onChange={onChange} />);
-      expect(list.scrollLeft).toBe(260);
-      expect(screen.getByRole("button", { name: "Aba anterior" })).toBeInTheDocument();
-      // As setas ficam sempre à vista (desenho aprovado): andam pela ORDEM das
-      // abas, não pela rolagem — a ponta desligada é coberta em
-      // `inbox-abas-da-faixa-cabem.test.tsx`.
-      expect(screen.getByRole("button", { name: "Próxima aba" })).toBeInTheDocument();
-      expect(screen.getByRole("tab", { name: /Arquivadas/ })).toHaveAttribute("data-state", "active");
-    } finally {
-      vi.unstubAllGlobals();
-    }
-    expect(disconnect).toHaveBeenCalled();
-  });
-
-  it("agent em modo own*: mostra Minhas e Fila, esconde Todas", () => {
-    setOrg("agent", "own_and_unassigned");
+  it("a fita tem os quatro pedaços, com a contagem de cada um", () => {
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
-    expect(screen.getByRole("tab", { name: /Minhas/ })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /Fila/ })).toBeInTheDocument();
-    expect(screen.queryByRole("tab", { name: /Todas/ })).not.toBeInTheDocument();
-  });
-
-  it("manager: mostra Todas", () => {
-    setOrg("manager", "own_and_unassigned");
-    render(<InboxFilters value={VALUE} onChange={() => {}} />);
-    expect(screen.getByRole("tab", { name: /Todas/ })).toBeInTheDocument();
-  });
-
-  it("contagens por visão são renderizadas (Fila=3, Minhas=2)", () => {
-    setOrg("manager", "all");
-    render(<InboxFilters value={VALUE} onChange={() => {}} />);
-    expect(screen.getByRole("tab", { name: /Fila/ })).toHaveTextContent("3");
-    expect(screen.getByRole("tab", { name: /Minhas/ })).toHaveTextContent("2");
-    expect(screen.getByRole("tab", { name: /Todas/ })).toHaveTextContent("5");
+    for (const nome of ["Na fila", "IA", "Equipe", "Minhas"])
+      expect(screen.getByRole("button", { name: new RegExp(nome + "$") })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Na fila$/ })).toHaveTextContent("3");
+    expect(screen.getByRole("button", { name: /Minhas$/ })).toHaveTextContent("2");
   });
 });
 
@@ -199,7 +114,8 @@ describe("InboxFilters — seletor de número e o filtro órfão", () => {
     setOrg("manager", "all");
     canaisRef.current = [canal()];
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
-    expect(screen.queryByLabelText(SELETOR)).not.toBeInTheDocument();
+    abrirGavetaDeFiltros();
+    expect(screen.queryByRole("group", { name: SELETOR })).not.toBeInTheDocument();
   });
 
   it("dois números: o seletor aparece com os dois", () => {
@@ -207,7 +123,7 @@ describe("InboxFilters — seletor de número e o filtro órfão", () => {
     canaisRef.current = [canal(), canal({ id: "canal-2", display_name: "Suporte" })];
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
     abrirGavetaDeFiltros();
-    expect(screen.getByLabelText(SELETOR)).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: SELETOR })).toBeInTheDocument();
   });
 
   /**
@@ -223,7 +139,7 @@ describe("InboxFilters — seletor de número e o filtro órfão", () => {
       <InboxFilters value={{ ...VALUE, channel_session_id: "canal-excluido" }} onChange={() => {}} />,
     );
     abrirGavetaDeFiltros();
-    const seletor = screen.getByLabelText(SELETOR);
+    const seletor = screen.getByRole("group", { name: SELETOR });
     expect(seletor).toBeInTheDocument();
     expect(seletor).toHaveTextContent("Número removido");
   });
@@ -243,11 +159,7 @@ describe("InboxFilters — seletor de número e o filtro órfão", () => {
       <InboxFilters value={{ ...VALUE, tag: "etiqueta-orfa" }} onChange={() => {}} />,
     );
     abrirGavetaDeFiltros();
-    // ⚠️ `getByLabelText` continua valendo (#1274): o seletor deixou de ser um
-    // `Select` (que era `role="combobox"`) e virou um botão de menu, mas o RÓTULO
-    // ACESSÍVEL é o mesmo — e é por ele que se procura o controle, e por ele que
-    // o dicionário de tradução o indexa.
-    const seletor = screen.getByLabelText("Filtrar por tag");
+    const seletor = screen.getByRole("group", { name: "Etiqueta" });
     expect(seletor).toBeInTheDocument();
     expect(seletor).toHaveTextContent("etiqueta-orfa");
   });
@@ -263,7 +175,7 @@ describe("InboxFilters — seletor de número e o filtro órfão", () => {
     tagsDoContatoRef.current = ["vip"];
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
     abrirGavetaDeFiltros();
-    expect(screen.getByLabelText("Filtrar por tag")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Etiqueta" })).toBeInTheDocument();
   });
 
   it("marcador que só existe na CONVERSA faz o seletor aparecer", () => {
@@ -271,7 +183,7 @@ describe("InboxFilters — seletor de número e o filtro órfão", () => {
     tagsRef.current = ["reclamacao"];
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
     abrirGavetaDeFiltros();
-    expect(screen.getByLabelText("Filtrar por tag")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Etiqueta" })).toBeInTheDocument();
   });
 
   it("CONTROLE: sem vocabulário e SEM filtro, o seletor de tag não aparece", () => {
@@ -281,7 +193,7 @@ describe("InboxFilters — seletor de número e o filtro órfão", () => {
     tagsRef.current = [];
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
     abrirGavetaDeFiltros();
-    expect(screen.queryByLabelText("Filtrar por tag")).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Etiqueta" })).not.toBeInTheDocument();
   });
 
   it("filtro que casa com a lista: nada de 'Número removido'", () => {
@@ -289,7 +201,7 @@ describe("InboxFilters — seletor de número e o filtro órfão", () => {
     canaisRef.current = [canal(), canal({ id: "canal-2", display_name: "Suporte" })];
     render(<InboxFilters value={{ ...VALUE, channel_session_id: "canal-2" }} onChange={() => {}} />);
     abrirGavetaDeFiltros();
-    const seletor = screen.getByLabelText(SELETOR);
+    const seletor = screen.getByRole("group", { name: SELETOR });
     expect(seletor).toHaveTextContent("Suporte");
     expect(seletor).not.toHaveTextContent("Número removido");
   });

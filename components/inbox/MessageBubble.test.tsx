@@ -75,7 +75,7 @@ describe("MessageBubble — ações sobre mensagem própria", () => {
     await waitFor(() => expect(onEditar).toHaveBeenCalledWith("novo texto"));
     await user.click(screen.getByRole("button", { name: "Opções da mensagem" }));
     await user.click(await screen.findByRole("menuitem", { name: "Apagar para todos" }));
-    expect(screen.getByText("O WhatsApp tentará remover esta mensagem também para o cliente.")).toBeInTheDocument();
+    expect(screen.getByText("A mensagem sai do CRM e do celular do cliente. Se ele já leu, não dá para desfazer.")).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: "Apagar para todos" }).at(-1)!);
     await waitFor(() => expect(onApagar).toHaveBeenCalledOnce());
   });
@@ -89,9 +89,9 @@ describe("MessageBubble — ações sobre mensagem própria", () => {
     render(<MessageBubble message={msg({ direction: "inbound", sent_via: "external_device" })} onOcultar={onOcultar} />);
     await user.click(screen.getByRole("button", { name: "Opções da mensagem" }));
     await user.click(await screen.findByRole("menuitem", { name: "Ocultar no CRM" }));
-    const aviso = screen.getByText(/A mensagem continua na conversa do cliente/);
+    const aviso = screen.getByText(/O cliente continua vendo/);
     expect(aviso.textContent).not.toMatch(/whatsapp/i);
-    fireEvent.click(screen.getAllByRole("button", { name: "Ocultar no CRM" }).at(-1)!);
+    fireEvent.click(screen.getAllByRole("button", { name: "Ocultar" }).at(-1)!);
     await waitFor(() => expect(onOcultar).toHaveBeenCalledOnce());
   });
 
@@ -227,8 +227,8 @@ describe("MessageBubble — ocultação local de recebida", () => {
     const { rerender } = render(<MessageBubble message={recebida} onOcultar={onOcultar} onRestaurar={onRestaurar} />);
     await user.click(screen.getByRole("button", { name: "Opções da mensagem" }));
     await user.click(await screen.findByRole("menuitem", { name: "Ocultar no CRM" }));
-    expect(screen.getByText(/continua na conversa do cliente/)).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole("button", { name: "Ocultar no CRM" }).at(-1)!);
+    expect(screen.getByText(/O cliente continua vendo/)).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "Ocultar" }).at(-1)!);
     await waitFor(() => expect(onOcultar).toHaveBeenCalledOnce());
     rerender(<MessageBubble message={{ ...recebida, metadata: { crm_hidden_at: "2026-09-24T12:00:00Z" } }}
       onOcultar={onOcultar} onRestaurar={onRestaurar} />);
@@ -301,7 +301,7 @@ describe("MessageBubble — rótulo de origem", () => {
   // não sabe quem prometeu o quê. `sent_via='user'` só dizia "um humano, pelo
   // CRM"; o nome agora vem no payload (`sent_by_user_name`), resolvido uma vez
   // por página — o balão segue sem fazer consulta.
-  it("#4031: mensagem do colega mostra 'Atendente · <primeiro nome>'", () => {
+  it("#4031: mensagem do colega mostra só o primeiro nome", () => {
     render(
       <MessageBubble
         message={msg({
@@ -314,7 +314,7 @@ describe("MessageBubble — rótulo de origem", () => {
     );
     // Só o primeiro nome: o balão é estreito, e o sobrenome não distingue
     // ninguém numa equipe de duas pessoas.
-    expect(screen.getByText("Atendente · Andreia")).toBeInTheDocument();
+    expect(screen.getByText("Andreia")).toBeInTheDocument();
     expect(screen.queryByText(/Cristina/)).not.toBeInTheDocument();
   });
 
@@ -330,7 +330,7 @@ describe("MessageBubble — rótulo de origem", () => {
         viewerUserId="u-eu"
       />,
     );
-    expect(screen.getByText("Atendente · Andreia")).toBeInTheDocument();
+    expect(screen.getByText("Andreia")).toBeInTheDocument();
     unmount();
     render(
       <MessageBubble
@@ -343,7 +343,7 @@ describe("MessageBubble — rótulo de origem", () => {
         viewerUserId="u-eu"
       />,
     );
-    expect(screen.getByText("Atendente · Thamyres")).toBeInTheDocument();
+    expect(screen.getByText("Thamyres")).toBeInTheDocument();
   });
 
   it("#4031: o AUTOR continua vendo 'Você' — o próprio nome não aparece", () => {
@@ -410,10 +410,10 @@ describe("MessageBubble — rótulo de origem", () => {
         viewerUserId="u-eu"
       />,
     );
-    const rotulo = screen.getByText("Atendente · Maximiliano");
+    const rotulo = screen.getByText("Maximiliano");
     expect(rotulo).toBeInTheDocument();
     expect(screen.queryByText(/Albuquerque/)).not.toBeInTheDocument();
-    expect(rotulo).toHaveClass("truncate");
+    expect(rotulo.closest(".truncate")).not.toBeNull();
   });
 
   it("#4031: recebida do cliente NÃO ganha rótulo de atendente, mesmo com nome no payload", () => {
@@ -431,11 +431,11 @@ describe("MessageBubble — rótulo de origem", () => {
     expect(screen.queryByText(/Andreia/)).not.toBeInTheDocument();
   });
 
-  it("#4031: a IA continua 'IA · Clara' — a equipe ganhou nome, a máquina não perdeu", () => {
+  it("#4031: a IA continua 'Clara, IA' — a equipe ganhou nome, a máquina não perdeu", () => {
     render(
       <MessageBubble message={msg({ sent_via: "ai", metadata: { ai_actor_name: "Clara" } })} />,
     );
-    expect(screen.getByText("IA · Clara")).toBeInTheDocument();
+    expect(screen.getByText("Clara, IA")).toBeInTheDocument();
   });
 
   it("IA continua mostrando 'IA' (comportamento preservado)", () => {
@@ -443,9 +443,9 @@ describe("MessageBubble — rótulo de origem", () => {
     expect(screen.getByText("IA")).toBeInTheDocument();
   });
 
-  it("#3649: IA com o nome do agente gravado mostra 'IA · <nome>'", () => {
+  it("#3649: IA com o nome do agente gravado mostra '<nome>, IA'", () => {
     render(<MessageBubble message={msg({ sent_via: "ai", metadata: { ai_actor_name: " Bia da Locação " } })} />);
-    expect(screen.getByText("IA · Bia da Locação")).toBeInTheDocument();
+    expect(screen.getByText("Bia da Locação, IA")).toBeInTheDocument();
   });
 
   it("#3649: só `ai_actor_name` vale — apelido em metadata é entrada do cliente e não vira nome", () => {
@@ -486,7 +486,7 @@ describe("MessageBubble — rótulo de origem", () => {
         message={msg({ sent_via: "system", metadata: { integration_actor_name: "ERP Externo" } })}
       />,
     );
-    expect(screen.getByText("Integração · ERP Externo")).toBeInTheDocument();
+    expect(screen.getByText("Integração ERP Externo")).toBeInTheDocument();
   });
 
   it("#5160: só `integration_actor_name` vale — apelido em metadata não vira nome", () => {
@@ -525,7 +525,7 @@ describe("MessageBubble — rótulo de origem", () => {
         })}
       />,
     );
-    expect(screen.getByText("Fulano da Silva · via ERP Externo")).toBeInTheDocument();
+    expect(screen.getByText("Fulano da Silva via ERP Externo")).toBeInTheDocument();
     expect(screen.queryByText("Sistema")).not.toBeInTheDocument();
   });
 
@@ -557,8 +557,8 @@ describe("MessageBubble — contenção de layout e quebra de palavras (#1451)",
     // juntas, vence o break-word e a quebra forçada fica sem efeito.
     expect(p.className).not.toContain("break-words");
 
-    // Protótipo "Órbita" (`.msg`): largura máxima min(72%, 560px).
-    const bolha = p.closest('[class*="max-w-[min(72%"]');
+    // Protótipo "Órbita" (`.fala`): largura máxima 72%.
+    const bolha = p.closest('[class*="max-w-[72%"]');
     expect(bolha).not.toBeNull();
     expect(bolha?.className).toContain("min-w-0");
 
@@ -698,30 +698,21 @@ describe("MessageBubble — mensagem que falhou", () => {
     expect(document.body.textContent).not.toContain("http://servico-interno");
   });
 
-  // O tooltip do selo "Falhou" conta a MESMA frase da linha visível — antes
-  // ele mostrava o `error_message` cru. Sabotagem: pôr o `error_message` do
-  // transporte à frente da frase do código deixa este caso VERMELHO.
-  it("o tooltip do 'Falhou' diz a mesma frase da linha, sem o texto cru", async () => {
+  it("a linha diz a frase nossa, sem o texto cru", async () => {
     render(<MessageBubble message={msg({
       status: "failed", error_code: "channel_session_not_working",
       error_message: "fetch failed http://servico-interno:3000/api/sendText",
     })} />);
-    fireEvent.focus(screen.getByText("Falhou"));
-    const dica = await screen.findByRole("tooltip");
     const frase = "O número escolhido não está conectado no momento.";
-    expect(dica).toHaveTextContent(frase);
     expect(screen.getByTestId("motivo-da-falha")).toHaveTextContent(frase);
     expect(document.body.textContent).not.toContain("servico-interno");
   });
 
-  it("código sem frase + texto cru: a genérica no tooltip e na linha, sem o endereço", async () => {
+  it("código sem frase + texto cru: a genérica na linha, sem o endereço", async () => {
     render(<MessageBubble message={msg({
       status: "failed", error_code: "canal_x_error",
       error_message: "fetch failed http://servico-interno:3000/api/sendText",
     })} />);
-    fireEvent.focus(screen.getByText("Falhou"));
-    const dica = await screen.findByRole("tooltip");
-    expect(dica).toHaveTextContent("Não foi possível enviar esta mensagem.");
     expect(screen.getByTestId("motivo-da-falha")).toHaveTextContent("Não foi possível enviar esta mensagem.");
     expect(document.body.textContent).not.toContain("servico-interno");
   });
@@ -730,10 +721,8 @@ describe("MessageBubble — mensagem que falhou", () => {
     ["pre_go_live", "Envio automático bloqueado pelo modo de teste do canal."],
     ["org_suspensa", "Envio automático bloqueado: a organização está suspensa."],
     ["channel_archived", "Este número foi excluído da Central de Conexões."],
-  ])("frase nossa gravada no envio (%s) aparece no tooltip e na linha", async (error_code, frase) => {
+  ])("frase nossa gravada no envio (%s) aparece na linha", async (error_code, frase) => {
     render(<MessageBubble message={msg({ status: "failed", error_code, error_message: frase })} />);
-    fireEvent.focus(screen.getByText("Falhou"));
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(frase);
     expect(screen.getByTestId("motivo-da-falha")).toHaveTextContent(frase);
     expect(document.body.textContent).not.toContain("automação");
   });
@@ -749,7 +738,7 @@ describe("MessageBubble — mensagem que falhou", () => {
       status: "failed", error_code: "send_timeout", sent_by_user_id: "eu",
     })} viewerUserId="eu" onReenviar={onReenviar} />);
     fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
-    expect(await screen.findByText(/Confira no WhatsApp do cliente antes de enviar de novo/)).toBeInTheDocument();
+    expect(await screen.findByText(/Confira no celular da empresa antes/)).toBeInTheDocument();
     expect(onReenviar).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Enviar de novo" }));
     await waitFor(() => expect(onReenviar).toHaveBeenCalledWith(true));
@@ -787,7 +776,7 @@ describe("MessageBubble — mensagem que falhou", () => {
       status: "failed", error_code: "storage_sign_failed", sent_by_user_id: "eu",
     })} viewerUserId="eu" onReenviar={onReenviar} />);
     fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
-    expect(await screen.findByText(/Confira no WhatsApp do cliente antes de enviar de novo/)).toBeInTheDocument();
+    expect(await screen.findByText(/Confira no celular da empresa antes/)).toBeInTheDocument();
     expect(onReenviar).toHaveBeenCalledWith(false);
   });
 

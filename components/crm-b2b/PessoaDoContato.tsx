@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CartaoDoKit } from "@/components/ui/kit-do-prototipo";
+import { QuadroDaTela } from "@/components/tela/QuadroDaTela";
 import { BuscarEEscolher, mensagemDeErro, type Opcao } from "@/components/crm-b2b/BuscarEEscolher";
+import { SeloDoPapel } from "@/components/crm-b2b/SeloDoPapel";
 import { useT } from "@/hooks/i18n/useT";
-import { LinkIcon } from "@/lib/ui/icons";
+import { papelNaCompra } from "@/lib/crm-b2b/resumo-das-listas";
 
 interface Estado {
   person: { id: string; full_name: string; email: string | null } | null;
@@ -15,6 +15,7 @@ interface Estado {
     id: string;
     job_title: string | null;
     is_decision_maker: boolean;
+    buying_role?: string | null;
     companies: { id: string; trade_name: string | null; legal_name: string | null } | null;
   }>;
 }
@@ -24,7 +25,7 @@ function opcaoDePessoa(linha: Record<string, unknown>): Opcao {
     id: linha.id as string,
     titulo: linha.full_name as string,
     detalhe:
-      (Array.isArray(linha.emails) ? (linha.emails as string[]).join(" · ") : null) ||
+      (Array.isArray(linha.emails) ? (linha.emails as string[]).join(", ") : null) ||
       (linha.email as string) ||
       null,
   };
@@ -103,16 +104,14 @@ export function PessoaDoContato({
 
   if (!estado) return null;
 
-  // Desenho do protótipo (`#/contatos/c1`, `cardsB2b`, fidelidade de
-  // 22/12/2026): título, a frase ou a pessoa, e as ações numa linha embaixo.
   return (
-    <CartaoDoKit titulo={t("Pessoa")} data-testid="pessoa-do-contato">
+    <QuadroDaTela titulo={t("Pessoa")} data-testid="pessoa-do-contato">
       {estado.person ? (
         <>
           <div className="flex flex-wrap items-center gap-1.5">
             <Link
               href={`/app/people/${estado.person.id}`}
-              className="text-[13px] font-semibold hover:underline"
+              className="font-semibold underline-offset-4 hover:underline"
             >
               {estado.person.full_name}
             </Link>
@@ -128,7 +127,7 @@ export function PessoaDoContato({
             ) : null}
           </div>
           {estado.companies.length > 0 ? (
-            <ul className="m-0 grid list-none gap-1 p-0 text-[13px] text-text-subtle">
+            <ul className="m-0 mt-1.5 grid list-none gap-1.5 p-0 text-text-muted">
               {estado.companies.map((l) => (
                 <li key={l.id} className="flex flex-wrap items-center gap-2">
                   {l.companies ? (
@@ -136,24 +135,23 @@ export function PessoaDoContato({
                       {l.companies.trade_name || l.companies.legal_name || l.companies.id}
                     </Link>
                   ) : null}
-                  {l.job_title ? <span>· {l.job_title}</span> : null}
-                  {l.is_decision_maker ? <Badge variant="neutral">{t("Decisor")}</Badge> : null}
+                  {l.job_title ? <span>{l.job_title}</span> : null}
+                  <SeloDoPapel papel={papelNaCompra(l)} />
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-[13px] text-text-subtle">{t("Sem vínculo empresarial.")}</p>
+            <p className="text-text-muted">{t("Sem empresa ainda.")}</p>
           )}
         </>
       ) : (
         <>
-          <p className="text-[13px] leading-[1.5] text-text-subtle">
+          <p className="text-text-muted">
             {t("Este telefone ainda não está ligado a uma pessoa.")}
           </p>
           {podeEditar ? (
-            <div className="flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => setAberto(true)}>
-                <LinkIcon size={16} weight="bold" aria-hidden />
                 {t("Ligar a uma pessoa")}
               </Button>
             </div>
@@ -161,7 +159,7 @@ export function PessoaDoContato({
         </>
       )}
       {erro ? (
-        <p className="text-sm text-error-fg" role="alert">
+        <p className="mt-2 text-error-fg" role="alert">
           {erro}
         </p>
       ) : null}
@@ -181,6 +179,6 @@ export function PessoaDoContato({
           podeCriarPessoa ? { rotulo: t("Criar nova pessoa"), acao: criarPessoa } : undefined
         }
       />
-    </CartaoDoKit>
+    </QuadroDaTela>
   );
 }

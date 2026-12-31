@@ -109,12 +109,12 @@ describe("DialogTitle base quebra identificador longo", () => {
   const literais = [...fonte.matchAll(/"([^"\n]*)"/g)].map((m) => m[1] ?? "");
   const titulo = literais.find((literal) => {
     const classes = new Set(literal.split(/\s+/));
-    // Fidelidade: o título é o `.modal__title` do protótipo (650 18px na fonte de título).
-    return classes.has("text-lg") && classes.has("font-display");
+    // Fidelidade: o título é o `.jan h2` do protótipo (27px na fonte de título).
+    return classes.has("text-[27px]") && classes.has("font-display");
   });
 
   it("o className BASE do título usa overflow-wrap:anywhere", () => {
-    expect(titulo, "nenhuma string reúne text-lg + font-display").toBeTruthy();
+    expect(titulo, "nenhuma string reúne text-[27px] + font-display").toBeTruthy();
     expect(new Set((titulo ?? "").split(/\s+/))).toContain("[overflow-wrap:anywhere]");
   });
 });

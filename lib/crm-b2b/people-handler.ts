@@ -4,6 +4,7 @@ import { ApiError } from "@/lib/api/types";
 import type { HandlerCtx } from "@/lib/api/handlers/types";
 import { audit } from "@/lib/audit";
 import { logger } from "@/lib/logger";
+import { resumirPessoas, type ResumoDaPessoa } from "@/lib/crm-b2b/resumo-das-listas";
 import { normalizePersonName } from "@/lib/crm-b2b/normalize";
 import {
   companyPersonCreateSchema,
@@ -34,13 +35,22 @@ export async function listPeopleHandler(
     search?: string;
     limit?: number;
     pagina?: { page: number; order_by: string; order_dir: "asc" | "desc" };
+    /** Só quem decide, ou só quem influencia, em alguma empresa. */
+    papel?: "decide" | "influencia";
+    /** Acrescenta papel, empresa e quantos telefones. */
+    resumo?: boolean;
   } = {},
 ) {
   const limit = Math.min(opts.limit ?? 50, 100);
+  const VINCULO = "company_people!inner(id)";
+  const colunas: string = opts.papel ? `${SELECT}, ${VINCULO}` : SELECT;
   let q = supabase
     .from("people")
-    .select(SELECT, opts.pagina ? { count: "exact" } : undefined)
+    .select(colunas, opts.pagina ? { count: "exact" } : undefined)
     .eq("organization_id", ctx.organization_id);
+  if (opts.papel) q = q.eq("company_people.organization_id", ctx.organization_id);
+  if (opts.papel === "decide") q = q.eq("company_people.is_decision_maker", true);
+  if (opts.papel === "influencia") q = q.eq("company_people.is_decision_maker", false).eq("company_people.buying_role", "influencia");
   if (opts.pagina) {
     const inicio = (opts.pagina.page - 1) * limit;
     q = q
@@ -63,8 +73,12 @@ export async function listPeopleHandler(
   if (opts.pagina && error?.code === "PGRST103") {
     let contagem = supabase
       .from("people")
-      .select("id", { count: "exact", head: true })
+      .select(opts.papel ? `id, ${VINCULO}` : "id", { count: "exact", head: true })
       .eq("organization_id", ctx.organization_id);
+    if (opts.papel) contagem = contagem.eq("company_people.organization_id", ctx.organization_id);
+    if (opts.papel === "decide") contagem = contagem.eq("company_people.is_decision_maker", true);
+    if (opts.papel === "influencia")
+      contagem = contagem.eq("company_people.is_decision_maker", false).eq("company_people.buying_role", "influencia");
     if (opts.search?.trim()) {
       const s = `%${opts.search.trim()}%`;
       contagem = contagem.or(`full_name.ilike.${s},email.ilike.${s}`);
@@ -75,9 +89,9 @@ export async function listPeopleHandler(
     return { people: [], total };
   }
   if (error) err(ctx, 500, "internal_error", error.message);
-  const people = (data ?? []) as Array<
+  const people = ((data ?? []) as unknown as Array<
     Record<string, unknown> & { id: string; email: string | null }
-  >;
+  >).map(({ company_people: _vinculo, ...p }) => p as typeof p & { id: string; email: string | null });
   if (people.length === 0) return { people, total: opts.pagina ? (count ?? 0) : undefined };
 
   // Os e-mails da pessoa são o da ficha E os dos contatos ligados a ela
@@ -94,6 +108,10 @@ export async function listPeopleHandler(
     .not("email", "is", null)
     .is("is_merged_into", null);
 
+  const resumos: Map<string, ResumoDaPessoa> | null = opts.resumo
+    ? await resumirPessoas(supabase, ctx.organization_id, people.map((p) => p.id))
+    : null;
+
   const porPessoa = new Map<string, string[]>();
   for (const c of (contatos ?? []) as Array<{ person_id: string; email: string }>) {
     porPessoa.set(c.person_id, [...(porPessoa.get(c.person_id) ?? []), c.email]);
@@ -109,7 +127,7 @@ export async function listPeopleHandler(
         vistos.add(chave);
         return true;
       });
-      return { ...p, emails };
+      return { ...p, emails, ...(resumos ? { resumo: resumos.get(p.id) } : {}) };
     }),
   };
 }
@@ -128,7 +146,7 @@ async function vinculosDaPessoa(
     const { data } = await supabase
       .from("company_people")
       .select(
-        "id, company_id, job_title, department, is_decision_maker, is_primary, companies:company_id(id, trade_name, legal_name, cnpj)",
+        "id, company_id, job_title, department, is_decision_maker, buying_role, is_primary, companies:company_id(id, trade_name, legal_name, cnpj)",
       )
       .eq("organization_id", ctx.organization_id)
       .eq("person_id", id);
@@ -136,7 +154,7 @@ async function vinculosDaPessoa(
   }
   const { data: vinculos } = await supabase
     .from("company_people")
-    .select("id, company_id, job_title, department, is_decision_maker, is_primary")
+    .select("id, company_id, job_title, department, is_decision_maker, buying_role, is_primary")
     .eq("organization_id", ctx.organization_id)
     .eq("person_id", id);
   const linhas = vinculos ?? [];
@@ -167,12 +185,30 @@ export async function getPersonHandler(supabase: SB, ctx: HandlerCtx, id: string
 
   const { data: contacts } = await supabase
     .from("contacts")
-    .select("id, phone_number, display_name, name, email, is_blocked, person_id")
+    .select(
+      "id, phone_number, phone_type, phone_whatsapp, phone_label, display_name, name, email, is_blocked, person_id",
+    )
     .eq("organization_id", ctx.organization_id)
     .eq("person_id", id)
     .is("is_merged_into", null);
 
-  return { person: data, companies: links, contacts: contacts ?? [] };
+  const extras = new Map<string, unknown[]>();
+  if (contacts && contacts.length > 0) {
+    const { data: telefones } = await supabase
+      .from("contact_phones")
+      .select("id, contact_id, phone_number, tipo, whatsapp, rotulo")
+      .eq("organization_id", ctx.organization_id)
+      .in("contact_id", contacts.map((c) => c.id as string))
+      .order("created_at");
+    for (const f of telefones ?? [])
+      extras.set(f.contact_id as string, [...(extras.get(f.contact_id as string) ?? []), f]);
+  }
+
+  return {
+    person: data,
+    companies: links,
+    contacts: (contacts ?? []).map((c) => ({ ...c, additional_phones: extras.get(c.id as string) ?? [] })),
+  };
 }
 
 export async function createPersonHandler(
@@ -202,6 +238,7 @@ export async function createPersonHandler(
       job_title: body.job_title || null,
       department: body.department || null,
       is_decision_maker: body.is_decision_maker ?? false,
+      buying_role: body.is_decision_maker ? null : (body.buying_role ?? null),
       is_primary: body.is_primary ?? false,
     });
     if (linkErr && linkErr.code !== "23505") {
@@ -293,6 +330,7 @@ export async function linkCompanyPersonHandler(
       job_title: body.job_title || null,
       department: body.department || null,
       is_decision_maker: body.is_decision_maker ?? false,
+      buying_role: body.is_decision_maker ? null : (body.buying_role ?? null),
       is_primary: body.is_primary ?? false,
       notes: body.notes || null,
     })
@@ -326,7 +364,8 @@ export async function patchCompanyPersonHandler(
   const body = companyPersonPatchSchema.parse(raw);
   const { data, error } = await supabase
     .from("company_people")
-    .update(body)
+    // Quem decide não guarda papel antigo: o vínculo diria duas coisas.
+    .update(body.is_decision_maker ? { ...body, buying_role: null } : body)
     .eq("organization_id", ctx.organization_id)
     .eq("id", id)
     .select("*")

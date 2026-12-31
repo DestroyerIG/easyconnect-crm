@@ -41,10 +41,10 @@ export const ALVOS_DE_BOTAO: readonly AlvoDeBotao[] = [
   { tela: "/app/ai/equipe-pronta", rotulo: "Ativar para todos os contatos", arquivo: "app/app/ai/equipe-pronta/_components/Painel.tsx" },
   { tela: "/app/connections", rotulo: "Conectar novo WhatsApp", arquivo: "components/connections/ConnectionsClient.tsx" },
   { tela: "/app/contacts", rotulo: "Novo contato", arquivo: "app/app/contacts/_client.tsx" },
-  { tela: "/app/contacts", rotulo: "Importar CSV", arquivo: "app/app/contacts/_client.tsx" },
+  { tela: "/app/contacts", rotulo: "Trazer contatos", arquivo: "app/app/contacts/_client.tsx" },
   { tela: "/app/team", rotulo: "Convidar membros", arquivo: "app/app/team/page.tsx" },
   { tela: "/app/settings/tenant/agenda", rotulo: "Novo tipo", arquivo: "app/app/settings/tenant/agenda/_client.tsx" },
-  { tela: "/app/agenda", rotulo: "Novo agendamento", arquivo: "app/app/agenda/_client.tsx" },
+  { tela: "/app/agenda", rotulo: "Marcar horário", arquivo: "app/app/agenda/_components/CabecalhoDaAgenda.tsx" },
 ];
 
 function semAcento(s: string): string {

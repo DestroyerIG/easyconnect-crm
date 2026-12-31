@@ -87,13 +87,16 @@ export function BotaoMarcarSemInteresse({
       )}
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{t("Marcar este contato como sem interesse?")}</AlertDialogTitle>
+          <AlertDialogTitle>{t("Marcar sem interesse em ofertas?")}</AlertDialogTitle>
           <AlertDialogDescription>
-            {t(
-              "O contato sai da prospecção e das campanhas. Os negócios da prospecção que ainda estão abertos vão para Perdido, e o follow-up da prospecção é encerrado. A conversa não é bloqueada: a equipe continua respondendo normalmente. Só um administrador desfaz, na seção LGPD.",
-            )}
+            {t("O contato sai das campanhas e da prospecção.")}
           </AlertDialogDescription>
         </AlertDialogHeader>
+        <p>
+          {t(
+            "Os negócios da prospecção que ainda estão abertos vão para Perdido, e a retomada para. A conversa continua normal, e a equipe pode responder. Só um administrador desfaz, em Privacidade.",
+          )}
+        </p>
         <AlertDialogFooter>
           <AlertDialogCancel>{t("Cancelar")}</AlertDialogCancel>
           <AlertDialogAction

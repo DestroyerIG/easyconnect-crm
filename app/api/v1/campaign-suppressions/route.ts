@@ -30,6 +30,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export const dynamic = "force-dynamic";
 
 const COLUNAS = "id, contact_id, address_tail, reason, source, created_at, created_by";
+// Só para a tela: por token a resposta segue sem nome de contato.
+const COLUNAS_DA_TELA = `${COLUNAS}, contato:contacts(id, name, display_name, avatar_updated_at)`;
 
 export async function GET(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
@@ -47,7 +49,7 @@ export async function GET(req: NextRequest): Promise<Response> {
   const supabase = authz.supabase;
   const { data, error } = await supabase
     .from("campaign_suppressions")
-    .select(COLUNAS)
+    .select(authz.apiTokenId ? COLUNAS : COLUNAS_DA_TELA)
     .eq("organization_id", org.orgId)
     .order("created_at", { ascending: false })
     .limit(500);

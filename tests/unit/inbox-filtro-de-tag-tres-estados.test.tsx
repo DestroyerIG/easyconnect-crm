@@ -22,7 +22,7 @@
  * era `false` e o filtro aplicado não tinha como ser desfeito.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { InboxFilters, type InboxFiltersValue } from "@/components/inbox/InboxFilters";
@@ -44,6 +44,7 @@ const tagsRef: { current: string[] | undefined } = { current: undefined };
 const tagsDoContatoRef: { current: string[] | undefined } = { current: undefined };
 
 vi.mock("@/hooks/auth/AuthProvider", () => ({
+  usePermission: () => true,
   useAuth: () => ({ activeOrg: activeOrgRef.current }),
 }));
 vi.mock("@/hooks/channels/useChannelSessions", async (original) => {
@@ -65,8 +66,8 @@ vi.mock("@/hooks/inbox/useConversationCounts", () => ({
   useConversationCounts: () => ({ data: { fila: 1 } }),
 }));
 
-const GATILHO = "Filtrar por tag";
-const gatilho = () => screen.queryByLabelText(GATILHO);
+const GATILHO = "Etiqueta";
+const gatilho = () => screen.queryByRole("group", { name: GATILHO });
 const base: InboxFiltersValue = { tab: "unassigned", search: "", onlyUnread: false };
 
 beforeEach(() => {
@@ -81,11 +82,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-async function abreOMenu() {
-  const user = userEvent.setup({ delay: null });
-  await user.click(screen.getByRole("button", { name: GATILHO }));
-  return user;
-}
+const abreOMenu = async () => userEvent.setup({ delay: null });
 
 describe("(a) ainda não sei — org nula / consultas em voo", () => {
   it("com filtro aplicado: o gatilho está na tela, mostra a etiqueta e limpa", async () => {
@@ -102,8 +99,8 @@ describe("(a) ainda não sei — org nula / consultas em voo", () => {
     // Enquanto não sei, o menu diz que está carregando em vez de fingir lista.
     expect(screen.getByText("Carregando etiquetas…")).toBeInTheDocument();
     // E a etiqueta aplicada continua desmarcável no próprio menu.
-    const opcao = screen.getByRole("menuitemcheckbox", { name: /vip/ });
-    expect(opcao).toHaveAttribute("aria-checked", "true");
+    const opcao = screen.getByRole("button", { name: "vip" });
+    expect(opcao).toHaveAttribute("aria-pressed", "true");
     await user.click(opcao);
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({ tag: undefined, tagMode: undefined }),
@@ -115,7 +112,7 @@ describe("(a) ainda não sei — org nula / consultas em voo", () => {
     render(<InboxFilters value={{ ...base, tag: "vip" }} onChange={onChange} />);
     abrirGavetaDeFiltros();
     const user = await abreOMenu();
-    await user.click(screen.getByRole("menuitem", { name: "Todas as tags" }));
+    await user.click(within(gatilho()!).getByRole("button", { name: "Todas" }));
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({ tag: undefined, tagMode: undefined }),
     );
@@ -130,7 +127,7 @@ describe("(a) ainda não sei — org nula / consultas em voo", () => {
 
     await abreOMenu();
     expect(screen.getByText("Carregando etiquetas…")).toBeInTheDocument();
-    expect(screen.queryAllByRole("menuitemcheckbox")).toHaveLength(0);
+    expect(within(gatilho()!).queryAllByRole("button", { name: /^(?!Todas$)/ })).toHaveLength(0);
   });
 
   it("org resolvida mas as duas consultas ainda em voo: mesmo estado, mesmo gatilho", () => {
@@ -178,7 +175,7 @@ describe("(b) sei, e está vazio", () => {
     const user = await abreOMenu();
     // Sem "Carregando": o vocabulário é conhecido (e vazio) — a etiqueta é órfã.
     expect(screen.queryByText("Carregando etiquetas…")).toBeNull();
-    await user.click(screen.getByRole("menuitemcheckbox", { name: /apagada/ }));
+    await user.click(screen.getByRole("button", { name: "apagada" }));
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ tag: undefined }));
   });
 });
@@ -199,8 +196,8 @@ describe("(c) sei, e tem itens", () => {
     expect(gatilho()).not.toBeNull();
     await abreOMenu();
     expect(screen.queryByText("Carregando etiquetas…")).toBeNull();
-    expect(screen.getByRole("menuitemcheckbox", { name: /retorno/ })).toBeInTheDocument();
-    expect(screen.getByRole("menuitemcheckbox", { name: /vip/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "retorno" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "vip" })).toBeInTheDocument();
   });
 });
 
@@ -217,13 +214,13 @@ describe("o menu aberto sobrevive a re-render do pai", () => {
     const { rerender } = render(<InboxFilters value={base} onChange={() => {}} />);
     abrirGavetaDeFiltros();
     await abreOMenu();
-    expect(screen.getByRole("menuitemcheckbox", { name: /vip/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "vip" })).toBeInTheDocument();
 
     // Um re-render do pai: objeto novo de filtros e callback novo, como
     // `InboxLayout` faz a cada mudança de estado.
     rerender(<InboxFilters value={{ ...base }} onChange={() => {}} />);
 
-    expect(screen.getByRole("menuitemcheckbox", { name: /vip/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "vip" })).toBeInTheDocument();
   });
 
   it("o filtro virando vazio com o menu aberto NÃO arranca o menu da tela", async () => {
@@ -246,6 +243,6 @@ describe("o menu aberto sobrevive a re-render do pai", () => {
     tagsDoContatoRef.current = [];
     rerender(<InboxFilters value={{ ...base }} onChange={() => {}} />);
 
-    expect(screen.getByRole("menuitem", { name: "Todas as tags" })).toBeInTheDocument();
+    expect(within(gatilho()!).getByRole("button", { name: "Todas" })).toBeInTheDocument();
   });
 });

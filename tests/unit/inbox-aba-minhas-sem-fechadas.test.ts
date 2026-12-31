@@ -68,14 +68,15 @@ describe("tabToFilter — o que cada aba significa", () => {
 
   it("a aba do automático pergunta a régua do MOTOR, não `ai_handling`", () => {
     // `ai_handling` é escrito por UM caminho só em produção (a volta pelo botão
-    // "Devolver ao automático"), e por isso a aba mostrava 2 enquanto o robô
+    // "Devolver para a IA"), e por isso a aba mostrava 2 enquanto o robô
     // atendia 47.
     expect(tabToFilter("ai")).toEqual({ comando: ["automatico"] });
   });
 
   it("as outras abas não ganham o filtro de tabela", () => {
     expect(tabToFilter("unassigned").exclude_finished).toBeUndefined();
-    expect(tabToFilter("all").exclude_finished).toBeUndefined();
+    // "Todas" agora são as abertas, em blocos: o passado fica no filtro.
+    expect(tabToFilter("all").exclude_finished).toBe(true);
     expect(tabToFilter("ai").exclude_finished).toBeUndefined();
   });
 });

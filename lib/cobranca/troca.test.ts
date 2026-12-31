@@ -242,7 +242,7 @@ describe("trocarPlanoDaOrg", () => {
   });
 
   it("⭐ outra moeda (migration 9332) com assinatura viva no provedor: 422 troca_de_moeda, nem a empresa nem o dono trocam", async () => {
-    // Regra do ArvisX (migration 9801): a recusa vale quando há assinatura no
+    // Regra do EasyConnect (migration 9801): a recusa vale quando há assinatura no
     // provedor; no teste grátis sem assinatura a moeda pode mudar (ver o bloco
     // "troca e moeda do plano").
     m.linha = { ...PAGANDO };

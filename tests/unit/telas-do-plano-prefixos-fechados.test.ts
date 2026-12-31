@@ -6,7 +6,7 @@ import { interfaceDoPlanoSchema } from "@/lib/schemas/cobranca-plano";
 import { PLANOS, type NomeDoPlano } from "../helpers/distribuicao-dos-planos";
 
 /**
- * OS PREFIXOS QUE A AUDITORIA DE 11/11/2026 ACHOU ABERTOS (ArvisX).
+ * OS PREFIXOS QUE A AUDITORIA DE 11/11/2026 ACHOU ABERTOS (EasyConnect).
  *
  * Doze prefixos de `/api/v1` estavam livres "por dúvida". No Essencial dava
  * para criar Comanda (POST /api/v1/financeiro/comandas) e ler

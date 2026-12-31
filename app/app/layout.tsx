@@ -1,6 +1,6 @@
 import { InterfaceRefresh } from "@/hooks/auth/InterfaceRefresh";
 import { redirect } from "next/navigation";
-import { cookies, headers } from "next/headers";
+import { headers } from "next/headers";
 import {
   exigirProvaDeMfa,
   isMfaEnrolled,
@@ -263,7 +263,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         vaiAoWizard = !convidador;
       }
       if (vaiAoWizard) {
-        // Roteiro guiado (ArvisX, `ONBOARDING_GUIADO=on`): depois das boas-vindas a
+        // Roteiro guiado (EasyConnect, `ONBOARDING_GUIADO=on`): depois das boas-vindas a
         // pessoa entra no CRM e termina de montar a empresa aqui dentro, com o
         // guia ao lado. A leitura a mais só acontece neste caminho, que acaba
         // quando o onboarding acaba. Desligado, o portão é o de sempre.
@@ -448,10 +448,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     );
   }
 
-  // Read sidebar collapsed state SSR to avoid flash.
-  const store = await cookies();
-  const collapsed = store.get("sidebar_collapsed")?.value === "1";
-
   const impersonating = user.support ? {
     agencyId: user.support.agency_id, tenantId: user.support.organization_id, tenantName: user.support.name,
     expiresAt: user.support.expires_at, accessMode: user.support.access_mode,
@@ -483,14 +479,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <AtalhosDoMenuProvider atalhos={atalhos}>
       <VoiceCallProvider>
         <AppShell
-          sidebarCollapsed={collapsed}
           podeAtender={Boolean(activeOrg && roleAtLeast(activeOrg.role, "agent"))}
         >
           {guiaDoOnboarding}
           {children}
         </AppShell>
         {vixLigado ? <PainelDoVix /> : null}
-        {/* ArvisX: a janela flutuante do Assistente gerencial fica desligada (o Vix é o assistente). */}
+        {/* EasyConnect: a janela flutuante do Assistente gerencial fica desligada (o Vix é o assistente). */}
         {janelaFlutuanteDoAssistenteLigada() &&
           activeOrg?.capacidades_ligadas?.includes("assistente_do_crm") &&
           user.support?.access_mode !== "support_readonly" &&

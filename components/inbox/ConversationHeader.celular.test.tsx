@@ -76,7 +76,8 @@ vi.mock("@/components/inbox/ParticipantesDaConversa", () => ({
   DialogoDeConvite: () => null,
 }));
 vi.mock("@/components/inbox/SnoozeButton", () => ({
-  SnoozeButton: () => <button type="button">Lembrar</button>,
+  DialogoLembrar: () => null,
+  ItemLembrar: () => <button type="button">Lembrar</button>,
 }));
 
 function montar(onVoltar = vi.fn(), extra: Record<string, unknown> = {}) {
@@ -131,55 +132,38 @@ describe("cabeçalho da conversa no celular (.chat__head)", () => {
     expect(onVoltar).toHaveBeenCalledTimes(1);
   });
 
-  it("o selo do ciclo de vida fica colado ao nome e a porta da ficha é a identidade", () => {
+  it("Ficha, o botão principal e a fita de quem cuidou estão à vista", () => {
     montar();
-    const linhaDoNome = screen.getByTestId("acao-abrir-ficha").parentElement as HTMLElement;
-    expect(within(linhaDoNome).getByTestId("status-da-conversa-no-celular").textContent).toBe("Aberta");
+    expect(screen.getByRole("button", { name: "Ficha" })).toBeTruthy();
+    expect(screen.getByTestId("fita-da-conversa")).toBeTruthy();
     expect(screen.getByTestId("acao-abrir-ficha").textContent).toContain("Fulana");
-  });
-
-  it("as etiquetas descem para a linha própria embaixo do cabeçalho", () => {
-    montar();
-    const linha = screen.getByTestId("etiquetas-no-celular");
-    expect(within(linha).getByTestId("etiquetas-dublê")).toBeTruthy();
-    // Um componente de etiquetas só: o do lado do nome não é montado.
-    expect(screen.getAllByTestId("etiquetas-dublê")).toHaveLength(1);
-  });
-
-  it("o telefone fica no cabeçalho", () => {
-    montar();
-    expect(screen.getByTestId("acao-ligar")).toBeTruthy();
   });
 });
 
 describe("folha 'Ações da conversa' no celular", () => {
-  it("tem título, a grade de atalhos e os grupos na ordem do protótipo", async () => {
+  it("traz os grupos na ordem do desenho, e cada ação uma vez só", async () => {
     montar();
     const folha = await abrirAFolha();
     expect(folha.hasAttribute("data-folha-no-celular")).toBe(true);
-    expect(within(folha).getByText("Ações da conversa")).toBeTruthy();
-
-    const atalhos = within(folha).getByTestId("atalhos-da-folha");
-    expect(within(atalhos).getByText("Marcar horário")).toBeTruthy();
-    expect(within(atalhos).getByText("Abrir lead")).toBeTruthy();
-    expect(within(atalhos).getByText("Buscar nesta conversa")).toBeTruthy();
-    // A busca e o Marcar horário existem UMA vez só (no atalho, não na lista).
     expect(within(folha).getAllByText("Buscar nesta conversa")).toHaveLength(1);
     expect(within(folha).getAllByText("Marcar horário")).toHaveLength(1);
+    expect(within(folha).getByTestId("acao-ligar-menu")).toBeTruthy();
 
     const texto = folha.textContent ?? "";
-    const ordem = ["Ver contato", "Atendimento", "Liberar conversa", "Transferir…", "Organizar", "Exportar conversa", "Encerrar", "Fechar conversa", "Arquivar"];
+    const ordem = ["Atendimento", "Transferir", "Liberar conversa", "Cliente", "Ver contato", "Organizar", "Baixar em PDF", "Encerrar", "Fechar conversa", "Arquivar"];
     const posicoes = ordem.map((rotulo) => texto.indexOf(rotulo));
     expect(posicoes.every((p) => p >= 0), JSON.stringify(posicoes)).toBe(true);
     expect([...posicoes].sort((a, b) => a - b)).toEqual(posicoes);
   });
 
-  it("cada opção mostra a sub-linha da guia, sem mudar o nome acessível", async () => {
+  it("a guia mora no title, sem mudar o nome acessível", async () => {
     montar();
     const folha = await abrirAFolha();
-    expect(within(folha).getByText("Encerra o atendimento. Depois você pode reabrir a conversa.")).toBeTruthy();
-    expect(within(folha).getByRole("menuitem", { name: "Fechar conversa" })).toBeTruthy();
-    expect(within(folha).getByRole("menuitem", { name: "Transferir…" })).toBeTruthy();
+    expect(within(folha).getByRole("menuitem", { name: "Fechar conversa" })).toHaveAttribute(
+      "title",
+      "Encerra o atendimento. Depois você pode reabrir a conversa.",
+    );
+    expect(within(folha).getByRole("menuitem", { name: "Transferir" })).toBeTruthy();
   });
 
   it("'Atalhos de teclado' fica fora da folha do celular", async () => {
@@ -188,10 +172,10 @@ describe("folha 'Ações da conversa' no celular", () => {
     expect(within(folha).queryByText("Atalhos de teclado")).toBeNull();
   });
 
-  it("conversa encerrada: Reabrir no lugar de Fechar, com a sub-linha", async () => {
+  it("conversa encerrada: Reabrir no lugar de Fechar", async () => {
     montar(vi.fn(), { status: "closed" });
+    expect(screen.getByRole("button", { name: "Reabrir" })).toBeTruthy();
     const folha = await abrirAFolha();
-    expect(within(folha).getByRole("menuitem", { name: "Reabrir conversa" })).toBeTruthy();
     expect(within(folha).queryByRole("menuitem", { name: "Fechar conversa" })).toBeNull();
   });
 });

@@ -81,7 +81,7 @@ describe("lista do admin: selo de risco", () => {
   });
 });
 
-// ArvisX: no visual Órbita a barra usa o token de erro (`bg-error-fg`), não o
+// EasyConnect: no visual Órbita a barra usa o token de erro (`bg-error-fg`), não o
 // `bg-red-500` do upstream; o vermelho é o mesmo papel, com a cor da paleta.
 const VERMELHO_DA_BARRA = "bg-error-fg";
 

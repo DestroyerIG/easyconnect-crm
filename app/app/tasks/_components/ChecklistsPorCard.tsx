@@ -1,221 +1,159 @@
 "use client";
 
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 
+import { showApiError } from "@/components/feedback/ApiErrorToast";
+import { FotoDoContato } from "@/components/kanban/FotoDoContato";
+import { Fita } from "@/components/marca/Fita";
+import { QuadroDaTela } from "@/components/tela/QuadroDaTela";
+import { Liga } from "@/components/tela/SecaoDaTela";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/hooks/i18n/useT";
-import { ArrowsClockwise } from "@/lib/ui/icons";
-import { cn } from "@/lib/utils";
+import { apiClient } from "@/lib/api/client";
 import type { ChecklistDoNegocio, ItemDoChecklist } from "@/lib/tarefas/checklist";
 import type { CardComChecklist } from "@/lib/tarefas/checklists-por-card";
 
-interface Props {
-  /** `agent`+ — a mesma régua de escrita da rota que marca o item. */
-  podeEditar: boolean;
-  /**
-   * Chamado depois de uma marcação bem-sucedida. A aba recarrega a LISTA de
-   * tarefas com isto: o ✔ da lista e o do checklist são o mesmo `crm_tasks.status`,
-   * mas a lista em memória tem a cópia antiga até alguém buscá-la de novo.
-   */
-  aoMudarItem?: () => void;
-}
+/** Dentro de `["crm_tasks"]`: criar, concluir ou apagar uma tarefa relê também esta lista. */
+const CHAVE = ["crm_tasks", "por-negocio"] as const;
 
 /**
- * A VISÃO "POR CARD" DA ABA TAREFAS (#4717, item 3).
+ * TAREFAS POR NEGÓCIO (#4717, item 3): cada negócio que recebeu um plano, com o
+ * que já foi feito e o que falta. A lista vem pronta do servidor
+ * (`/api/v1/tasks/checklists`), pela mesma régua do painel da conversa.
  *
- * Cada negócio que recebeu uma cadência vira um grupo: as etapas na ORDEM do
- * plano, o progresso e o ✔ por item. A lista vem do servidor
- * (`/api/v1/tasks/checklists`), montada pela MESMA régua do painel do Inbox
- * (`lib/tarefas/checklist.ts`) — aqui não há conta de progresso.
- *
- * ═══ MARCAR AQUI É MARCAR LÁ ═══
- *
- * O clique chama a rota que já existia (`POST /leads/[id]/checklist/[tarefaId]`),
- * que grava `crm_tasks.status`. Não existe sincronização a fazer: o item É a
- * tarefa, e o servidor devolve a lista inteira recalculada — o que esta tela
- * desenha é o estado do card, não o que o clique achou que gravou.
+ * Ligar um item aqui É concluir a tarefa: o servidor grava `crm_tasks.status` e
+ * devolve a lista recalculada, que é o que a tela passa a mostrar.
  */
-export function ChecklistsPorCard({ podeEditar, aoMudarItem }: Props) {
+export function ChecklistsPorCard({
+  podeEditar,
+  aoAplicar,
+}: {
+  /** `agent`+, a mesma régua de escrita da rota que marca o item. */
+  podeEditar: boolean;
+  aoAplicar?: () => void;
+}) {
   const t = useT();
-  const [cards, setCards] = useState<CardComChecklist[]>([]);
-  const [carregando, setCarregando] = useState(true);
-  const [falhou, setFalhou] = useState(false);
+  const qc = useQueryClient();
   const [salvando, setSalvando] = useState<string | null>(null);
-
-  const carregar = useCallback(async (signal?: AbortSignal) => {
-    setCarregando(true);
-    try {
-      const res = await fetch("/api/v1/tasks/checklists", { signal });
-      if (!res.ok) throw new Error(String(res.status));
-      const corpo = (await res.json()) as { data?: { cards?: CardComChecklist[] } };
-      setCards(corpo.data?.cards ?? []);
-      setFalhou(false);
-    } catch (err) {
-      if ((err as { name?: string }).name === "AbortError") return;
-      setFalhou(true);
-    } finally {
-      setCarregando(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    const controle = new AbortController();
-    void carregar(controle.signal);
-    return () => controle.abort();
-  }, [carregar]);
+  const q = useQuery({
+    queryKey: CHAVE,
+    refetchOnWindowFocus: true,
+    queryFn: async () => (await apiClient.get<{ data: { cards: CardComChecklist[] } }>("/api/v1/tasks/checklists")).data.cards,
+  });
 
   async function alternar(card: CardComChecklist, item: ItemDoChecklist) {
     if (!podeEditar || salvando) return;
     setSalvando(item.tarefa_id);
     try {
-      const res = await fetch(`/api/v1/leads/${card.lead_id}/checklist/${item.tarefa_id}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ concluido: !item.concluido }),
-      });
-      if (!res.ok) throw new Error(String(res.status));
-      const corpo = (await res.json()) as { data?: { checklist?: ChecklistDoNegocio } };
-      const atualizado = corpo.data?.checklist;
-      if (atualizado) {
-        // O card é substituído pelo que o SERVIDOR devolveu; o resto da lista
-        // fica como está.
-        setCards((atuais) =>
-          atuais.map((atual) =>
-            atual.lead_id === card.lead_id ? { ...atual, checklist: atualizado } : atual,
-          ),
-        );
-      }
-      setFalhou(false);
-      aoMudarItem?.();
-    } catch {
-      // Falha não vira "marcado": o grupo continua com o último estado que o
-      // servidor confirmou e a tela diz que não conseguiu carregar.
-      setFalhou(true);
+      const { checklist } = (
+        await apiClient.post<{ data: { checklist: ChecklistDoNegocio } }>(
+          `/api/v1/leads/${card.lead_id}/checklist/${item.tarefa_id}`,
+          { concluido: !item.concluido },
+        )
+      ).data;
+      qc.setQueryData<CardComChecklist[]>(CHAVE, (atuais) =>
+        atuais?.map((c) => (c.lead_id === card.lead_id ? { ...c, checklist } : c)),
+      );
+      void qc.invalidateQueries({ queryKey: ["crm_tasks"] });
+      void qc.invalidateQueries({ queryKey: ["board"] });
+    } catch (erro) {
+      // Falha não vira "feito": o interruptor continua no último estado que o servidor confirmou.
+      showApiError(erro);
     } finally {
       setSalvando(null);
     }
   }
 
-  if (falhou) {
+  if (q.isPending) {
     return (
-      <div
-        className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center"
-        data-testid="checklists-por-card-erro"
-      >
-        <p className="text-sm font-medium text-destructive">
-          {t("Não foi possível carregar os checklists.")}
-        </p>
-        <Button variant="outline" size="sm" className="mt-3 text-xs" onClick={() => void carregar()}>
-          {t("Tentar novamente")}
-        </Button>
-      </div>
-    );
-  }
-
-  if (carregando) {
-    return (
-      <div className="space-y-3" aria-busy data-testid="checklists-por-card-carregando">
-        {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className="h-24 animate-pulse rounded-lg border bg-card" />
+      <div role="status" aria-label={t("Carregando…")} className="grid gap-[18px] md:grid-cols-3">
+        {[1, 2, 3].map((i) => (
+          <Skeleton key={i} className="quina h-64" />
         ))}
       </div>
     );
   }
-
-  if (cards.length === 0) {
+  if (!q.data) {
     return (
-      <p
-        className="rounded-xl border bg-card p-6 text-sm text-muted-foreground"
+      <QuadroDaTela data-testid="checklists-por-card-erro">
+        <p role="alert" className="mb-3 text-error-fg">
+          {t("Não foi possível carregar as tarefas dos negócios.")}
+        </p>
+        <Button variant="outline" size="sm" onClick={() => void q.refetch()}>
+          {t("Tentar de novo")}
+        </Button>
+      </QuadroDaTela>
+    );
+  }
+  if (q.data.length === 0) {
+    return (
+      <QuadroDaTela
         data-testid="checklists-por-card-vazio"
+        titulo={t("Nenhum plano aplicado ainda")}
+        frase={t("Aplique um plano a um negócio para acompanhar aqui cada tarefa dele.")}
       >
-        {t(
-          "Nenhum checklist por aqui ainda. Aplique um plano de tarefas a um negócio para acompanhar as etapas dele nesta visão.",
-        )}
-      </p>
+        {aoAplicar ? (
+          <Button className="mt-3" variant="outline" onClick={aoAplicar}>
+            {t("Aplicar plano")}
+          </Button>
+        ) : null}
+      </QuadroDaTela>
     );
   }
 
   return (
-    <div className="space-y-4" data-testid="checklists-por-card">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold">{t("Checklists por card")}</h2>
-        <Button
-          variant="outline"
-          size="sm"
-          className="gap-1.5 text-xs"
-          onClick={() => void carregar()}
-          disabled={carregando}
-        >
-          <ArrowsClockwise size={14} aria-hidden />
-          {t("Atualizar")}
-        </Button>
-      </div>
-
-      {cards.map((card) => {
-        const { checklist } = card;
-        const titulo = card.negocio_titulo ?? t("Negócio sem título");
+    <div className="grid items-start gap-[18px] md:grid-cols-2 lg:grid-cols-3" data-testid="checklists-por-card">
+      {q.data.map((card) => {
+        const { concluidos: feitas, total, itens } = card.checklist;
+        const faltam = total - feitas;
+        const negocio = card.negocio_titulo ?? t("Negócio sem título");
+        const nome = card.cliente?.nome ?? negocio;
+        const planos = [...new Set(itens.map((i) => i.plano_nome).filter(Boolean))].join(", ");
+        const textoDasFeitas = (feitas === 1 ? t("1 feita") : t("{n} feitas")).replace("{n}", String(feitas));
+        const textoDasQueFaltam = (faltam === 1 ? t("1 falta") : t("{n} faltam")).replace("{n}", String(faltam));
         return (
-          <section
-            key={card.lead_id}
-            className="rounded-xl border bg-card p-4"
-            data-testid={`checklist-card-${card.lead_id}`}
-          >
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <Link
-                href={`/app/leads/${card.lead_id}/pagina`}
-                className="min-w-0 truncate text-sm font-medium hover:underline"
-              >
-                {titulo}
-              </Link>
-              <span className="text-xs text-muted-foreground">
-                {checklist.concluidos} {t("de")} {checklist.total}{" "}
-                {checklist.total === 1 ? t("concluída") : t("concluídas")}
-              </span>
-            </div>
-
-            <div
-              className="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-muted"
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={checklist.total}
-              aria-valuenow={checklist.concluidos}
-              aria-label={t("Progresso do checklist")}
-            >
-              <div
-                className="h-full rounded-full bg-accent transition-all"
-                style={{
-                  width: `${checklist.total > 0 ? Math.round((checklist.concluidos / checklist.total) * 100) : 0}%`,
-                }}
+          <QuadroDaTela key={card.lead_id} data-testid={`checklist-card-${card.lead_id}`} className="md:px-5 md:py-5">
+            <div className="flex items-center gap-3">
+              <FotoDoContato
+                contactId={card.cliente?.id ?? null}
+                temFoto={false}
+                nome={nome}
+                tamanho="medio"
               />
+              <div className="min-w-0">
+                <h2 className="font-sans text-base leading-snug font-semibold wrap-anywhere" title={negocio}>
+                  {nome}
+                </h2>
+                <p className="text-sm text-text-muted wrap-anywhere">{planos || negocio}</p>
+              </div>
             </div>
-
-            <ul className="space-y-1">
-              {checklist.itens.map((item) => (
-                <li key={item.tarefa_id} className="flex items-start gap-2 text-sm">
-                  <button
-                    type="button"
-                    role="checkbox"
-                    aria-checked={item.concluido}
-                    aria-label={item.titulo}
-                    disabled={!podeEditar || salvando === item.tarefa_id}
-                    onClick={() => void alternar(card, item)}
-                    className="mt-0.5 shrink-0 text-base leading-none disabled:opacity-60"
-                  >
-                    {item.concluido ? "✔" : "○"}
-                  </button>
-                  <span
-                    className={cn(
-                      "min-w-0 flex-1 wrap-anywhere",
-                      item.concluido && "text-muted-foreground line-through",
-                    )}
-                  >
-                    {item.titulo}
-                  </span>
-                </li>
+            <Fita
+              className="mt-3.5 mb-3.5 [--h:30px]"
+              descricao={`${textoDasFeitas}, ${textoDasQueFaltam}`}
+              pedacos={[
+                { cor: "fechado", peso: feitas, texto: textoDasFeitas },
+                { cor: "vazio", peso: faltam, texto: textoDasQueFaltam },
+              ]}
+            />
+            <div className="grid gap-3">
+              {itens.map((item) => (
+                <Liga
+                  key={item.tarefa_id}
+                  id={`item-${item.tarefa_id}`}
+                  nome={item.titulo}
+                  marcado={item.concluido}
+                  desligado={!podeEditar || salvando === item.tarefa_id}
+                  aoMudar={() => void alternar(card, item)}
+                />
               ))}
-            </ul>
-          </section>
+            </div>
+            <Button asChild variant="outline" size="sm" className="mt-4 max-md:w-full">
+              <Link href={`/app/leads/${card.lead_id}/pagina`}>{t("Abrir negócio")}</Link>
+            </Button>
+          </QuadroDaTela>
         );
       })}
     </div>

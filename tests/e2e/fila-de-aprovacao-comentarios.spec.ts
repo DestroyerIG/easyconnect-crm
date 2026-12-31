@@ -1,6 +1,6 @@
 /**
  * FILA DE APROVAÇÃO DO AGENTE DE COMENTÁRIOS — PROVA PELA TELA (entrega 5 da
- * spec `docs/arvisx/specs/agente-de-comentarios.md`, seções 5.7 e 9.2).
+ * spec `docs/easyconnect/specs/agente-de-comentarios.md`, seções 5.7 e 9.2).
  *
  * O caminho de quem usa: o administrador vê o número de sugestões no item
  * "Comentários" do menu, abre "Para aprovar", aprova uma sugestão como está,

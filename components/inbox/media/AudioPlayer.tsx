@@ -42,6 +42,10 @@ function fmt(seconds: number): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
+/** A mesma onda do desenho: riscos de 3px recortados na silhueta de uma fala. */
+const ONDA =
+  "absolute inset-0 bg-[repeating-linear-gradient(90deg,currentColor_0_3px,transparent_3px_7px)] [clip-path:polygon(0_40%,8%_20%,16%_45%,26%_0,36%_30%,48%_10%,58%_38%,70%_5%,82%_32%,100%_42%,100%_60%,82%_70%,70%_95%,58%_62%,48%_90%,36%_70%,26%_100%,16%_55%,8%_80%,0_60%)]";
+
 interface Props {
   messageId: string;
   isOutbound: boolean;
@@ -200,7 +204,7 @@ export function AudioPlayer({ messageId, isOutbound, src, mime }: Props) {
   };
 
   return (
-    <div className="flex w-60 items-center gap-2 py-1">
+    <div className="flex w-[270px] max-w-full items-center gap-2.5 py-0.5">
       {/* Em conversão o src sai do render e é posto à mão (blob:). Por isso o
           React nunca mais o toca: regravar o mesmo src recarregaria o áudio. */}
       <audio
@@ -214,10 +218,8 @@ export function AudioPlayer({ messageId, isOutbound, src, mime }: Props) {
         aria-busy={carregando || undefined}
         onClick={toggle}
         className={cn(
-          "flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors lg:h-9 lg:w-9",
-          isOutbound
-            ? "bg-primary-foreground/20 text-primary-foreground hover:bg-primary-foreground/30"
-            : "bg-primary/10 text-primary hover:bg-primary/20",
+          "flex size-11 shrink-0 items-center justify-center rounded-full transition-colors lg:size-10",
+          isOutbound ? "bg-white text-[#0b34e0] hover:bg-white/90" : "bg-cta text-cta-foreground hover:bg-cta-hover",
         )}
       >
         {carregando ? (
@@ -228,7 +230,14 @@ export function AudioPlayer({ messageId, isOutbound, src, mime }: Props) {
           <Play size={16} weight="fill" aria-hidden />
         )}
       </button>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+      {/* A onda é desenho; quem anda no áudio é o controle deslizante por cima dela. */}
+      <div className="relative h-[22px] min-w-0 flex-1">
+        <span aria-hidden className={cn(ONDA, "opacity-45")} />
+        <span
+          aria-hidden
+          className={ONDA}
+          style={{ maskImage: `linear-gradient(90deg,#000 ${safeDuration ? (current / safeDuration) * 100 : 0}%,transparent 0)` }}
+        />
         <input
           type="range"
           aria-label={t("Progresso do áudio")}
@@ -238,12 +247,13 @@ export function AudioPlayer({ messageId, isOutbound, src, mime }: Props) {
           step="0.1"
           value={current}
           onChange={(e) => seek(Number(e.target.value))}
-          className="h-1 w-full cursor-pointer accent-current"
+          className="absolute inset-0 w-full cursor-pointer opacity-0 [&:focus-visible+span]:opacity-100"
         />
-        <span className="text-xs tabular-nums opacity-70">
-          {fmt(current)} / {fmt(safeDuration)}
-        </span>
+        <span aria-hidden className="pointer-events-none absolute -inset-1 rounded-sm opacity-0 ring-2 ring-current" />
       </div>
+      <span className="text-[15px] font-semibold tabular-nums">
+        {fmt(playing || current > 0 ? current : safeDuration)}
+      </span>
       {/* O alvo tem 44px no toque; a pílula visível continua pequena, por dentro. */}
       <button
         type="button"
@@ -254,9 +264,7 @@ export function AudioPlayer({ messageId, isOutbound, src, mime }: Props) {
         <span
           className={cn(
             "rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums transition-colors",
-            isOutbound
-              ? "bg-primary-foreground/20 text-primary-foreground"
-              : "bg-primary/10 text-primary",
+            "bg-current/10",
           )}
         >
           {RATES[rateIdx]}x

@@ -83,7 +83,7 @@ vi.mock("@/components/kanban/BulkActionBar", () => ({ BulkActionBar: () => null 
 vi.mock("@/components/kanban/ListaDoFunil", () => ({ ListaDoFunil: () => null }));
 vi.mock("@/components/kanban/CalendarioDoFunil", () => ({ CalendarioDoFunil: () => null }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
-// ArvisX: o "Configurar" da área (visual Órbita) lê o menu pelo `useAuth`; o
+// EasyConnect: o "Configurar" da área (visual Órbita) lê o menu pelo `useAuth`; o
 // assunto aqui é a largura do cabeçalho, então o botão sai do caminho.
 vi.mock("@/components/shell/BotaoConfigurarDaArea", () => ({ BotaoConfigurarDaArea: () => null }));
 
@@ -127,7 +127,7 @@ describe("cabeçalho do funil em 768 px com a lateral aberta (#6562)", () => {
   it("o título encolhe/trunca e o grupo de ações pode quebrar entre md e lg", () => {
     montarPagina();
 
-    // ArvisX: o cabeçalho segue o protótipo Órbita — empilha abaixo de `sm` e vira
+    // EasyConnect: o cabeçalho segue o protótipo Órbita — empilha abaixo de `sm` e vira
     // linha de `sm` para cima; o título é "Funil de vendas" e o NOME do funil vem
     // embaixo, no link de trocar. O que o #6562 pede continua valendo: o bloco do
     // título encolhe (`min-w-0`) e o nome trunca; o grupo de ações, abaixo.
@@ -160,7 +160,7 @@ describe("cabeçalho do funil em 768 px com a lateral aberta (#6562)", () => {
     expect(classesDasAcoes).toContain("shrink-0");
 
     // O botão continua no cabeçalho (não some em md) e é um só.
-    // ArvisX: o botão diz "Novo lead" (vocabulário da ArvisX); o alvo é o mesmo.
+    // EasyConnect: o botão diz "Novo lead" (vocabulário da EasyConnect); o alvo é o mesmo.
     const novo = screen.getByTestId("novo-negocio");
     expect(classes(novo)).not.toContain("md:hidden");
   });

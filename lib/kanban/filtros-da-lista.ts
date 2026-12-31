@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { diaDeHojeLocal } from "@/lib/ai/pacing-knobs";
 import { AGENT_OWNER_PREFIX, type LeadFilters, marcadoresDoFiltro } from "@/lib/kanban/filters";
 
 /**
@@ -31,13 +32,27 @@ export interface FiltrosDaLista {
   owner?: string;
   /** Ausente = todos (menos arquivado, que a rota nunca lista). */
   status?: "open" | "won" | "lost";
+  /** Trecho do título, ou do nome, telefone ou e-mail do contato. */
+  busca?: string;
+  /** Só os abertos com fechamento previsto antes deste dia (o "hoje" de quem olha). */
+  atrasadosEm?: string;
+  /** Só os que estão com um agente de IA. */
+  soComIa?: true;
+  motivo?: string;
 }
+
+/** O maior trecho de busca que vai para a rota. */
+const BUSCA_MAX = 80;
 
 /** O recorte da barra que a Lista sabe aplicar. "Todos" vira ausência, não valor. */
 export function filtrosDaLista(f: LeadFilters): FiltrosDaLista {
   const out: FiltrosDaLista = {};
   if (f.owner && f.owner !== "any") out.owner = f.owner;
   if (f.status && f.status !== "all") out.status = f.status;
+  if (f.search?.trim()) out.busca = f.search.trim().slice(0, BUSCA_MAX);
+  if (f.overdueOnly) out.atrasadosEm = diaDeHojeLocal();
+  if (f.iaOnly) out.soComIa = true;
+  if (f.lostReason) out.motivo = f.lostReason;
   return out;
 }
 
@@ -51,11 +66,15 @@ export function paramsDosFiltrosDaLista(f: FiltrosDaLista): string {
   const p = new URLSearchParams();
   if (f.owner) p.set("owner", f.owner);
   if (f.status) p.set("status", f.status);
+  if (f.busca) p.set("q", f.busca);
+  if (f.atrasadosEm) p.set("atrasados_em", f.atrasadosEm);
+  if (f.soComIa) p.set("ia", "1");
+  if (f.motivo) p.set("motivo", f.motivo);
   return p.toString();
 }
 
 /** Os filtros da barra que a Lista AINDA não aplica — nomes estáveis, a tela traduz. */
-export type FiltroForaDaLista = "busca" | "etiqueta" | "atrasados" | "motivo" | "categoria";
+export type FiltroForaDaLista = "etiqueta" | "categoria";
 
 /**
  * Quais filtros ATIVOS a Lista está ignorando. Lista vazia = o que a tela mostra
@@ -63,10 +82,7 @@ export type FiltroForaDaLista = "busca" | "etiqueta" | "atrasados" | "motivo" | 
  */
 export function filtrosForaDaLista(f: LeadFilters): FiltroForaDaLista[] {
   const fora: FiltroForaDaLista[] = [];
-  if (f.search?.trim()) fora.push("busca");
   if (marcadoresDoFiltro(f.tag).length > 0) fora.push("etiqueta");
-  if (f.overdueOnly) fora.push("atrasados");
-  if (f.lostReason) fora.push("motivo");
   if (f.lostCategory) fora.push("categoria");
   return fora;
 }
@@ -99,7 +115,7 @@ const uuid = z.string().uuid();
  */
 export function lerFiltrosDaLista(
   sp: URLSearchParams,
-): { ok: true; filtros: FiltrosDaLista } | { ok: false; campo: "owner" | "status" } {
+): { ok: true; filtros: FiltrosDaLista } | { ok: false; campo: "owner" | "status" | "atrasados_em" } {
   const filtros: FiltrosDaLista = {};
 
   const owner = sp.get("owner")?.trim();
@@ -121,6 +137,18 @@ export function lerFiltrosDaLista(
     }
     filtros.status = status;
   }
+
+  const busca = sp.get("q")?.trim();
+  if (busca) filtros.busca = busca.slice(0, BUSCA_MAX);
+
+  const dia = sp.get("atrasados_em")?.trim();
+  if (dia) {
+    if (!z.string().date().safeParse(dia).success) return { ok: false, campo: "atrasados_em" };
+    filtros.atrasadosEm = dia;
+  }
+  if (sp.get("ia") === "1") filtros.soComIa = true;
+  const motivo = sp.get("motivo")?.trim();
+  if (motivo) filtros.motivo = motivo.slice(0, 500);
 
   return { ok: true, filtros };
 }

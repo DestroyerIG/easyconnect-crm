@@ -327,7 +327,7 @@ describe("NewContactDialog — o contato novo também nasce com etiqueta colorid
     const user = userEvent.setup();
     envolver(<NewContactDialog open onOpenChange={vi.fn()} />);
 
-    await user.type(screen.getByLabelText("Email"), "joana@exemplo.com");
+    await user.type(screen.getByLabelText("E-mail"), "joana@exemplo.com");
     const sugestao = await screen.findByTestId("sugestao-vip");
     await waitFor(() => expect(mesmaCor(sugestao, AZUL)).toBe(true));
 
@@ -352,7 +352,7 @@ describe("NewContactDialog — o contato novo também nasce com etiqueta colorid
     const user = userEvent.setup();
     envolver(<NewContactDialog open onOpenChange={vi.fn()} />);
 
-    await user.type(screen.getByLabelText("Email"), "joana@exemplo.com");
+    await user.type(screen.getByLabelText("E-mail"), "joana@exemplo.com");
     await user.type(campo(), "recompra");
     await user.click(screen.getByRole("button", { name: "Criar contato" }));
 
@@ -380,7 +380,7 @@ describe("NewContactDialog — o contato novo também nasce com etiqueta colorid
     await user.type(campo(), "recompra");
     remontar(false);
     remontar(true);
-    await user.type(screen.getByLabelText("Email"), "joana@exemplo.com");
+    await user.type(screen.getByLabelText("E-mail"), "joana@exemplo.com");
     await user.click(screen.getByRole("button", { name: "Criar contato" }));
 
     await waitFor(() => expect(mutateCriar).toHaveBeenCalled());

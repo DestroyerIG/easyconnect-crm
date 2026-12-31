@@ -1,9 +1,9 @@
 "use client";
 
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
-import { format } from "date-fns";
+import { dataDaFala } from "@/lib/inbox/data-da-fala";
 import { useT } from "@/hooks/i18n/useT";
-import { ArrowBendUpLeft, ArrowBendUpRight, CalendarX, CaretDown, Check, Checks, Clock, DownloadSimple, FileText, PencilSimple, Robot, Trash, WarningOctagon } from "@/lib/ui/icons";
+import { ArrowBendUpLeft, ArrowBendUpRight, CalendarX, Check, Checks, Clock, DownloadSimple, FileText, PencilSimple, Trash, WarningOctagon } from "@/lib/ui/icons";
 import { mediaDownloadSrc } from "@/components/inbox/media/media-utils";
 import { lazy, Suspense, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
@@ -151,6 +151,8 @@ interface Props {
   onReenviar?: (confirmado: boolean) => Promise<void>;
   /** Gerente para cima reenvia mensagem de colega — a mesma régua da rota. */
   podeReenviarDeOutros?: boolean;
+  /** Primeiro nome do cliente; sem ele a linha diz "Cliente". */
+  nomeDoContato?: string | null;
 }
 
 /** Quem tem um motor que reenvia sozinho quando a conexão volta (`redriveQueued`). */
@@ -186,7 +188,7 @@ function AckIndicator({ status, deliveredAt, readAt, paradaSemConexao, saiSozinh
   // em que acontecem (leitura > entrega > status), e o `status` fica como
   // último recurso para o canal que ainda usa o domínio fino.
   if (readAt || status === "read") {
-    return <Checks size={12} weight="bold" className="text-blue-400" aria-label={t("Lida")} />;
+    return <Checks size={12} weight="bold" className="text-[#0a6ea8] dark:text-[#7be7ff] in-data-[tom=equipe]:text-[#7be7ff]" aria-label={t("Lida")} />;
   }
   if (deliveredAt || status === "delivered") {
     return <Checks size={12} weight="bold" className="text-current/70" aria-label={t("Entregue")} />;
@@ -257,6 +259,7 @@ export function MessageBubble({
   onRestaurar,
   onReenviar,
   podeReenviarDeOutros = false,
+  nomeDoContato = null,
 }: Props) {
   const [editando, setEditando] = useState(false);
   // #6413: a apagada pelo atendente entra recolhida na conversa — o corpo só
@@ -308,7 +311,7 @@ export function MessageBubble({
    */
   const daIa = isOutbound && message.sent_via === "ai";
   const naTintaDaMarca = isOutbound && !daIa;
-  const time = format(new Date(message.sent_at), "HH:mm", { locale: localeDaData });
+  const time = dataDaFala(message.sent_at, agora, localeDaData, t);
   const isFailed = message.status === "failed";
   const hasMedia = Boolean(message.media_url || message.media_storage_path);
   // A retenção marcou `metadata.media_status = 'expired'` (migration 0557) e a
@@ -379,8 +382,6 @@ export function MessageBubble({
   // propósito, e o menu não deve ser o atalho de volta a ele.
   const podeBaixar = hasMedia && !apagada && !ocultaNoCrm;
   const temMenu = Boolean(podeResponder || podeEncaminhar || podeBaixar || (podeEditar && onEditar) || podeApagar || podeOcultar || podeReagir);
-  const cartaoDeDocumentoVisivel = hasMedia && message.type === "document"
-    && !editando && !apagada && !ocultaNoCrm;
   const reenvio = onReenviar
     ? reenvioDaMensagem(message, { userId: viewerUserId, podeReenviarDeOutros, agora })
     : "nenhum";
@@ -441,7 +442,7 @@ export function MessageBubble({
       // "Fulano · via {token}": só a palavra "via" passa por `t()`; os nomes
       // são dado do operador e saem como cadastrados — traduzir nome próprio é
       // o mesmo erro de #1046.
-      return emNomeDe.token_name ? `${nome} · ${t("via")} ${emNomeDe.token_name}` : nome;
+      return emNomeDe.token_name ? `${nome} ${t("via")} ${emNomeDe.token_name}` : nome;
     }
     if (message.sent_via === "ai") {
       // #3649: o nome do agente vem GRAVADO na linha, como o de `sent_on_behalf`.
@@ -451,12 +452,12 @@ export function MessageBubble({
       // "IA" passa por `t()`; o nome do agente sai como cadastrado (#1046).
       const gravado = message.metadata?.ai_actor_name;
       const nome = typeof gravado === "string" ? gravado.trim() : "";
-      return nome ? `${t("IA")} · ${nome}` : "IA";
+      return nome ? `${nome}, ${t("IA")}` : t("IA");
     }
     // A REGRA falou, e não a IA: texto fixo de automação, follow-up ou lembrete
     // de agenda (#652). O ramo passou a existir porque o valor passou a ser
     // gravado — antes dele, um rótulo aqui seria promessa sem dado atrás.
-    if (message.sent_via === "automation") return "Automação";
+    if (message.sent_via === "automation") return t("Automação");
     // A integração falou, a IA não. Sem este ramo a bolha omite a autoria e o
     // dono lê a conversa como se tudo tivesse saído do CRM — que é o defeito do
     // #866 visto de dentro da tela.
@@ -471,15 +472,15 @@ export function MessageBubble({
     if (message.sent_via === "system") {
       const nome = nomeDaIntegracaoDaMensagem(message.metadata);
       const prefixo = mensagemInstitucional ? t("Aviso institucional") : t("Integração");
-      return nome ? `${prefixo} · ${nome}` : prefixo;
+      return nome ? `${prefixo} ${nome}` : prefixo;
     }
-    if (message.sent_via === "external_device") return "Celular";
+    if (message.sent_via === "external_device") return t("Celular");
     if (message.sent_via === "user" || message.sent_via === "crm") {
       // "Você" exige as DUAS pontas: saber quem lê e saber quem enviou. Falta
       // qualquer uma, o rótulo cai para "Atendente" — que continua dizendo o
       // que `sent_via` de fato garante (um humano, pelo CRM) sem afirmar uma
       // identidade que o dado não sustenta.
-      if (viewerUserId != null && message.sent_by_user_id === viewerUserId) return "Você";
+      if (viewerUserId != null && message.sent_by_user_id === viewerUserId) return t("Você");
       // #4031: com o nome no PAYLOAD (resolvido uma vez por página na rota, que
       // é quem tem service role), o balão diz QUAL pessoa da equipe falou —
       // "Atendente · Andreia", no mesmo formato de "IA · Clara". Sem nome
@@ -489,7 +490,7 @@ export function MessageBubble({
       const nome = message.sent_by_user_id
         ? primeiroNomeDeQuemEnviou(message.sent_by_user_name)
         : null;
-      return nome ? `${t("Atendente")} · ${nome}` : "Atendente";
+      return nome ?? t("Atendente");
     }
     return null;
   })();
@@ -574,7 +575,7 @@ export function MessageBubble({
       className={cn(
         // `.msg` do protótipo: 10px entre falas (5 + 5) e as laterais do fio
         // (16px, 32px a partir do `lg`).
-        "group flex w-full min-w-0 items-center gap-1 px-4 py-[5px] lg:px-8",
+        "group flex w-full min-w-0",
         isOutbound ? "justify-end" : "justify-start",
       )}
     >
@@ -584,28 +585,24 @@ export function MessageBubble({
         // classe utilitária entrava na conta — foi assim que o painel flutuante
         // fez a spec achar que havia mensagem onde não havia (issue #1318).
         data-testid="message-bubble"
+        data-tom={!isOutbound ? "cliente" : daIa ? "ia" : "equipe"}
         data-dispatch-mode={mensagemInstitucional ? "institutional" : undefined}
         className={cn(
-          "relative max-w-[min(72%,560px)] min-w-0 text-sm leading-[1.45]",
+          "relative max-w-[72%] min-w-0 text-[15px] leading-[1.45] max-md:max-w-[86%]",
           isBareSticker
             ? "px-0 py-0"
             : cn(
                 // `.msg__bubble`: 9×12 de respiro, raio 14, borda de 1px.
-                "rounded-[14px] border px-3 py-[9px]",
-                temMenu && "pr-8",
-                // A área de toque da seta ocupa 48px. O documento precisa
-                // terminar antes dela, inclusive quando o cartão encolhe.
-                temMenu && cartaoDeDocumentoVisivel && "pointer-coarse:pr-12 pointer-coarse:max-w-[85%]",
+                "px-[15px] py-2.5",
                 !isOutbound
-                  ? "rounded-bl-[4px] border-border bg-surface text-foreground"
+                  ? "rounded-[4px_18px_18px_18px] bg-white text-foreground shadow-[0_1px_3px_rgba(7,26,120,.12)] dark:bg-[#131e4a] dark:shadow-[0_1px_3px_rgba(0,4,24,.26)]"
                   : daIa
-                    ? "rounded-br-[4px] border-ouro-linha bg-ouro-fundo text-foreground"
-                    : "rounded-br-[4px] border-primary bg-primary text-primary-foreground",
+                    ? "rounded-[18px_4px_18px_18px] bg-[#c9f2ff] text-foreground dark:bg-[#0e496b]"
+                    : "rounded-[18px_4px_18px_18px] bg-cta text-cta-foreground",
               ),
           // O pulo da agenda não é falha: o selo diz isso, e a moldura de erro
           // diria o contrário (#3850).
-          isFailed && !pulo && "border border-destructive",
-          // Apagada sai das cores da DIREÇÃO e vai para o CINZA: a diferença
+                    // Apagada sai das cores da DIREÇÃO e vai para o CINZA: a diferença
           // entre o que foi apagado e o que está vivo tem de ser vista de
           // relance, e o fundo é justamente o que diz de quem é a mensagem —
           // trocá-lo é o ponto.
@@ -628,14 +625,13 @@ export function MessageBubble({
               <button type="button" aria-label={t("Opções da mensagem")} disabled={ocupado}
                 onClick={() => setReacoesFrequentes(cincoMaisUsados(lerContagens()))}
                 className={cn(
-                  "absolute right-1 top-1 z-10 rounded-md p-0.5 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-1",
+                  "absolute top-1/2 z-10 -mt-[22px] flex size-11 items-center justify-center gap-[3px] rounded-full text-text-muted transition-opacity hover:text-text focus-visible:outline-2 focus-visible:outline-offset-1",
                   // No toque, a área que pega o dedo passa a ~48px sem mudar o desenho:
                   // a setinha é o único caminho para "Responder a esta mensagem".
-                  "pointer-coarse:before:absolute pointer-coarse:before:-inset-3.5 pointer-coarse:before:content-['']",
+                  isOutbound ? "right-full" : "left-full",
                   "opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100",
-                  naTintaDaMarca ? "text-primary-foreground hover:bg-primary-foreground/15" : "text-muted-foreground hover:bg-background/70",
                 )}>
-                <CaretDown size={16} weight="bold" aria-hidden />
+                {[0, 1, 2].map((i) => <i key={i} aria-hidden className="size-[5px] rounded-full bg-current" />)}
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align={isOutbound ? "end" : "start"} sideOffset={4}
@@ -768,40 +764,68 @@ export function MessageBubble({
             </span>
           </CitacaoDaBolha>
         )}
-        {remetente && (
-          <p
-            className={cn(
-              "mb-0.5 text-xs font-medium text-muted-foreground",
-              corDoRemetente &&
-                "font-semibold text-[color:var(--cor-participante)] dark:text-[color:var(--cor-participante-escuro)]",
-            )}
-            style={
-              corDoRemetente
-                ? ({
-                    "--cor-participante": corDoRemetente.claro,
-                    "--cor-participante-escuro": corDoRemetente.escuro,
-                  } as CSSProperties)
-                : undefined
-            }
-          >
-            {rotuloDoRemetente(remetente)}
-          </p>
-        )}
-        {senderLabel && (
-          <div className={cn("mb-0.5 flex min-w-0 max-w-full items-center gap-1 text-[11px] font-semibold", daIa ? "text-ouro-texto" : "opacity-80")}>
-            {message.sent_via === "ai" ? (
-              <Robot size={10} weight="duotone" aria-hidden />
-            ) : null}
-            {/*
-              `truncate` + `min-w-0` no pai: o rótulo pode ganhar um NOME
-              (#4031, "Atendente · Andreia") e o nome vem do cadastro de quem
-              usa o sistema, fora do nosso controle. Num fio estreito — a
-              gaveta do inbox no celular — o corte é do TEXTO, nunca do balão.
-            */}
-            <span className="truncate">{senderLabel && t(senderLabel)}</span>
-          </div>
-        )}
-
+        <div
+          data-testid="linha-da-fala"
+          className={cn(
+            "mb-px flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 text-[13px]",
+            // A linha acompanha o FUNDO: na bolha apagada o tom claro do envio sumiria.
+            apagada || !isOutbound
+              ? "text-text-muted"
+              : daIa
+                ? "text-[#0a4a70] dark:text-[#9be8ff]"
+                : "text-cta-foreground/85",
+          )}
+        >
+          <span className="min-w-0 truncate">
+            <span
+              data-testid="quem-falou"
+              className={cn(
+                corDoRemetente &&
+                  "font-semibold text-[color:var(--cor-participante)] dark:text-[color:var(--cor-participante-escuro)]",
+              )}
+              style={
+                corDoRemetente
+                  ? ({
+                      "--cor-participante": corDoRemetente.claro,
+                      "--cor-participante-escuro": corDoRemetente.escuro,
+                    } as CSSProperties)
+                  : undefined
+              }
+            >
+              {remetente ? rotuloDoRemetente(remetente) : (senderLabel ?? nomeDoContato ?? t("Cliente"))}
+            </span>
+            , <time dateTime={message.sent_at}>{time}</time>
+          </span>
+          {editada && (
+            // Ao lado da hora, não no corpo: o texto mostrado JÁ é o novo, e o
+            // que falta é avisar que ele mudou. Sem isso, um combinado de preço
+            // ou endereço é lido como se sempre tivesse dito aquilo — e a
+            // divergência só aparece quando alguém cobra o que não foi.
+            <span title={t("O autor editou esta mensagem")}>{t("editada")}</span>
+          )}
+          {showCitationButton && (
+            <CitationButton citations={citations} messageId={message.id} />
+          )}
+          {isOutbound && !isFailed && <AckIndicator status={message.status}
+            deliveredAt={message.delivered_at} readAt={message.read_at}
+            paradaSemConexao={paradaSemConexao}
+            saiSozinha={SAI_SOZINHA_QUANDO_VOLTAR.has(message.sent_via)} t={t} />}
+          {pulo && (
+            <TooltipProvider delayDuration={200}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span
+                    data-testid="selo-pulada-pela-agenda"
+                    className="inline-flex items-center gap-0.5 font-semibold"
+                  >
+                    <CalendarX size={10} weight="bold" aria-hidden /> {t("Pulada pela agenda")}
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>{fraseDoPulo}</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          )}
+        </div>
         {editando ? (
           <div ref={editorRef} className="space-y-2">
             <textarea
@@ -951,64 +975,9 @@ export function MessageBubble({
           </>
         )}
 
-        <div
-          className={cn(
-            "mt-1 flex items-center justify-end gap-1 text-xs",
-            // O carimbo acompanha o FUNDO: numa bolha apagada (cinza) o
-            // `primary-foreground` do envio sumiria — hora e check invisíveis
-            // numa bolha que existe justamente para deixar registro.
-            apagada || !naTintaDaMarca ? "text-muted-foreground" : "text-primary-foreground",
-          )}
-        >
-          {editada && (
-            // Ao lado da hora, não no corpo: o texto mostrado JÁ é o novo, e o
-            // que falta é avisar que ele mudou. Sem isso, um combinado de preço
-            // ou endereço é lido como se sempre tivesse dito aquilo — e a
-            // divergência só aparece quando alguém cobra o que não foi.
-            <span title={t("O autor editou esta mensagem")}>{t("editada")}</span>
-          )}
-          <span>{time}</span>
-          {showCitationButton && (
-            <CitationButton citations={citations} messageId={message.id} />
-          )}
-          {isOutbound && !isFailed && <AckIndicator status={message.status}
-            deliveredAt={message.delivered_at} readAt={message.read_at}
-            paradaSemConexao={paradaSemConexao}
-            saiSozinha={SAI_SOZINHA_QUANDO_VOLTAR.has(message.sent_via)} t={t} />}
-          {isFailed && !pulo && (
-            // Provider local: o painel do inbox não tem TooltipProvider ancestral e
-            // este Tooltip só monta em mensagem failed — sem o provider, abrir uma
-            // conversa com falha de envio derrubava o painel inteiro (error boundary).
-            <TooltipProvider delayDuration={200}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span className="inline-flex items-center gap-0.5 font-semibold text-destructive">
-                    <WarningOctagon size={10} weight="fill" aria-hidden /> {t("Falhou")}
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent>{motivoDaFalha}</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          )}
-          {pulo && (
-            <TooltipProvider delayDuration={200}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span
-                    data-testid="selo-pulada-pela-agenda"
-                    className="inline-flex items-center gap-0.5 font-semibold"
-                  >
-                    <CalendarX size={10} weight="bold" aria-hidden /> {t("Pulada pela agenda")}
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent>{fraseDoPulo}</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          )}
-        </div>
         {(isFailed || reenvio !== "nenhum" || pulo) && (
-          <div className="mt-1.5 space-y-1.5 border-t border-current/20 pt-1.5">
-            {isFailed && !pulo && <p data-testid="motivo-da-falha" className="text-xs leading-snug">{motivoDaFalha}</p>}
+          <div className="mt-1 space-y-1">
+            {isFailed && !pulo && <p data-testid="motivo-da-falha" className="text-sm leading-snug">{t("Não enviada.")} {motivoDaFalha}</p>}
             {pulo && (
               // O pulo não tem botão de reenvio: quem decidiu não enviar foi a
               // escolha do fluxo, e insistir por aqui a furaria em silêncio. A
@@ -1033,10 +1002,10 @@ export function MessageBubble({
               </div>
             )}
             {reenvio !== "nenhum" && (
-              <Button size="sm" variant="secondary" disabled={ocupado}
+              <button type="button" disabled={ocupado} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2 disabled:opacity-60"
                 onClick={() => (reenvio === "confirmar" ? setConfirmandoReenvio(true) : void reenviar(false))}>
                 {t("Tentar de novo")}
-              </Button>
+              </button>
             )}
           </div>
         )}
@@ -1081,12 +1050,12 @@ export function MessageBubble({
       <AlertDialog open={apagando} onOpenChange={setApagando}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t("Apagar mensagem para todos?")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("O WhatsApp tentará remover esta mensagem também para o cliente.")}</AlertDialogDescription>
+            <AlertDialogTitle>{t("Apagar para todos?")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("A mensagem sai do CRM e do celular do cliente. Se ele já leu, não dá para desfazer.")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={ocupado}>{t("Cancelar")}</AlertDialogCancel>
-            <Button variant="destructive" disabled={ocupado} onClick={async () => {
+            <Button variant="destructive" data-perigo="" disabled={ocupado} onClick={async () => {
               if (!onApagar) return;
               setOcupado(true);
               try { await onApagar(); setApagando(false); }
@@ -1099,8 +1068,8 @@ export function MessageBubble({
       <AlertDialog open={confirmandoReenvio} onOpenChange={setConfirmandoReenvio}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t("Enviar esta mensagem de novo?")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("Pode ser que esta mensagem já tenha chegado. Confira no WhatsApp do cliente antes de enviar de novo.")}</AlertDialogDescription>
+            <AlertDialogTitle>{t("Enviar de novo?")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("Pode ser que a mensagem já tenha chegado. Confira no celular da empresa antes, para o cliente não receber duas vezes.")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={ocupado}>{t("Cancelar")}</AlertDialogCancel>
@@ -1111,18 +1080,18 @@ export function MessageBubble({
       <AlertDialog open={ocultando} onOpenChange={setOcultando}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t("Ocultar esta mensagem no CRM?")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("A mensagem continua na conversa do cliente e no registro da empresa. Um gestor pode restaurá-la aqui.")}</AlertDialogDescription>
+            <AlertDialogTitle>{t("Ocultar esta mensagem?")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("Ela some só para a equipe. O cliente continua vendo, e um gestor pode mostrar de novo.")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={ocupado}>{t("Cancelar")}</AlertDialogCancel>
-            <Button variant="destructive" disabled={ocupado} onClick={async () => {
+            <Button variant="destructive" data-perigo="" disabled={ocupado} onClick={async () => {
               if (!onOcultar) return;
               setOcupado(true);
               try { await onOcultar(); setOcultando(false); }
               catch { /* O hook já informa a falha; preservar a confirmação. */ }
               finally { setOcupado(false); }
-            }}>{t("Ocultar no CRM")}</Button>
+            }}>{t("Ocultar")}</Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

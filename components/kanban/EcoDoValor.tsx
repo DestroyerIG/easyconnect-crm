@@ -36,10 +36,13 @@ export function EcoDoValor<T extends FieldValues>({
   // antes de salvar, então ele não pode ler o número por outra régua (#3331).
   const centavos = parseReaisToCents(digitado ?? "", moeda);
   if (centavos === null) return null;
+  const escrito = formatValorDoNegocio(centavos, moeda);
+  // Digitado já do jeito certo ("1.290,00"): repetir embaixo só ocuparia lugar.
+  if (escrito.replace(/[^\d.,]/g, "") === (digitado ?? "").trim()) return null;
   // `formatValorDoNegocio`, e NÃO `formatCents`: o negócio guarda o valor ×100
   // em qualquer moeda (é o que `parseReaisToCents` acabou de fazer logo acima),
   // enquanto `formatCents` lê unidades menores. Em moeda sem centavos as duas
   // réguas divergem por cem — o eco mostraria `Gs. 12.500.000` onde o card
   // mostra `Gs. 125.000`.
-  return <p className="text-xs text-muted-foreground">= {formatValorDoNegocio(centavos, moeda)}</p>;
+  return <p className="mt-1 text-sm text-text-muted">= {escrito}</p>;
 }

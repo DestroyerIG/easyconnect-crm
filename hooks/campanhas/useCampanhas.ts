@@ -6,12 +6,13 @@
  * a tela de detalhe RECONSULTA enquanto ela anda e para quando ela para — polling
  * eterno numa campanha concluída é bateria e banco gastos para ver o mesmo número.
  */
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { apiClient } from "@/lib/api/client";
 import type { ContagemDaCampanha, TaxasDaCampanha } from "@/lib/campanhas/metricas";
 import type { FonteDaCampanha } from "@/lib/campanhas/modelo";
+import type { ConversaDoDestinatario, ResumoDaCampanha, VendasDaCampanha } from "@/lib/campanhas/resumo-da-lista";
 import type { StatusDaCampanha } from "@/lib/campanhas/tipos";
 
 export interface CampanhaDaLista {
@@ -32,6 +33,8 @@ export interface CampanhaDaLista {
   /** Migration 0710: `template` = modelo aprovado pelo número oficial; 9334: `email`. */
   message_mode?: "text" | "template" | "email";
   provider_template_name?: string | null;
+  /** Só na lista: quanto saiu, quantos responderam e as vendas. */
+  resumo?: ResumoDaCampanha | null;
 }
 
 export interface CampanhaDetalhada extends CampanhaDaLista {
@@ -100,6 +103,8 @@ export interface Destinatario {
   read_at: string | null;
   replied_at: string | null;
   contacts: { name: string | null; display_name: string | null } | null;
+  /** Só em `useQuemRespondeu`. */
+  conversa?: ConversaDoDestinatario | null;
 }
 
 export interface Metricas {
@@ -107,6 +112,8 @@ export interface Metricas {
   taxas: TaxasDaCampanha;
   progresso: number;
   parcial: boolean;
+  /** `null` = não deu para ler agora. */
+  vendas?: VendasDaCampanha | null;
 }
 
 export interface PreviaDaAudiencia {
@@ -127,14 +134,16 @@ const EM_MOVIMENTO: ReadonlySet<StatusDaCampanha> = new Set([
   "scheduled",
 ]);
 
-export function useCampanhas(filtros: { status?: string; limit?: number }) {
+export function useCampanhas(filtros: { status?: string; busca?: string; limit?: number }) {
   return useInfiniteQuery({
     queryKey: ["campanhas", filtros],
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam }) => {
       const qs = new URLSearchParams();
       if (filtros.status) qs.set("status", filtros.status);
-      qs.set("limit", String(filtros.limit ?? 30));
+      if (filtros.busca) qs.set("busca", filtros.busca);
+      qs.set("resumo", "1");
+      qs.set("limit", String(filtros.limit ?? 20));
       if (pageParam) qs.set("cursor", pageParam);
       try {
         return await apiClient.get<{ data: CampanhaDaLista[]; meta?: { cursor?: string; has_more?: boolean } }>(
@@ -146,6 +155,10 @@ export function useCampanhas(filtros: { status?: string; limit?: number }) {
       }
     },
     getNextPageParam: (ultima) => (ultima.meta?.has_more ? ultima.meta.cursor : undefined),
+    // Com uma campanha andando, a barra dela anda junto.
+    refetchInterval: (q) =>
+      q.state.data?.pages.some((p) => p.data.some((c) => EM_MOVIMENTO.has(c.status))) ? 30_000 : false,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -161,18 +174,19 @@ export function useMetricasDaCampanha(id: string, status?: StatusDaCampanha) {
   return useQuery({
     queryKey: ["campanha-metricas", id],
     queryFn: async () =>
-      (await apiClient.get<{ data: Metricas }>(`/api/v1/campaigns/${id}/metrics`)).data,
+      (await apiClient.get<{ data: Metricas }>(`/api/v1/campaigns/${id}/metrics?vendas=1`)).data,
     refetchInterval: status && EM_MOVIMENTO.has(status) ? 10_000 : false,
   });
 }
 
-export function useDestinatarios(id: string, filtros: { status?: string }) {
+export function useDestinatarios(id: string, filtros: { status?: string; grupo?: string }) {
   return useInfiniteQuery({
     queryKey: ["campanha-destinatarios", id, filtros],
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam }) => {
       const qs = new URLSearchParams();
       if (filtros.status) qs.set("status", filtros.status);
+      if (filtros.grupo) qs.set("grupo", filtros.grupo);
       qs.set("limit", "50");
       if (pageParam) qs.set("cursor", pageParam);
       return await apiClient.get<{
@@ -181,6 +195,23 @@ export function useDestinatarios(id: string, filtros: { status?: string }) {
       }>(`/api/v1/campaigns/${id}/recipients?${qs.toString()}`);
     },
     getNextPageParam: (ultima) => (ultima.meta?.has_more ? ultima.meta.cursor : undefined),
+  });
+}
+
+/** As respostas da campanha, com o que a pessoa disse e quem está com a conversa. */
+export function useQuemRespondeu(id: string, status?: StatusDaCampanha) {
+  return useInfiniteQuery({
+    queryKey: ["campanha-destinatarios", id, "respostas"],
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam }) => {
+      const qs = new URLSearchParams({ grupo: "responderam", conversa: "1", limit: "8" });
+      if (pageParam) qs.set("cursor", pageParam);
+      return await apiClient.get<{ data: Destinatario[]; meta?: { cursor?: string; has_more?: boolean } }>(
+        `/api/v1/campaigns/${id}/recipients?${qs.toString()}`,
+      );
+    },
+    getNextPageParam: (ultima) => (ultima.meta?.has_more ? ultima.meta.cursor : undefined),
+    refetchInterval: status && EM_MOVIMENTO.has(status) ? 30_000 : false,
   });
 }
 

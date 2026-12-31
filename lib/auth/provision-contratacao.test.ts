@@ -19,7 +19,7 @@ let vinculosDaReservada: Array<{ user_id: string; revoked_at: string | null }>;
 /** Quantas inserções de empresa colidem antes de passar (Infinity = todas). */
 let colisoes: number;
 let auditoriaFalha: boolean;
-// ArvisX: sem e-mail confirmado pelo provedor não há empresa (lib/auth/email-confirmado.ts).
+// EasyConnect: sem e-mail confirmado pelo provedor não há empresa (lib/auth/email-confirmado.ts).
 const user = () => ({ id: U, email: "pessoa@example.test", email_confirmed_at: "2026-01-01T00:00:00Z", user_metadata: { org_name: "Empresa fictícia", cobranca_plan_id: P, organization_id: "campo-editavel-ignorado" } });
 const insercoes = () => h.banco.cadeias.filter(c => c.tabela === "organizations" && operacao(c) === "insert")
   .map(c => argumentos(c, "insert")?.[0] as Record<string, unknown>);

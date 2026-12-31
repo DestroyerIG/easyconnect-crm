@@ -64,31 +64,25 @@ import type { CapacidadeDaOrganizacao } from "@/lib/organizacao/capacidades";
  * no metadata gravado — nome estável, nunca rótulo traduzido.
  */
 export const MODULOS_DA_LATERAL = [
-  // A ordem do protótipo aprovado (`contactPanel`): contato (com a carteira
-  // dentro), tags da conversa, o lead em destaque, demandas, tarefas,
-  // follow-up, anúncio, memória, roteiro, empresa, compras e pedidos,
-  // atividade — e, no fim, os blocos que o protótipo acrescenta depois da
-  // atividade (anotações, hospedagem, ofertas) e o acervo. A "Agenda" (o
-  // próximo horário do contato) vem logo depois das tarefas, como no protótipo.
+  // A ordem de fábrica, dentro de cada parte da ficha (`painel-do-contato.tsx`):
+  // primeiro o que serve a toda conversa, depois o que nasce recolhido.
   "contato",
   "carteira",
   "tags",
   "leads",
   "demandas",
-  "tarefas",
   "agenda",
+  "tarefas",
   "followup",
-  "anuncio",
   "memoria",
+  "anotacoes",
+  "anuncio",
   "roteiros",
   "perfil-enriquecido",
   "compras",
   "pedidos",
   "atividade",
-  // Rodada de fidelidade (22/12): as tags do lead e o checklist do card como
-  // seções próprias, na ordem do protótipo (tags, anotações, checklist).
   "tags-do-lead",
-  "anotacoes",
   "checklist",
   "hospedagem",
   "ofertas",

@@ -38,7 +38,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), message: vi.fn() } }));
-// ArvisX: com o jsdom 31.3 o `matchMedia` responde pela largura (1024px é tela
+// EasyConnect: com o jsdom 31.3 o `matchMedia` responde pela largura (1024px é tela
 // larga) e o formulário desenharia o "Salvar rascunho" do computador ao lado do
 // menu do celular montado abaixo. Estes casos medem a tela estreita, como antes.
 vi.mock("@/lib/ui/tela-larga", async (original) => ({

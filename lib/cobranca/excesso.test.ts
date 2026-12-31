@@ -1,5 +1,5 @@
 /**
- * A recusa do plano menor que o uso (ArvisX, etapa 3): diz o número, nunca
+ * A recusa do plano menor que o uso (EasyConnect, etapa 3): diz o número, nunca
  * desconecta nada. "Você tem 5 números conectados, o plano permite 3: desconecte 2."
  */
 import { describe, expect, it } from "vitest";

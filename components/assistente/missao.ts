@@ -2,7 +2,7 @@
  * A MISSÃO DE CADA PASSO DA IMPLANTAÇÃO — para onde o Vix leva, que botão acende,
  * quanto tempo leva e em que partes o passo se divide.
  *
- * Protótipo aprovado em 07/12/2026 (`docs/arvisx/prototipo/vix-painel/missao-pronto-resumo.html`):
+ * Protótipo aprovado em 07/12/2026 (`docs/easyconnect/prototipo/vix-painel/missao-pronto-resumo.html`):
  * "Me leva até lá" abre a tela certa, recolhe o painel num cartão de guia e acende
  * o botão; o cartão acompanha o que acontece na tela (abriu o QR, avança sozinho).
  *
@@ -143,10 +143,10 @@ export function missaoDoPasso(passo: PassoDaImplantacao, ctx: ContextoDaMissao, 
     case "contatos":
       return {
         tela: "/app/contacts",
-        botao: "Importar CSV",
+        botao: "Trazer contatos",
         tempo: "2 min",
         descricao: t("Importe uma planilha ou deixe chegar pelas conversas"),
-        subpassos: [t("Clique em Importar CSV"), t("Escolha a planilha e confira as colunas")],
+        subpassos: [t("Clique em Trazer contatos"), t("Escolha a planilha e confira as colunas")],
         fazPraMim: null,
       };
     case "conhecimento":

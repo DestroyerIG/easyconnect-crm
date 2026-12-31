@@ -48,6 +48,7 @@ const servidor = {
 const URL_DA_CONTAGEM = "/api/v1/conversations/counts";
 
 vi.mock("@/hooks/auth/AuthProvider", () => ({
+  usePermission: () => true,
   useAuth: () => ({ user: { id: "u-1", support: null }, activeOrg: orgRef.current }),
 }));
 // Só a listagem de números é dublada: `channelLabel` do módulo real é quem
@@ -117,9 +118,8 @@ function montar(barra: InboxFiltersValue) {
  * continuam comparando o valor exato ("3" → "2", "8"), então trocar o selo pelo
  * rótulo segue reprovando.
  */
-function contadorDaAbaTodas(): string | null {
-  const aba = screen.getByRole("tab", { name: /Todas/ });
-  return aba.querySelector('[data-testid="contador-da-aba"]')?.textContent ?? null;
+function contadorDaFila(): string | null {
+  return screen.getByRole("button", { name: /Na fila$/ }).querySelector('[data-testid="contador-da-aba"]')?.textContent ?? null;
 }
 
 function perguntasDe(url: string): string[] {
@@ -143,13 +143,13 @@ describe("#998 — o contador de não lidas acompanha a leitura", () => {
     montar(BARRA_SO_NAO_LIDAS);
 
     // A barra desenha a contagem da visão de não lidos: 3.
-    await waitFor(() => expect(contadorDaAbaTodas()).toBe("3"));
+    await waitFor(() => expect(contadorDaFila()).toBe("3"));
 
     // O operador fica na conversa e a leitura é registrada (debounce de 1,5s).
     // Sem o conserto o número fica em "3" aqui — e é isso que o operador via
     // como "contador parado" até recarregar a página (o `refetchInterval` da
     // contagem é de 30s, muito depois de qualquer espera razoável na tela).
-    await waitFor(() => expect(contadorDaAbaTodas()).toBe("2"), { timeout: 8_000 });
+    await waitFor(() => expect(contadorDaFila()).toBe("2"), { timeout: 8_000 });
   });
 
   it("não mexe no número que a leitura de fato não muda", { timeout: 20_000 }, async () => {
@@ -158,7 +158,7 @@ describe("#998 — o contador de não lidas acompanha a leitura", () => {
     // de reperguntar a contagem.
     montar(BARRA_SEM_FILTRO);
 
-    await waitFor(() => expect(contadorDaAbaTodas()).toBe("8"));
+    await waitFor(() => expect(contadorDaFila()).toBe("8"));
 
     // A leitura acontece de verdade (o POST some da fila) e o número continua 8.
     await waitFor(() => expect(perguntasDe(URL_DA_CONTAGEM).length).toBeGreaterThan(0));
@@ -166,7 +166,7 @@ describe("#998 — o contador de não lidas acompanha a leitura", () => {
       () => expect(servidor.consultas.some((u) => u.endsWith("/mark-read"))).toBe(true),
       { timeout: 8_000 },
     );
-    expect(contadorDaAbaTodas()).toBe("8");
+    expect(contadorDaFila()).toBe("8");
   });
 
   it("repergunta TODA contagem da família, não só o sufixo que estava na tela", { timeout: 20_000 }, async () => {
@@ -177,11 +177,11 @@ describe("#998 — o contador de não lidas acompanha a leitura", () => {
     // o número dela não mude.
     montar(BARRA_SEM_FILTRO);
 
-    await waitFor(() => expect(contadorDaAbaTodas()).toBe("8"));
+    await waitFor(() => expect(contadorDaFila()).toBe("8"));
     expect(perguntasDe(URL_DA_CONTAGEM)).toHaveLength(1);
 
     await waitFor(() => expect(perguntasDe(URL_DA_CONTAGEM)).toHaveLength(2), { timeout: 8_000 });
-    expect(contadorDaAbaTodas()).toBe("8");
+    expect(contadorDaFila()).toBe("8");
   });
 });
 

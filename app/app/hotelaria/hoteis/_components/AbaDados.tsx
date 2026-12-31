@@ -3,20 +3,30 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Campo, CAMPO } from "@/components/tela/Campo";
+import { SecaoDaTela } from "@/components/tela/SecaoDaTela";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 
+import { SeletorDeFuso } from "./SeletorDeFuso";
 import { SeletorDeNumero } from "./SeletorDeNumero";
 import { mensagemDoErro, URL_DOS_HOTEIS, type HotelDetalhado } from "./tipos";
 
+/** O `id` do formulário: quem salva é o botão do topo da tela. */
+export const FORMULARIO_DOS_DADOS = "dados-do-hotel";
+
 const hora = (h: string | null) => (h ? h.slice(0, 5) : "");
 
-/** Aba Dados: nome, fuso, horários, link de avaliação e o número de WhatsApp. */
-export function AbaDados({ hotel, aoSalvar }: { hotel: HotelDetalhado; aoSalvar: () => Promise<void> }) {
+/** Nome, fuso, horários, link de avaliação e o número de WhatsApp. */
+export function AbaDados({
+  hotel,
+  aoSalvar,
+  aoOcupar,
+}: {
+  hotel: HotelDetalhado;
+  aoSalvar: () => Promise<void>;
+  aoOcupar: (ocupado: boolean) => void;
+}) {
   const t = useT();
   const [nome, setNome] = useState(hotel.nome);
   const [fuso, setFuso] = useState(hotel.fuso);
@@ -24,12 +34,11 @@ export function AbaDados({ hotel, aoSalvar }: { hotel: HotelDetalhado; aoSalvar:
   const [checkout, setCheckout] = useState(hora(hotel.horario_checkout));
   const [link, setLink] = useState(hotel.link_de_avaliacao ?? "");
   const [numero, setNumero] = useState(hotel.channel_session_id);
-  const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
-    setSalvando(true);
+    aoOcupar(true);
     setErro(null);
     try {
       await apiClient.patch(`${URL_DOS_HOTEIS}/${hotel.id}`, {
@@ -45,45 +54,70 @@ export function AbaDados({ hotel, aoSalvar }: { hotel: HotelDetalhado; aoSalvar:
     } catch (falha) {
       setErro(mensagemDoErro(falha, t("Não foi possível salvar os dados do hotel.")));
     } finally {
-      setSalvando(false);
+      aoOcupar(false);
     }
   }
 
   return (
-    <Card className="p-6">
-      <form className="space-y-4" onSubmit={(e) => void salvar(e)}>
-        <div className="space-y-1">
-          <Label htmlFor="dados-nome">{t("Nome do hotel")}</Label>
-          <Input id="dados-nome" value={nome} maxLength={120} required onChange={(e) => setNome(e.target.value)} />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="dados-fuso">{t("Fuso horário")}</Label>
-          <Input id="dados-fuso" value={fuso} onChange={(e) => setFuso(e.target.value)} />
-        </div>
+    <form id={FORMULARIO_DOS_DADOS} className="grid gap-5" onSubmit={(e) => void salvar(e)}>
+      <SecaoDaTela titulo={t("Dados")} frase={t("O que a IA informa ao hóspede.")}>
+        <Campo nome={t("Nome")} para="dados-nome">
+          <input
+            id="dados-nome"
+            className={CAMPO}
+            value={nome}
+            maxLength={120}
+            required
+            onChange={(e) => setNome(e.target.value)}
+          />
+        </Campo>
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1">
-            <Label htmlFor="dados-checkin">{t("Check-in a partir de")}</Label>
-            <Input id="dados-checkin" type="time" value={checkin} onChange={(e) => setCheckin(e.target.value)} />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="dados-checkout">{t("Check-out até")}</Label>
-            <Input id="dados-checkout" type="time" value={checkout} onChange={(e) => setCheckout(e.target.value)} />
-          </div>
+          <Campo nome={t("Entrada a partir das")} para="dados-checkin">
+            <input
+              id="dados-checkin"
+              type="time"
+              className={CAMPO}
+              value={checkin}
+              onChange={(e) => setCheckin(e.target.value)}
+            />
+          </Campo>
+          <Campo nome={t("Saída até")} para="dados-checkout">
+            <input
+              id="dados-checkout"
+              type="time"
+              className={CAMPO}
+              value={checkout}
+              onChange={(e) => setCheckout(e.target.value)}
+            />
+          </Campo>
         </div>
-        <div className="space-y-1">
-          <Label htmlFor="dados-link">{t("Link de avaliação")}</Label>
-          <Input id="dados-link" type="url" placeholder="https://" value={link} onChange={(e) => setLink(e.target.value)} />
-          <p className="text-xs text-text-muted">{t("Onde o hóspede satisfeito deixa a avaliação pública (Google, TripAdvisor, Booking).")}</p>
-        </div>
-        <div className="space-y-1">
-          <Label>{t("Número de WhatsApp do hotel")}</Label>
-          <SeletorDeNumero valor={numero} onChange={setNumero} />
-        </div>
-        {erro && <p className="text-sm text-destructive">{erro}</p>}
-        <Button type="submit" disabled={salvando || !nome.trim()}>
-          {salvando ? t("Salvando…") : t("Salvar")}
-        </Button>
-      </form>
-    </Card>
+        <Campo
+          nome={t("Link de avaliação")}
+          para="dados-link"
+          opcional
+          ajuda={t("Onde o hóspede satisfeito deixa a avaliação pública (Google, TripAdvisor, Booking).")}
+        >
+          <input
+            id="dados-link"
+            type="url"
+            className={CAMPO}
+            placeholder="https://"
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+          />
+        </Campo>
+        {erro && (
+          <p role="alert" className="text-error-fg">
+            {erro}
+          </p>
+        )}
+      </SecaoDaTela>
+      <SecaoDaTela titulo={t("Mensagens")} frase={t("Por onde e em que horário o CRM fala com o hóspede.")}>
+        <Campo nome={t("Número de WhatsApp do hotel")} para="dados-numero">
+          <SeletorDeNumero id="dados-numero" valor={numero} onChange={setNumero} />
+        </Campo>
+        <SeletorDeFuso id="dados-fuso" valor={fuso} onChange={setFuso} />
+      </SecaoDaTela>
+    </form>
   );
 }

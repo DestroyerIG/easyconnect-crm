@@ -101,7 +101,7 @@ describe("Tarefas › Planos não grava uma lista que a tela não leu", () => {
   });
 });
 
-// ArvisX: Editar e Excluir moram no menu "…" de cada cartão (desenho "Órbita"), não em botões soltos.
+// EasyConnect: Editar e Excluir moram no menu "…" de cada cartão (desenho "Órbita"), não em botões soltos.
 // Os dois casos do upstream abaixo seguem a mesma intenção, abrindo o menu do cartão.
 async function abrirMenuDoPlano(indice: number) {
   cleanupMenusAbertos();

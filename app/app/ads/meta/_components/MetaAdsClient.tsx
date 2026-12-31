@@ -167,7 +167,7 @@ export function MetaAdsClient({ contaPadrao }: Props) {
   return (
     <div className="flex flex-col gap-3 lg:gap-4">
       {/*
-        Painel (protótipo `docs/arvisx/prototipo/dashboards/meta-ads.html`):
+        Painel (protótipo `docs/easyconnect/prototipo/dashboards/meta-ads.html`):
         filtros num cartão, números do período, barras por campanha e a tabela
         inteira no fim. Tudo sai da mesma leitura de campanhas.
       */}

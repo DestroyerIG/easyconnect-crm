@@ -22,17 +22,14 @@
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
+import { CAMPO, Campo } from "@/components/tela/Campo";
+import { Liga, SecaoDaTela } from "@/components/tela/SecaoDaTela";
+import { Selo } from "@/components/tela/Selo";
+import { TabelaDaTela } from "@/components/tela/TabelaDaTela";
+import { TopoDaTela } from "@/components/tela/TopoDaTela";
 import { Button } from "@/components/ui/button";
-import { Aviso } from "@/components/ui/aviso";
-import { Card } from "@/components/ui/card";
-import { CartaoDoKit } from "@/components/ui/kit-do-prototipo";
-import { CONFIGURAR_AGENDA } from "@/components/area/ConfigurarDaArea";
-import { CabecalhoDeConfigurar } from "@/components/shell/CabecalhoDeConfigurar";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
 import {
   useAvisoDeAgendamento,
   useGruposDaConexao,
@@ -57,7 +54,6 @@ import {
 import { ApiError } from "@/lib/api/types";
 import { normalizarTelefoneDeAviso, telefoneDeAvisoValido } from "@/lib/escalacao/estado-do-aviso";
 import { FRASE_DO_ERRO_DO_AVISO } from "@/lib/escalacao/vocabulario-do-aviso";
-import { CheckCircle, PaperPlaneTilt, WarningOctagon } from "@/lib/ui/icons";
 
 const FRASE_DO_ESPACAMENTO =
   "Este número mandou uma mensagem agora há pouco. O WhatsApp exige um intervalo entre elas — tente de novo em alguns segundos.";
@@ -100,17 +96,13 @@ function rascunhoDoEstado(estado: EstadoDaTelaDoAvisoDeAgendamento): Rascunho {
   };
 }
 
-/** Topo das telas de Configurar da Agenda (cliente: as abas leem o papel). */
-export function CabecalhoDoAviso({ titulo }: { titulo: string }) {
+/** O topo da tela. O botão de salvar só existe quando há o que salvar. */
+function Topo({ children }: { children?: ReactNode }) {
   const t = useT();
   return (
-    <CabecalhoDeConfigurar
-      titulo={titulo}
-      area={t("Agenda")}
-      voltarHref="/app/agenda"
-      itens={CONFIGURAR_AGENDA}
-      atual="/app/agenda/avisos"
-    />
+    <TopoDaTela titulo={t("Avisos de horário")} frase={t("Receba no WhatsApp cada mudança e um resumo do dia.")}>
+      {children}
+    </TopoDaTela>
   );
 }
 
@@ -120,42 +112,29 @@ export function AvisoDeAgendamento() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-3">
-        <Skeleton className="h-64 w-full" />
-        <Skeleton className="h-32 w-full" />
+      <div className="grid gap-3.5">
+        <Topo />
+        <Skeleton className="quina h-64 w-full" />
+        <Skeleton className="quina h-32 w-full" />
       </div>
     );
   }
 
   if (error || !estado) {
     return (
-      <Card className="flex items-start gap-3 p-4">
-        <WarningOctagon className="mt-0.5 h-5 w-5 shrink-0 text-destructive" weight="duotone" />
-        <p className="text-sm">
+      <div className="grid gap-5">
+        <Topo />
+        <p role="alert" className="quina border border-border bg-surface p-6">
           {t(
             "Não foi possível abrir esta tela agora. Atualize a página; se continuar, avise quem instalou o sistema.",
           )}
         </p>
-      </Card>
+      </div>
     );
   }
 
-  // `CFG['avisos-agendamento']` do protótipo: título da seção, o aviso azul
-  // com o que chega e a janela da noite, o formulário, o teste e os últimos avisos.
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <h2 className="font-display text-xl leading-[1.2] font-[650]">{t("Aviso de agendamento")}</h2>
-        <p className="text-sm text-text-subtle">{t("Só administradores")}</p>
-      </div>
-      <Aviso tipo="info">
-        {t(
-          "Chega o primeiro nome do cliente, o serviço, o dia e a hora, quem atende e de onde veio: IA, equipe ou Google Agenda.",
-        )}{" "}
-        {t(
-          "Das 22h às 7h não sai aviso, para não acordar ninguém: o que for marcado nesse horário aparece no resumo das 7h. O horário é o da empresa.",
-        )}
-      </Aviso>
+    <div className="grid gap-3.5">
       <FormularioDoAviso key={estado.config?.atualizado_em ?? "sem-configuracao"} estado={estado} />
       <EntregasDoAviso estado={estado} />
     </div>
@@ -241,7 +220,7 @@ function FormularioDoAviso({ estado }: { estado: EstadoDaTelaDoAvisoDeAgendament
     }
   }
 
-  // Descartar (`K.form`): volta ao que está salvo.
+  const mudou = JSON.stringify(rascunho) !== JSON.stringify(rascunhoDoEstado(estado));
   const descartar = () => {
     setRascunho(rascunhoDoEstado(estado));
     setConfirmarContato(null);
@@ -249,271 +228,229 @@ function FormularioDoAviso({ estado }: { estado: EstadoDaTelaDoAvisoDeAgendament
 
   return (
     <>
-    <section className="overflow-hidden rounded-md border border-border bg-surface">
-      <div className="grid gap-4 p-5">
-        <LinhaDeInterruptor
+      <div className="mb-1.5">
+        <Topo>
+          {mudou ? (
+            <Button variant="outline" onClick={descartar} disabled={salvar.isPending}>
+              {t("Descartar")}
+            </Button>
+          ) : null}
+          <Button onClick={() => void enviar(false)} disabled={!podeSalvar}>
+            {salvar.isPending ? t("Salvando…") : t("Salvar alterações")}
+          </Button>
+        </Topo>
+      </div>
+
+      {confirmarContato ? (
+        <div
+          role="alert"
+          className="quina grid gap-3 border border-error/40 bg-surface p-5 shadow-sm"
+          data-testid="confirmar-numero-de-cliente"
+        >
+          <div>
+            <p className="font-semibold">{confirmarContato}</p>
+            <p className="text-text-muted">
+              {t("Esse número passa a ser só da equipe: o que ele mandar deixa de virar atendimento.")}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2.5">
+            <Button variant="destructive" onClick={() => void enviar(true)}>
+              {t("Usar mesmo assim")}
+            </Button>
+            <Button variant="outline" onClick={() => setConfirmarContato(null)}>
+              {t("Escolher outro número")}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      <SecaoDaTela
+        titulo={t("Quando avisar")}
+        frase={t("Das 22h às 7h nada é enviado. O que for marcado nesse horário aparece no resumo das 7h.")}
+      >
+        <Liga
           id="ligado"
-          rotulo={t("Receber avisos de agendamento no WhatsApp")}
+          nome={t("Receber avisos de agendamento no WhatsApp")}
           marcado={rascunho.ligado}
           desligado={!destinoOk}
           aoMudar={(v) => setRascunho((r) => ({ ...r, ligado: v }))}
         >
           {falta ? (
-            <p className="text-[13px] text-warning-fg" data-testid="o-que-falta-para-ligar">
+            <span className="text-espera-texto" data-testid="o-que-falta-para-ligar">
               {falta === "conexao_e_numero"
                 ? t("Para ligar, escolha a conexão que envia e preencha o número que recebe os avisos.")
                 : falta === "conexao"
                   ? t("Para ligar, escolha a conexão que envia os avisos.")
                   : t("Para ligar, preencha o número completo que recebe os avisos.")}
-            </p>
-          ) : null}
-        </LinhaDeInterruptor>
-      </div>
-
-      <div className="grid gap-4 border-t border-border p-5">
-        <h2 className="font-display text-xl leading-[1.2] font-[650]">{t("Quem recebe")}</h2>
-        <div className="flex items-center gap-2.5">
-          <input
-            id="usa-numero-do-caso"
-            type="checkbox"
-            className="size-[18px] accent-primary"
-            checked={usaCaso}
-            disabled={!temAvisoDeCaso || salvar.isPending}
-            onChange={(e) => mudar({ usaNumeroDoCaso: e.target.checked })}
-            aria-label={t("Usar o mesmo número do aviso de caso")}
-          />
-          <Label htmlFor="usa-numero-do-caso" className="text-sm font-normal">
-            {t("Usar o mesmo número do aviso de caso")}
-          </Label>
-        </div>
-        <p className="text-[13px] text-text-subtle" data-testid="numero-do-caso">
-          {temAvisoDeCaso
-            ? `${t("Os avisos vão para")} ${estado.aviso_de_caso?.destino_mascarado}${
-                conexaoDoCaso ? `, ${t("enviados por")} ${conexaoDoCaso.nome}` : ""
-              }. ${t("Se você trocar esse número no aviso de caso, estes avisos acompanham.")}`
-            : t("O aviso de caso ainda não tem número. Escolha abaixo um número só para a agenda.")}
-        </p>
-
-        <div className="grid gap-4 md:grid-cols-2">
-      {!usaCaso ? (
-        <>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="conexao" className="text-[13px] font-semibold">{t("Conexão que envia os avisos")}</Label>
-            <Select
-              value={rascunho.canal}
-              onValueChange={(v) => mudar({ canal: v })}
-              disabled={oferecidas.length === 0}
-            >
-              <SelectTrigger id="conexao" className="w-full">
-                <SelectValue placeholder={t("Escolha um número conectado")} />
-              </SelectTrigger>
-              <SelectContent>
-                {oferecidas.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    {c.nome}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-[13px] text-text-subtle">
-              {oferecidas.length === 0
-                ? t("Nenhum número conectado consegue mandar estes avisos. Conecte um WhatsApp em Conexões.")
-                : t("Só aparecem aqui os números que conseguem mandar uma mensagem a qualquer hora.")}
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="telefone" className="text-[13px] font-semibold">{t("Número que recebe os avisos")}</Label>
-            <Input
-              id="telefone"
-              inputMode="tel"
-              className="w-full"
-              placeholder={telefoneExemplo}
-              value={rascunho.telefone}
-              onChange={(e) => setRascunho((r) => ({ ...r, telefone: normalizarTelefoneDeAviso(e.target.value) }))}
-              aria-invalid={rascunho.telefone !== "" && !telefoneOk}
-            />
-            <p className="text-[13px] text-text-subtle">
-              {t("Comece pelo código do país. Um celular do Brasil fica assim: +55, DDD e o número.")}
-            </p>
-            {rascunho.telefone !== "" && !telefoneOk ? (
-              <p className="text-[13px] text-destructive" data-testid="telefone-invalido">
-                {t("Esse número ainda não está completo.")}
-              </p>
-            ) : null}
-            {numeroPareceDeForaDoBrasil(rascunho.telefone, telefoneExemplo) ? (
-              <p className="text-[13px] text-warning-fg" data-testid="telefone-fora-do-brasil">
-                {t("Esse número não começa com +55. Ele é de fora do Brasil? Se for, pode seguir; se não, comece por +55 e o DDD.")}
-              </p>
-            ) : null}
-          </div>
-        </>
-      ) : null}
-
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="grupo" className="text-[13px] font-semibold">{t("Grupo do WhatsApp que também recebe os avisos")}</Label>
-        <Select
-          value={rascunho.grupo}
-          onValueChange={(v) => setRascunho((r) => ({ ...r, grupo: v }))}
-          disabled={!conexaoQueEnvia || grupos.isLoading}
-        >
-          <SelectTrigger id="grupo" className="w-full" data-testid="grupo-do-aviso">
-            <SelectValue placeholder={t("Nenhum grupo")} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={SEM_GRUPO}>{t("Nenhum grupo")}</SelectItem>
-            {(grupos.data ?? [])
-              .filter((g) => g.presente || g.chatId === rascunho.grupo)
-              .map((g) => (
-                <SelectItem key={g.chatId} value={g.chatId}>
-                  {g.subject ?? g.chatId}
-                </SelectItem>
-              ))}
-            {rascunho.grupo !== SEM_GRUPO &&
-            rascunho.grupo === estado.config?.grupo &&
-            !grupos.data?.some((g) => g.chatId === rascunho.grupo) ? (
-              <SelectItem value={rascunho.grupo}>{t("Grupo salvo")}</SelectItem>
-            ) : null}
-          </SelectContent>
-        </Select>
-        <p className="text-[13px] text-text-subtle">
-          {grupos.isError
-            ? t("Não foi possível listar os grupos desta conexão agora. Confira se ela está conectada.")
-            : t("Opcional. A equipe vê no grupo os mesmos avisos e o resumo das 7h, sem ninguém repassar.")}
-        </p>
-      </div>
-        </div>
-      </div>
-
-      <div className="grid gap-4 border-t border-border p-5">
-        <h2 className="font-display text-xl leading-[1.2] font-[650]">{t("Opções")}</h2>
-        <LinhaDeInterruptor
+            </span>
+          ) : (
+            t("Assim que um horário for marcado, remarcado ou cancelado, com o cliente, o serviço e quem atende.")
+          )}
+        </Liga>
+        <Liga
           id="lembrar-antes"
-          testid="lembrar-antes-do-horario"
-          rotulo={t("Também me lembrar antes de cada horário")}
+          testId="lembrar-antes-do-horario"
+          nome={t("Também me lembrar antes de cada horário")}
           marcado={rascunho.ligado && rascunho.lembrarAntes === true}
           desligado={!rascunho.ligado}
           aoMudar={(v) => setRascunho((r) => ({ ...r, lembrarAntes: v }))}
         >
-            <p className="text-[13px] text-text-subtle">
-              {t(
-                "Nos mesmos horários do lembrete do cliente, definidos em cada tipo de atendimento (por exemplo, 1 dia e 1 hora antes). Se a reunião for pelo Google Meet, o link vai junto.",
-              )}
-            </p>
-            {!rascunho.ligado ? (
-              <p className="text-[13px] text-text-subtle">{t("Ligue os avisos de agendamento acima para usar esta opção.")}</p>
-            ) : null}
-        </LinhaDeInterruptor>
-        <LinhaDeInterruptor
+          {t(
+            "Junto com o lembrete do cliente, com o link quando a reunião for pelo Google Meet.",
+          )}
+        </Liga>
+        <Liga
           id="resumo-so-com-agendamento"
-          testid="resumo-so-com-agendamento"
-          rotulo={t("Enviar o resumo do dia só quando houver agendamento")}
+          testId="resumo-so-com-agendamento"
+          nome={t("Enviar o resumo do dia só quando houver agendamento")}
           marcado={rascunho.ligado && rascunho.resumoSoComAgendamento === true}
           desligado={!rascunho.ligado}
           aoMudar={(v) => setRascunho((r) => ({ ...r, resumoSoComAgendamento: v }))}
         >
-            <p className="text-[13px] text-text-subtle">
-              {t(
-                "No dia sem nenhum horário, o resumo das 7h não sai. Se algo foi marcado, remarcado ou cancelado durante a noite, ele sai mesmo assim. Os avisos de cada horário continuam chegando.",
-              )}
-            </p>
-            {!rascunho.ligado ? (
-              <p className="text-[13px] text-text-subtle">{t("Ligue os avisos de agendamento acima para usar esta opção.")}</p>
-            ) : null}
-        </LinhaDeInterruptor>
-      </div>
+          {t(
+            "Sem horário no dia e sem mudança durante a noite, o resumo das 7h não sai.",
+          )}
+        </Liga>
+      </SecaoDaTela>
 
-      {confirmarContato ? (
-        <div className="border-t border-border p-5">
-        <div
-          className="flex flex-col gap-2 rounded-md border border-error/30 bg-error-bg p-3"
-          data-testid="confirmar-numero-de-cliente"
-        >
-          <p className="text-sm font-medium">{confirmarContato}</p>
-          <p className="text-[13px] text-text-subtle">
-            {t("Esse número passa a ser só da equipe: o que ele mandar deixa de virar atendimento.")}
+      <SecaoDaTela titulo={t("Quem recebe")} frase={t("Um número e, se quiser, um grupo da equipe.")}>
+        <div>
+          <label className="flex min-h-11 items-center gap-3 font-semibold md:min-h-0">
+            <input
+              type="checkbox"
+              className="size-5 flex-none accent-cta"
+              checked={usaCaso}
+              disabled={!temAvisoDeCaso || salvar.isPending}
+              onChange={(e) => mudar({ usaNumeroDoCaso: e.target.checked })}
+            />
+            {t("Usar o mesmo número do aviso de caso")}
+          </label>
+          <p className="mt-1 text-[14.5px] text-text-muted" data-testid="numero-do-caso">
+            {temAvisoDeCaso
+              ? `${t("Os avisos vão para")} ${estado.aviso_de_caso?.destino_mascarado}${
+                  conexaoDoCaso ? `, ${t("enviados por")} ${conexaoDoCaso.nome}` : ""
+                }. ${t("Se você trocar esse número no aviso de caso, estes avisos acompanham.")}`
+              : t("O aviso de caso ainda não tem número. Escolha abaixo um número só para a agenda.")}
           </p>
-          <div className="flex gap-2">
-            <Button variant="destructive" size="sm" onClick={() => void enviar(true)}>
-              {t("Usar mesmo assim")}
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => setConfirmarContato(null)}>
-              {t("Escolher outro número")}
-            </Button>
-          </div>
         </div>
-        </div>
-      ) : null}
 
-      <div className="flex flex-wrap justify-end gap-2 border-t border-border px-5 py-3 max-lg:grid max-lg:grid-cols-2 max-lg:px-4 max-lg:[&>*]:w-full max-lg:[&>*]:min-w-0">
-        <Button variant="outline" onClick={descartar} disabled={salvar.isPending}>
-          {t("Descartar")}
-        </Button>
-        <Button onClick={() => void enviar(false)} disabled={!podeSalvar}>
-          {salvar.isPending ? t("Salvando…") : t("Salvar")}
-        </Button>
-      </div>
-    </section>
-
-    <CartaoDoKit>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" onClick={() => void mandarTeste()} disabled={!jaSalvo || testar.isPending}>
-          <PaperPlaneTilt className="mr-2 h-4 w-4" />
-          {testar.isPending ? t("Enviando…") : t("Enviar teste")}
-        </Button>
-        {testar.data?.enviado || testar.data?.grupo?.enviado ? (
-          <span className="inline-flex items-center gap-1 text-[13px] text-text-subtle" data-testid="teste-enviado-para">
-            <CheckCircle className="h-4 w-4" weight="duotone" />
-            {[
-              testar.data.enviado ? `${t("Enviado para")} ${testar.data.destinoMascarado ?? ""}` : null,
-              testar.data.grupo?.enviado
-                ? `${testar.data.enviado ? t("e para o grupo") : t("Enviado para o grupo")} ${
-                    grupos.data?.find((g) => g.chatId === estado.config?.grupo)?.subject ?? ""
-                  }`
-                : null,
-            ]
-              .filter(Boolean)
-              .join(" ")
-              .trim()}
-          </span>
+        {!usaCaso ? (
+          <>
+            <Campo
+              nome={t("Número")}
+              para="telefone"
+              ajuda={
+                <>
+                  {t("Comece pelo código do país. Um celular do Brasil fica assim: +55, DDD e o número.")}
+                  {rascunho.telefone !== "" && !telefoneOk ? (
+                    <span className="block text-error-fg" data-testid="telefone-invalido">
+                      {t("Esse número ainda não está completo.")}
+                    </span>
+                  ) : null}
+                  {numeroPareceDeForaDoBrasil(rascunho.telefone, telefoneExemplo) ? (
+                    <span className="block text-espera-texto" data-testid="telefone-fora-do-brasil">
+                      {t("Esse número não começa com +55. Ele é de fora do Brasil? Se for, pode seguir; se não, comece por +55 e o DDD.")}
+                    </span>
+                  ) : null}
+                </>
+              }
+            >
+              <input
+                id="telefone"
+                inputMode="tel"
+                className={CAMPO}
+                placeholder={telefoneExemplo}
+                value={rascunho.telefone}
+                onChange={(e) => setRascunho((r) => ({ ...r, telefone: normalizarTelefoneDeAviso(e.target.value) }))}
+                aria-invalid={rascunho.telefone !== "" && !telefoneOk}
+              />
+            </Campo>
+            <Campo
+              nome={t("Conexão que envia os avisos")}
+              para="conexao"
+              ajuda={
+                oferecidas.length === 0
+                  ? t("Nenhum número conectado consegue mandar estes avisos. Conecte um WhatsApp em Conexões.")
+                  : t("Só aparecem aqui os números que conseguem mandar uma mensagem a qualquer hora.")
+              }
+            >
+              <Select value={rascunho.canal} onValueChange={(v) => mudar({ canal: v })} disabled={oferecidas.length === 0}>
+                <SelectTrigger id="conexao" className={CAMPO}>
+                  <SelectValue placeholder={t("Escolha um número conectado")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {oferecidas.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.nome}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Campo>
+          </>
         ) : null}
-      </div>
-      <p className="-mt-2 text-[13px] text-text-subtle">
-        {t("O teste manda uma mensagem de verdade e conta no limite diário desse número. Salve antes de testar.")}
-      </p>
-    </CartaoDoKit>
-    </>
-  );
-}
 
-/** `switch--row` do protótipo: rótulo em negrito (e a dica) à esquerda, interruptor à direita. */
-function LinhaDeInterruptor({
-  id,
-  rotulo,
-  marcado,
-  desligado,
-  aoMudar,
-  children,
-  testid,
-}: {
-  id: string;
-  rotulo: string;
-  marcado: boolean;
-  desligado: boolean;
-  aoMudar: (v: boolean) => void;
-  children?: ReactNode;
-  testid?: string;
-}) {
-  return (
-    <div className="flex items-start justify-between gap-4" data-testid={testid}>
-      <div className="min-w-0 space-y-0.5">
-        <Label htmlFor={id} className="text-sm font-semibold">
-          {rotulo}
-        </Label>
-        {children}
-      </div>
-      <Switch id={id} checked={marcado} disabled={desligado} onCheckedChange={aoMudar} aria-label={rotulo} />
-    </div>
+        <Campo
+          nome={t("Grupo do WhatsApp que também recebe os avisos")}
+          para="grupo"
+          opcional
+          ajuda={
+            grupos.isError
+              ? t("Não foi possível listar os grupos desta conexão agora. Confira se ela está conectada.")
+              : t("A equipe vê no grupo os mesmos avisos e o resumo das 7h, sem ninguém repassar.")
+          }
+        >
+          <Select
+            value={rascunho.grupo}
+            onValueChange={(v) => setRascunho((r) => ({ ...r, grupo: v }))}
+            disabled={!conexaoQueEnvia || grupos.isLoading}
+          >
+            <SelectTrigger id="grupo" className={CAMPO} data-testid="grupo-do-aviso">
+              <SelectValue placeholder={t("Nenhum grupo")} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={SEM_GRUPO}>{t("Nenhum grupo")}</SelectItem>
+              {(grupos.data ?? [])
+                .filter((g) => g.presente || g.chatId === rascunho.grupo)
+                .map((g) => (
+                  <SelectItem key={g.chatId} value={g.chatId}>
+                    {g.subject ?? g.chatId}
+                  </SelectItem>
+                ))}
+              {rascunho.grupo !== SEM_GRUPO &&
+              rascunho.grupo === estado.config?.grupo &&
+              !grupos.data?.some((g) => g.chatId === rascunho.grupo) ? (
+                <SelectItem value={rascunho.grupo}>{t("Grupo salvo")}</SelectItem>
+              ) : null}
+            </SelectContent>
+          </Select>
+        </Campo>
+
+        <div>
+          <Button variant="outline" onClick={() => void mandarTeste()} disabled={!jaSalvo || testar.isPending}>
+            {testar.isPending ? t("Enviando…") : t("Enviar teste")}
+          </Button>
+          {testar.data?.enviado || testar.data?.grupo?.enviado ? (
+            <p className="mt-2 font-semibold" data-testid="teste-enviado-para">
+              {[
+                testar.data.enviado ? `${t("Enviado para")} ${testar.data.destinoMascarado ?? ""}` : null,
+                testar.data.grupo?.enviado
+                  ? `${testar.data.enviado ? t("e para o grupo") : t("Enviado para o grupo")} ${
+                      grupos.data?.find((g) => g.chatId === estado.config?.grupo)?.subject ?? ""
+                    }`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" ")
+                .trim()}
+            </p>
+          ) : null}
+          <p className="mt-2 text-[14.5px] text-text-muted">
+            {t("O teste manda uma mensagem de verdade e conta no limite diário desse número. Salve antes de testar.")}
+          </p>
+        </div>
+      </SecaoDaTela>
+    </>
   );
 }
 
@@ -529,40 +466,41 @@ function dataEHora(instante: Date, fuso: string): string {
 function EntregasDoAviso({ estado }: { estado: EstadoDaTelaDoAvisoDeAgendamento }) {
   const t = useT();
   return (
-    <CartaoDoKit titulo={t("Últimos avisos")} data-testid="entregas-do-aviso-de-agendamento">
+    <section className="mt-3 grid gap-3" data-testid="entregas-do-aviso-de-agendamento">
+      <h2 className="font-display text-[23px] leading-[1.15] font-semibold">{t("Últimos avisos")}</h2>
       {estado.entregas.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="quina border border-border bg-surface p-6 text-text-muted">
           {t("Nenhum aviso ainda. Quando um horário for marcado com o aviso ligado, ele aparece aqui.")}
         </p>
       ) : (
-        <ul className="flex flex-col divide-y">
-          {estado.entregas.map((e) => {
-            const quando = new Date(e.enviado_em ?? e.created_at);
-            const titulo =
-              t(tituloDaEntrega(e.tipo, e.evento));
-            const status = t(FRASE_DO_STATUS_DE_AGENDAMENTO[e.status as StatusDaEntregaDeAgendamento] ?? "Aviso");
-            const erro =
-              e.erro_codigo && e.erro_codigo in FRASE_DO_ERRO_DO_AVISO
-                ? t(FRASE_DO_ERRO_DO_AVISO[e.erro_codigo as keyof typeof FRASE_DO_ERRO_DO_AVISO])
-                : null;
-            return (
-              <li key={e.id} className="flex flex-col gap-0.5 py-2 text-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-medium">{titulo}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {dataEHora(quando, estado.fuso)}
-                  </span>
-                </div>
-                <span className="text-xs text-muted-foreground">
-                  {status}
-                  {e.destino_mascarado ? ` · ${e.destino_mascarado}` : ""}
-                </span>
-                {erro ? <span className="text-xs text-destructive">{erro}</span> : null}
-              </li>
-            );
-          })}
-        </ul>
+        <TabelaDaTela
+          rotulo={t("Últimos avisos")}
+          linhas={estado.entregas}
+          chave={(e) => e.id}
+          colunas={[
+            { nome: t("Aviso"), celula: (e) => <b className="font-semibold">{t(tituloDaEntrega(e.tipo, e.evento))}</b> },
+            {
+              nome: t("Situação"),
+              celula: (e) => {
+                const erro =
+                  e.erro_codigo && e.erro_codigo in FRASE_DO_ERRO_DO_AVISO
+                    ? t(FRASE_DO_ERRO_DO_AVISO[e.erro_codigo as keyof typeof FRASE_DO_ERRO_DO_AVISO])
+                    : null;
+                return (
+                  <>
+                    <Selo tom={erro ? "espera" : e.enviado_em ? "ok" : "neutro"}>
+                      {t(FRASE_DO_STATUS_DE_AGENDAMENTO[e.status as StatusDaEntregaDeAgendamento] ?? "Aviso")}
+                    </Selo>
+                    {erro ? <span className="mt-1 block text-[13.5px] text-text-muted">{erro}</span> : null}
+                  </>
+                );
+              },
+            },
+            { nome: t("Para"), celula: (e) => e.destino_mascarado ?? null },
+            { nome: t("Quando"), celula: (e) => dataEHora(new Date(e.enviado_em ?? e.created_at), estado.fuso) },
+          ]}
+        />
       )}
-    </CartaoDoKit>
+    </section>
   );
 }

@@ -33,13 +33,5 @@ export default async function Page() {
   // não tem coluna própria e nasce nela.
   const moedaDaOrg = await moedaDaOrganizacao(await createClient(), org.orgId);
 
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <Comandas
-        podeLancar={ROLE_RANK[org.role] >= ROLE_RANK.agent}
-        podeEstornar={ROLE_RANK[org.role] >= ROLE_RANK.manager}
-        moedaDaOrg={moedaDaOrg}
-      />
-    </div>
-  );
+  return <Comandas podeLancar={ROLE_RANK[org.role] >= ROLE_RANK.agent} moedaDaOrg={moedaDaOrg} />;
 }

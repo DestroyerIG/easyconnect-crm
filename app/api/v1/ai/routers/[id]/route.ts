@@ -73,7 +73,7 @@ const patchRouterSchema = z.object({
       "passagem_silenciosa deve ser verdadeiro ou falso",
     )
     /**
-     * ArvisX (Equipe pronta) — a passagem ENTRE COLEGAS
+     * EasyConnect (Equipe pronta) — a passagem ENTRE COLEGAS
      * (`config.passagem_entre_colegas`, `lib/agent-engine/agent/passagem-entre-colegas.ts`)
      * mora no mesmo `config` e tem a mesma cerca: só booleano. As duas chaves
      * convivem; a tela manda as duas no mesmo PATCH.

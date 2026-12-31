@@ -1052,11 +1052,6 @@ const DADO_DO_OPERADOR_CONGELADO: { arquivo: string; expressao: string; motivo: 
       "à mão desde o PR #773",
   },
   {
-    arquivo: "components/agenda/DetalheDoCompromisso.tsx",
-    expressao: "label",
-    motivo: "par do array as const dos status de decisão, declarado nas linhas 300-302",
-  },
-  {
     arquivo: "components/agenda/estados.tsx",
     expressao: "motivo",
     motivo:
@@ -1576,16 +1571,9 @@ const CHAVE_DE_RUNTIME_CONGELADA: { arquivo: string; expressao: string; motivo: 
   },
   {
     arquivo: "components/contacts/TimelineView.tsx",
-    expressao: "reasonTrim",
+    expressao: "motivo",
     motivo:
-      "it.reason vindo do payload da linha do tempo (linha 114): dado gravado, não frase de tela",
-  },
-  {
-    arquivo: "components/inbox/MessageBubble.tsx",
-    expressao: "senderLabel",
-    motivo:
-      "rótulo do remetente calculado por IIFE dentro do componente (linha 139): a origem é o dado da " +
-      "mensagem",
+      "it.reason vindo do payload da linha do tempo : dado gravado, não frase de tela",
   },
   {
     arquivo: "components/kanban/FilterBar.tsx",

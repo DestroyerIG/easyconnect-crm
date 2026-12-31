@@ -38,9 +38,9 @@ vi.mock("@/hooks/voice/useVoiceSessionStatus", () => ({
  *
  * `useAuth` e `useAutomaticoAtivo` são mutáveis: o estado do cenário decide o
  * que eles devolvem, senão não haveria como montar "com dono, automático de pé".
- * `SnoozeButton`, `DialButton` e `VideoCallButton` são componentes PRÓPRIOS e
+ * `ItemLembrar`, `DialButton` e `VideoCallButton` são componentes PRÓPRIOS e
  * ficam fora do escopo do #3003 (que é `ConversationHeader.tsx`); o dublê do
- * `SnoozeButton` preserva só o que a PARIDADE mede — que o cabeçalho continua
+ * `ItemLembrar` preserva só o que a PARIDADE mede — que o cabeçalho continua
  * MONTANDO a ação. A guia deles é trabalho dos componentes deles.
  */
 
@@ -107,7 +107,8 @@ vi.mock("@/components/inbox/ParticipantesDaConversa", () => ({
   DialogoDeConvite: () => null,
 }));
 vi.mock("@/components/inbox/SnoozeButton", () => ({
-  SnoozeButton: () => <button type="button">Lembrar</button>,
+  DialogoLembrar: () => null,
+  ItemLembrar: () => <button type="button">Lembrar</button>,
 }));
 
 /**
@@ -119,19 +120,19 @@ vi.mock("@/components/inbox/SnoozeButton", () => ({
  */
 const INVENTARIO = [
   "Buscar nesta conversa",
-  "Assumir conversa",
+  "Assumir",
   "Liberar conversa",
-  "Devolver ao automático",
-  "Pausar o automático",
-  "Transferir…",
+  "Devolver para a IA",
+  "Pausar a IA",
+  "Transferir",
   "Lembrar",
   "Fechar conversa",
-  "Reabrir conversa",
+  "Reabrir",
   "Arquivar",
   "Marcar como pessoal",
   "Desmarcar pessoal",
   "Ver contato",
-  "Exportar conversa",
+  "Baixar em PDF",
 ] as const;
 
 /**
@@ -180,17 +181,17 @@ const CENARIO_MAIS_COMPLETO: Cenario = {
     bot_silenced_until: new Date(Date.now() + 10 * 60_000).toISOString(),
   },
   esperadas: [
-    // Sem "Assumir conversa": desde o #3003 o cabeçalho não oferece assumir a conversa
+    // Sem "Assumir": desde o #3003 o cabeçalho não oferece assumir a conversa
     // que já é sua — era um no-op ao lado de "Liberar conversa" (dois botões, um slot).
     "Liberar conversa",
-    "Devolver ao automático",
-    "Transferir…",
+    "Devolver para a IA",
+    "Transferir",
     "Lembrar",
     "Fechar conversa",
     "Arquivar",
     "Marcar como pessoal",
     "Ver contato",
-    "Exportar conversa",
+    "Baixar em PDF",
   ],
 };
 
@@ -200,14 +201,14 @@ const CENARIOS: Cenario[] = [
     comBusca: true,
     esperadas: [
       "Buscar nesta conversa",
-      "Assumir conversa",
-      "Transferir…",
+      "Assumir",
+      "Transferir",
       "Lembrar",
       "Fechar conversa",
       "Arquivar",
       "Marcar como pessoal",
       "Ver contato",
-      "Exportar conversa",
+      "Baixar em PDF",
     ],
   },
   CENARIO_MAIS_COMPLETO,
@@ -215,40 +216,40 @@ const CENARIOS: Cenario[] = [
     nome: "com dono e o automático de pé — pausar é gesto PRÓPRIO aqui",
     conversa: { assigned_to_user_id: "u2", assignee_kind: "user" },
     esperadas: [
-      "Assumir conversa",
-      "Pausar o automático",
-      "Transferir…",
+      "Assumir",
+      "Pausar a IA",
+      "Transferir",
       "Lembrar",
       "Fechar conversa",
       "Arquivar",
       "Marcar como pessoal",
       "Ver contato",
-      "Exportar conversa",
+      "Baixar em PDF",
     ],
   },
   {
     nome: "encerrada — o par Fechar/Reabrir vira Reabrir",
     conversa: { status: "closed" },
-    esperadas: ["Assumir conversa", "Reabrir conversa", "Arquivar", "Marcar como pessoal", "Ver contato", "Exportar conversa"],
+    esperadas: ["Reabrir", "Arquivar", "Marcar como pessoal", "Ver contato", "Baixar em PDF"],
   },
   {
     nome: "arquivada — arquivar de novo não é gesto que exista",
     conversa: { status: "archived" },
-    esperadas: ["Assumir conversa", "Reabrir conversa", "Marcar como pessoal", "Ver contato", "Exportar conversa"],
+    esperadas: ["Reabrir", "Marcar como pessoal", "Ver contato", "Baixar em PDF"],
   },
   {
     nome: "contato marcado como pessoal — o par inverte",
     contato: { is_personal: true },
     auth: { user: { id: "u1", support: null, is_platform_admin: true } },
     esperadas: [
-      "Assumir conversa",
-      "Transferir…",
+      "Assumir",
+      "Transferir",
       "Lembrar",
       "Fechar conversa",
       "Arquivar",
       "Desmarcar pessoal",
       "Ver contato",
-      "Exportar conversa",
+      "Baixar em PDF",
     ],
   },
 ];
@@ -288,7 +289,7 @@ function montar(cenario: Cenario) {
  *
  * Ela era ancorada em `getByText(ancora).closest("button").parentElement`, com a
  * âncora escolhida por cenário. Isso deixou de funcionar quando as ações
- * secundárias passaram a morar no menu: "Pausar o automático" não está mais no
+ * secundárias passaram a morar no menu: "Pausar a IA" não está mais no
  * DOM com o menu fechado. A âncora nova é o gatilho do ⋯, que existe em TODO
  * estado — é justamente o que garante que nenhuma ação fique sem casa.
  */
@@ -401,7 +402,7 @@ describe("#3003 — guia curta: todo botão da barra diz o que faz", () => {
     // ficam na barra). A régua é a mesma: a guia vai em `title`, e o nome
     // acessível de cada item continua sendo o rótulo que se lê.
     const menu = await abrirOMenu();
-    for (const rotulo of ["Liberar conversa", "Devolver ao automático", "Transferir…", "Fechar conversa"]) {
+    for (const rotulo of ["Liberar conversa", "Devolver para a IA", "Transferir", "Fechar conversa"]) {
       const item = within(menu).getByRole("menuitem", { name: rotulo });
       expect(item.textContent?.trim()).toBe(rotulo);
     }
@@ -452,10 +453,10 @@ describe("#5756 — comentário do YouTube não volta ao automático", () => {
     bot_silenced_until: "infinity",
   };
 
-  it("conversa de comentário calada não oferece Devolver ao automático; a mesma conversa de mensagem oferece", async () => {
+  it("conversa de comentário calada não oferece Devolver para a IA; a mesma conversa de mensagem oferece", async () => {
     montar({ nome: "controle", conversa: calada, esperadas: [] });
     await abrirOMenu();
-    expect(naArea("Devolver ao automático")).toBe(true);
+    expect(naArea("Devolver para a IA")).toBe(true);
     cleanup();
 
     montar({
@@ -464,6 +465,6 @@ describe("#5756 — comentário do YouTube não volta ao automático", () => {
       esperadas: [],
     });
     await abrirOMenu();
-    expect(naArea("Devolver ao automático")).toBe(false);
+    expect(naArea("Devolver para a IA")).toBe(false);
   });
 });

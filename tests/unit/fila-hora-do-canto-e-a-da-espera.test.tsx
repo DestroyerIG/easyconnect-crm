@@ -48,6 +48,8 @@ const base = {
   last_message_at: atividade,
   last_inbound_at: ultimaDoCliente,
   awaiting_since: espera,
+  bot_silenced_until: "infinity",
+  comando_da_conversa: "aguardando",
   last_message_preview: "olá",
   unread_count_for_assignee: 0,
   created_at: criacao,
@@ -106,13 +108,13 @@ describe("fora da Fila, nada muda", () => {
     // Sem este caso, "o relógio sempre mostra `last_inbound_at`" passaria no teste
     // de cima — e a aba Todas, que ordena por atividade recente, ficaria com a
     // coluna de horas fora de ordem de novo, só no sentido oposto.
-    pintar(base);
+    pintar({ ...base, bot_silenced_until: null, comando_da_conversa: "automatico" } as unknown as ConversationWithContact);
     expect(screen.getByText(horaDaAtividade)).toBeInTheDocument();
     expect(screen.queryByText(horaDaEspera)).not.toBeInTheDocument();
   });
 
   it("o rótulo só aparece onde a leitura muda", () => {
-    pintar(base);
+    pintar({ ...base, bot_silenced_until: null, comando_da_conversa: "automatico" } as unknown as ConversationWithContact);
     expect(screen.queryByTitle("Última mensagem do cliente")).not.toBeInTheDocument();
   });
 });

@@ -1,5 +1,5 @@
 /**
- * #3876 — "Mover para fila": o consumidor que faltava do
+ * #3876 — "Transferir para uma fila": o consumidor que faltava do
  * `PUT /api/v1/conversations/[id]/sector`.
  *
  * ─── O que estava medido antes desta fatia ──────────────────────────────────
@@ -44,6 +44,7 @@ vi.mock("@/lib/api/client", () => ({
 vi.mock("@/components/feedback/ApiErrorToast", () => ({ showApiError: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
+  usePermission: () => true,
   useAuth: () => ({
     user: { id: "u1", support: null },
     activeOrg:
@@ -98,7 +99,7 @@ afterEach(() => cleanup());
 describe("#3876 — o item do ⋯ só existe para quem a rota aceita", () => {
   it("agent com o módulo ligado vê o item", () => {
     comMenu(<ItemMoverParaFila encerrada={false} onAbrir={vi.fn()} />);
-    expect(screen.getByTestId("acao-mover-para-fila").textContent).toContain("Mover para fila");
+    expect(screen.getByTestId("acao-mover-para-fila").textContent).toContain("Transferir para uma fila");
   });
 
   it("o separador vem junto com o item — e some junto, sem dobrar o do menu", () => {
@@ -159,7 +160,7 @@ describe("#3876 — o diálogo grava a fila pelo PUT que já existia", () => {
 
     const suporte = await screen.findByRole("button", { name: /Suporte/ });
     fireEvent.click(suporte);
-    fireEvent.click(screen.getByRole("button", { name: "Mover" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mover para a fila" }));
 
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
     expect(put).toHaveBeenCalledWith("/api/v1/conversations/conversa-1/sector", {
@@ -190,7 +191,7 @@ describe("#3876 — o diálogo grava a fila pelo PUT que já existia", () => {
     comQuery(
       <DialogoMoverParaFila conversationId="conversa-1" filaAtual={null} aberto onAbertoChange={vi.fn()} />,
     );
-    const mover = await screen.findByRole("button", { name: "Mover" });
+    const mover = await screen.findByRole("button", { name: "Mover para a fila" });
     expect(mover.hasAttribute("disabled")).toBe(true);
     expect(put).not.toHaveBeenCalled();
   });

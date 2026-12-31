@@ -3,7 +3,7 @@
  *
  * ─── Nada aqui busca dado ────────────────────────────────────────────────────
  *
- * O painel (protótipo `docs/arvisx/prototipo/dashboards/meta-ads.html`) mostra
+ * O painel (protótipo `docs/easyconnect/prototipo/dashboards/meta-ads.html`) mostra
  * totais que hoje quem abre a tela soma à mão. Tudo sai de `LinhaDeCampanha[]`,
  * a mesma lista que desenha a tabela: nenhuma consulta nova à plataforma.
  *

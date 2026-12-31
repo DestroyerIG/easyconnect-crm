@@ -144,7 +144,7 @@ describe("o número sem +55 ganha um aviso que não bloqueia", () => {
   it("número de outro país mostra a pergunta e o Salvar continua livre", () => {
     montar(estado({ telefone: "+15551234567" }));
     expect(screen.getByTestId("telefone-fora-do-brasil").textContent).toContain("Ele é de fora do Brasil?");
-    expect(screen.getByRole("button", { name: "Salvar" })).not.toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: "Salvar alterações" })).not.toHaveProperty("disabled", true);
   });
 
   it("controle: número com +55 não mostra a pergunta", () => {

@@ -30,7 +30,7 @@ import { criarAdaptadorStripe } from "@/lib/cobranca/provedores/stripe";
 import { POST } from "./route";
 
 /**
- * "Sincronizar produtos na Stripe" (Admin › Cobrança › Planos, ArvisX).
+ * "Sincronizar produtos na Stripe" (Admin › Cobrança › Planos, EasyConnect).
  *
  * A rota roda contra o adaptador REAL da Stripe sobre uma conta de mentira COM
  * ESTADO: é o que prova a idempotência de ponta a ponta (rodar duas vezes deixa

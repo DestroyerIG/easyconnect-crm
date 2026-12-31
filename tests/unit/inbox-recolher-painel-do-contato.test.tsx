@@ -135,6 +135,7 @@ vi.mock("@/hooks/inbox/useClaimConversation", () => ({
   useClaimConversation: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock("@/hooks/inbox/useCloseConversation", () => ({
+  useReopenConversation: () => ({ mutate: vi.fn(), isPending: false }),
   useCloseConversation: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 // As irmãs do Inbox não são o alvo e trazem fetch próprio: ficam de fora da conta.
@@ -213,8 +214,8 @@ function grade(): HTMLElement {
 
 // As trilhas da faixa larga (1360px ou mais), a do print de referência: a
 // janela do teste é 1440.
-const trilhaDaFicha = "min-[85rem]:grid-cols-[380px_1fr_340px]";
-const trilhaDoTrilho = "min-[85rem]:grid-cols-[380px_1fr_2.75rem]";
+const trilhaDaFicha = "min-[85rem]:grid-cols-[340px_1fr_316px]";
+const trilhaDoTrilho = "min-[85rem]:grid-cols-[340px_1fr_2.75rem]";
 
 const botaoRecolher = () => screen.getByRole("button", { name: "Recolher painel do contato" });
 const botaoExpandir = () => screen.getByRole("button", { name: "Expandir painel do contato" });

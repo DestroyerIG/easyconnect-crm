@@ -87,7 +87,7 @@ test.describe("Configurações › Aparência", () => {
     ]) {
       expect(await marcador(page, nome), nome).toBeNull();
     }
-    // O menu de fábrica do ArvisX (design "Órbita"): a lateral na cor `--color-sidebar` do
+    // O menu de fábrica do EasyConnect (design "Órbita"): a lateral na cor `--color-sidebar` do
     // tema em uso (branca no claro, #111827 no escuro) e a fonte Onest. No Deskcomm é a
     // superfície branca e a Atkinson.
     const fundoDoMenu = await estiloDe(page, '[data-casca-lugar="lateral"]', "background-color");

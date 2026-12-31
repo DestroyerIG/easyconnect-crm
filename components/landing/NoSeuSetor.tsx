@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 /**
- * "Veja o Arvisx CRM funcionando no seu setor" (landing aprovada em 26/12/2026):
+ * "Veja o EasyConnect CRM funcionando no seu setor" (landing aprovada em 26/12/2026):
  * três setores e seis passos; a tela da direita é a foto real do sistema (conta
  * de teste, nomes e telefones desfocados) daquele setor e daquele passo. As
  * fotos ficam em `public/img/landing/setor/<setor>/<passo>.webp`. Os textos

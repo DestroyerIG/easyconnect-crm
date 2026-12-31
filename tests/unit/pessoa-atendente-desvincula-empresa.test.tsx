@@ -22,6 +22,9 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 import { PersonDetailClient } from "@/app/app/people/[id]/_client";
 import { IdiomaProvider } from "@/lib/i18n/IdiomaProvider";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+const comDados = (tela: React.ReactNode) => <QueryClientProvider client={new QueryClient()}>{tela}</QueryClientProvider>;
 
 beforeEach(() => {
   auth.role = "agent";
@@ -54,13 +57,12 @@ afterEach(() => {
 
 function montar() {
   return render(
-    createElement(IdiomaProvider, { locale: "pt-BR", children: <PersonDetailClient id="p-1" /> }),
+    createElement(IdiomaProvider, { locale: "pt-BR", children: comDados(<PersonDetailClient id="p-1" />) }),
   );
 }
 
 describe("Ficha da pessoa › Remover da empresa", () => {
-  // ArvisX: no visual "Órbita" o Remover mora no menu "Ações de <empresa>" da linha
-  // (ItemDaLista), não num botão solto; o teste abre o menu e procura o item.
+  // O Remover mora no menu "Ações de <empresa>" da linha: o teste abre o menu e procura o item.
   it("o atendente vê o Remover", async () => {
     montar();
     fireEvent.keyDown(await screen.findByRole("button", { name: "Ações de Empresa X" }), { key: "Enter" });

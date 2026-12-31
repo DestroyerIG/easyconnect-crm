@@ -24,7 +24,7 @@ import { ESTADO_LEGIVEL } from "./TabelaDeCampanhas";
 
 /**
  * Os números e os quadros do painel do Meta Ads (protótipo
- * `docs/arvisx/prototipo/ads-desempenho`), somados das linhas que a tabela já
+ * `docs/easyconnect/prototipo/ads-desempenho`), somados das linhas que a tabela já
  * recebeu. Nenhum dado novo: ver `resumo-das-campanhas.ts`. Gasto por dia e
  * comparação com o período anterior pediriam leitura nova e ficaram de fora.
  *

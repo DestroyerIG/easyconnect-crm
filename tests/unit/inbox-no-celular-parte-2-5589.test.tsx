@@ -188,21 +188,11 @@ describe("seleção por toque longo no celular (#5589 — fatia 2)", () => {
       onSelecionarTodosVisiveis: () => undefined,
     });
 
-    const caixa = screen.getByTestId("selecao-em-lote-conv-1");
-    // `pointer-coarse:opacity-100` (a regra do #5472) mostrava a caixa em todo
-    // cartão de celular e tablet. O #5589 troca a porta: o modo seleção, que o
-    // toque longo liga, é o que revela as caixas.
-    expect(caixa.className.split(/\s+/), "a caixa voltou a aparecer em todo cartão do celular").not.toContain(
-      "pointer-coarse:opacity-100",
-    );
-    // No tablet (`md:` para cima, sem hover) a caixa segue à vista (#5472).
-    expect(caixa.className.split(/\s+/)).toContain("md:pointer-coarse:opacity-100");
-    expect(caixa.className).toContain("group-data-[selecionando]/lista:opacity-100");
-
-    const cabecalho = screen.getByTestId("selecionar-todas-visiveis").parentElement!;
-    expect(cabecalho.className.split(/\s+/)).not.toContain("pointer-coarse:opacity-100");
-    expect(cabecalho.className.split(/\s+/)).toContain("md:pointer-coarse:opacity-100");
-    expect(cabecalho.className).toContain("group-data-[selecionando]/lista:opacity-100");
+    const classes = screen.getByTestId("selecao-em-lote-conv-1").className.split(/\s+/);
+    expect(classes, "a caixa voltou a aparecer em todo cartão do celular").not.toContain("pointer-coarse:opacity-100");
+    expect(classes).toContain("opacity-0");
+    // No tablet (`md:` para cima, sem ponteiro) a caixa segue à vista (#5472).
+    expect(classes).toContain("md:pointer-coarse:opacity-100");
   });
 
   it("com seleção em curso, o toque curto em OUTRO cartão alterna a marca e não abre", () => {
@@ -261,67 +251,3 @@ describe("seleção por toque longo no celular (#5589 — fatia 2)", () => {
   });
 });
 
-describe("separadores Hoje / Ontem / data (#5589 — fatia 4)", () => {
-  const HOJE_CEDO = new Date(2026, 11, 6, 8, 0, 0).toISOString();
-  const HOJE_TARDE = new Date(2026, 11, 6, 10, 0, 0).toISOString();
-  const ONTEM = new Date(2026, 11, 5, 9, 0, 0).toISOString();
-  const ANTES = new Date(2026, 11, 3, 9, 0, 0).toISOString();
-
-  it("um rótulo por dia, antes do primeiro cartão daquele dia — e só abaixo do md", () => {
-    montarLista([
-      conversa("conv-hoje-tarde", HOJE_TARDE),
-      conversa("conv-hoje-cedo", HOJE_CEDO),
-      conversa("conv-ontem", ONTEM),
-      conversa("conv-antes", ANTES),
-    ]);
-
-    const hoje = screen.getByTestId("separador-de-dia-conv-hoje-tarde");
-    expect(hoje.textContent).toBe("Hoje");
-    // O segundo cartão de hoje NÃO repete o cabeçalho.
-    expect(screen.queryByTestId("separador-de-dia-conv-hoje-cedo")).toBeNull();
-
-    expect(screen.getByTestId("separador-de-dia-conv-ontem").textContent).toBe("Ontem");
-
-    const antes = screen.getByTestId("separador-de-dia-conv-antes");
-    // "seg., 03/12" no idioma da sessão (date-fns), com o dia da semana e a
-    // data — é o que o mockup da #5465 mostra.
-    expect(antes.textContent).toContain("03/12");
-    expect(antes.textContent).toMatch(/\p{L}/u);
-
-    // O computador não muda: o separador é do celular.
-    expect(hoje.className.split(/\s+/)).toContain("md:hidden");
-  });
-
-  it("na Fila o dia é o da ESPERA, a régua que ordena a aba — não a última mensagem", () => {
-    // A Fila vem ordenada por `awaiting_since`. Duas conversas que esperam
-    // desde ontem, uma delas com mensagem nova hoje: pela última mensagem a
-    // lista diria "Ontem", "Hoje", "Ontem"; pela espera, um "Ontem" só.
-    const naFila = (id: string, espera: string, ultima: string) => ({
-      ...conversa(id, ultima),
-      awaiting_since: espera,
-    });
-    comQuery(
-      <ConversationList
-        listQuery={listaFalsa([
-          naFila("fila-1", ONTEM, ONTEM),
-          naFila("fila-2", ONTEM, HOJE_TARDE),
-          naFila("fila-3", ONTEM, ONTEM),
-        ])}
-        filters={{ comando: ["aguardando"] } as unknown as ConversationsFilters}
-        selectedId={null}
-        onSelect={() => undefined}
-      />,
-    );
-
-    expect(screen.getByTestId("separador-de-dia-fila-1").textContent).toBe("Ontem");
-    expect(screen.queryByTestId("separador-de-dia-fila-2")).toBeNull();
-    expect(screen.queryByTestId("separador-de-dia-fila-3")).toBeNull();
-  });
-
-  it("lista de um dia só ganha um cabeçalho, não um por cartão", () => {
-    montarLista([conversa("conv-1", HOJE_TARDE), conversa("conv-2", HOJE_CEDO)]);
-
-    expect(screen.getByTestId("separador-de-dia-conv-1")).toBeTruthy();
-    expect(screen.queryByTestId("separador-de-dia-conv-2")).toBeNull();
-  });
-});

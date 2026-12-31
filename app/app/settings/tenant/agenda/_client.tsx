@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { TituloDaAgenda } from "@/components/agenda/TituloDaAgenda";
 import { AgendasConectadas } from "@/components/agenda/AgendasConectadas";
 import { AgendasDoOutlook } from "@/components/agenda/AgendasDoOutlook";
@@ -7,7 +8,6 @@ import { AgendaDosColegas } from "@/components/agenda/AgendaDosColegas";
 import type { RegraDosColegasNaAgenda } from "@/lib/agenda/colegas-na-agenda";
 import { MeetComAcessoAberto } from "@/components/agenda/MeetComAcessoAberto";
 import { ClientePelaAgenda } from "@/components/agenda/ClientePelaAgenda";
-import { DiasBloqueados } from "@/components/agenda/DiasBloqueados";
 import { ConfiguracaoDoServico } from "@/components/agenda/ConfiguracaoDoServico";
 
 import { useMoedaDaOrgAtiva } from "@/hooks/auth/AuthProvider";
@@ -1404,7 +1404,11 @@ export function TiposDeAgendamentoClient({
         podeMudar={podeMudarAgendaDosColegas}
       />
       <MeetComAcessoAberto ligadoInicial={meetAbertoLigado} podeMudar={podeMudarMeetAberto}/>
-      <DiasBloqueados podeEditar={podeEditar} usuarioAtualId={usuarioAtualId} pessoas={pessoas} />
+      <p>
+        <Link href="/app/agenda/dias-fechados" className="font-semibold text-cta-forte underline underline-offset-4">
+          {t("Fechar ou abrir um dia")}
+        </Link>
+      </p>
       </div></details>
     </div>
   );

@@ -3,41 +3,22 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CaretLeft } from "@phosphor-icons/react";
-import { Loader2 } from "lucide-react";
-
-import { CONFIGURAR_PROPOSTAS, ConfigurarDaArea } from "@/components/area/ConfigurarDaArea";
-import { ConfigurarNaFolha } from "@/components/crm-celular/ConfigurarNaFolha";
-import { BarraDaSubtela } from "@/components/shell/BarraDaSubtela";
-import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { CAMPO, Campo, MaisOpcoes } from "@/components/tela/Campo";
+import { QuadroDaTela } from "@/components/tela/QuadroDaTela";
+import { TopoDaTela } from "@/components/tela/TopoDaTela";
 import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardFooter,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { useMoedaDaOrgAtiva } from "@/hooks/auth/AuthProvider";
+import { useDataEscrita } from "@/hooks/i18n/useDataEscrita";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
@@ -45,382 +26,355 @@ import type { ApiSuccess } from "@/lib/api/wrappers";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import type { NegocioParaProposta } from "@/lib/propostas/buscar-negocios";
 
+import { CampoDePagamento } from "../_components/CampoDePagamento";
+import { CampoDoNegocio } from "../_components/CampoDoNegocio";
+import { itemEmBranco, itemSemDescricao, linhasParaGravar, type ItemEditavel } from "../_components/itens";
+import { ItensDaProposta } from "../_components/ItensDaProposta";
+import { JanelaDescartar } from "../_components/JanelasDaProposta";
+import { MaisDaProposta } from "../_components/MaisDaProposta";
+import { PapelDaProposta } from "../_components/PapelDaProposta";
+import { Recado } from "../_components/Recado";
+
 interface NewProposalClientProps {
   initialLeads: NegocioParaProposta[];
   /** O negócio da ficha de onde a pessoa veio, mesmo fora da lista inicial. */
   preselectedLead: NegocioParaProposta | null;
   /** `YYYY-MM-DD`, já na validade e no fuso da organização. */
   validadePadrao: string;
-  /** Descartar rascunho é de gestor, como na rota. */
+  /** As condições que a empresa já deixou prontas. */
+  condicoesPadrao?: string | null;
+  /** Gestor: escolhe o modelo, envia e descarta rascunho, como nas rotas. */
   podeDescartar: boolean;
   podeConfigurarTelefones?: boolean;
+}
+
+interface Modelo {
+  slug: string;
+  nome: string;
+  oculto?: boolean;
+}
+
+interface RascunhoAberto {
+  id: string;
+  created_at?: string;
+  drafted_by_agent_id?: string | null;
 }
 
 export function NewProposalClient({
   initialLeads,
   preselectedLead,
   validadePadrao,
+  condicoesPadrao = null,
   podeDescartar,
   podeConfigurarTelefones = false,
 }: NewProposalClientProps) {
   const t = useT();
   const router = useRouter();
+  const dataEscrita = useDataEscrita();
+  const moeda = useMoedaDaOrgAtiva() ?? "BRL";
 
-  const [selecionado, setSelecionado] = useState<NegocioParaProposta | null>(preselectedLead);
+  const [negocio, setNegocio] = useState<NegocioParaProposta | null>(preselectedLead);
   const [situacaoResponsavel, setSituacaoResponsavel] = useState<string | null>(null);
-  const [buscaLead, setBuscaLead] = useState("");
-  const [resultado, setResultado] = useState<NegocioParaProposta[] | null>(null);
-  const [buscando, setBuscando] = useState(false);
-  const [buscaFalhou, setBuscaFalhou] = useState(false);
-  const [titulo, setTitulo] = useState("");
-  const [validUntil, setValidUntil] = useState(validadePadrao);
-  const [condicoes, setCondicoes] = useState("");
-  const [criando, setCriando] = useState(false);
-  const [rascunhoAbertoId, setRascunhoAbertoId] = useState<string | null>(null);
+  const [modelos, setModelos] = useState<Modelo[]>([]);
+  const [modelo, setModelo] = useState("");
+  /** `null` = a pessoa não mexeu, e o título segue o nome do negócio. */
+  const [tituloEscrito, setTituloEscrito] = useState<string | null>(null);
+  const [itens, setItens] = useState<ItemEditavel[]>(() => [itemEmBranco([])]);
+  const [pagamento, setPagamento] = useState<string | null>(null);
+  const [validade, setValidade] = useState(validadePadrao);
+  const [condicoes, setCondicoes] = useState(condicoesPadrao ?? "");
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [descartando, setDescartando] = useState(false);
+  const [rascunho, setRascunho] = useState<{ aberto: RascunhoAberto; enviar: boolean } | null>(null);
 
-  const leadId = selecionado?.id ?? "";
-  const termo = buscaLead.trim();
+  const leadId = negocio?.id ?? "";
+  const cliente = negocio ? rotuloDoContato(negocio.contact) : null;
+  const tituloDoNegocio = negocio
+    ? (negocio.title?.trim() || t("Proposta para {cliente}").replace("{cliente}", () => cliente ?? "")).slice(0, 200)
+    : "";
+  const titulo = tituloEscrito ?? tituloDoNegocio;
   const semNegocios = initialLeads.length === 0 && !preselectedLead;
 
   useEffect(() => {
     if (!leadId) return;
     const controller = new AbortController();
-    apiClient.get<ApiSuccess<{ situacao: string }>>(`/api/v1/proposals/negocios/${leadId}/responsavel`, { signal: controller.signal })
-      .then((res) => { if (!controller.signal.aborted) setSituacaoResponsavel(res.data.situacao); })
-      .catch(() => { if (!controller.signal.aborted) setSituacaoResponsavel(null); });
-    return () => { controller.abort(); };
+    apiClient
+      .get<ApiSuccess<{ situacao: string }>>(`/api/v1/proposals/negocios/${leadId}/responsavel`, { signal: controller.signal })
+      .then((res) => !controller.signal.aborted && setSituacaoResponsavel(res.data.situacao))
+      .catch(() => !controller.signal.aborted && setSituacaoResponsavel(null));
+    return () => controller.abort();
   }, [leadId]);
 
-  function aoDigitarBusca(valor: string) {
-    const mudou = valor.trim() !== termo;
-    setBuscaLead(valor);
-    if (!mudou) return;
-    setResultado(null);
-    setBuscaFalhou(false);
-    setBuscando(valor.trim() !== "");
-  }
-
-  // A busca vai ao servidor: a lista inicial é só uma amostra dos mais recentes.
   useEffect(() => {
-    if (termo === "") return;
+    if (!podeDescartar) return;
     const controller = new AbortController();
-    const espera = setTimeout(() => {
-      apiClient
-        .get<ApiSuccess<NegocioParaProposta[]>>(
-          `/api/v1/proposals/negocios?q=${encodeURIComponent(termo)}`,
-          { signal: controller.signal },
-        )
-        .then((res) => {
-          if (controller.signal.aborted) return;
-          setResultado(res.data);
-          setBuscando(false);
-        })
-        .catch((erro: unknown) => {
-          if (controller.signal.aborted) return;
-          setBuscando(false);
-          setBuscaFalhou(true);
-          showApiError(erro);
-        });
-    }, 300);
-    return () => {
-      clearTimeout(espera);
-      controller.abort();
-    };
-  }, [termo]);
+    apiClient
+      .get<ApiSuccess<Modelo[]>>("/api/v1/settings/proposal-templates", { signal: controller.signal })
+      .then((res) => !controller.signal.aborted && setModelos((res.data ?? []).filter((m) => !m.oculto)))
+      .catch(() => {
+        // sem a lista, o modelo é escolhido no rascunho
+      });
+    return () => controller.abort();
+  }, [podeDescartar]);
 
-  const encontrados = termo === "" ? initialLeads : (resultado ?? []);
-  // O escolhido continua na lista mesmo fora da busca, senão o Select o apaga.
-  const opcoes =
-    selecionado && !encontrados.some((l) => l.id === selecionado.id)
-      ? [selecionado, ...encontrados]
-      : encontrados;
+  const paraGravar = linhasParaGravar(itens);
+  const mexeu =
+    paraGravar.length > 0 ||
+    tituloEscrito !== null ||
+    pagamento !== null ||
+    modelo !== "" ||
+    condicoes !== (condicoesPadrao ?? "") ||
+    validade !== validadePadrao ||
+    negocio?.id !== preselectedLead?.id;
 
-  function getLeadLabel(lead: NegocioParaProposta): string {
-    const nomeContato = rotuloDoContato(lead.contact);
-    const tituloNegocio = lead.title ? `${lead.title} — ` : "";
-    return `${tituloNegocio}${nomeContato}`;
-  }
+  async function criar(enviar: boolean) {
+    setErro(null);
+    if (!leadId) return setErro(t("Escolha o cliente da proposta."));
+    if (!titulo.trim()) return setErro(t("Escreva o título da proposta."));
+    const semNome = itemSemDescricao(paraGravar);
+    if (semNome) return setErro(t("Preencha a descrição do item {n}.").replace("{n}", String(semNome)));
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    await criar();
-  }
-
-  async function criar() {
-    if (!leadId) {
-      alert(t("Por favor, selecione o negócio associado à proposta."));
-      return;
-    }
-
-    const trimmedTitulo = titulo.trim();
-    if (!trimmedTitulo) {
-      alert(t("Por favor, informe o título da proposta."));
-      return;
-    }
-
-    setCriando(true);
+    setOcupado(true);
+    let id: string;
     try {
       const res = await apiClient.post<ApiSuccess<{ id: string }>>("/api/v1/proposals", {
         lead_id: leadId,
-        titulo: trimmedTitulo,
-        valid_until: validUntil || undefined,
-        condicoes: condicoes.trim() || undefined,
-        itens: [],
+        titulo: titulo.trim(),
+        valid_until: validade || undefined,
+        // Com condições prontas da empresa, apagar o texto é decisão de quem escreve.
+        condicoes: condicoes.trim() || (condicoesPadrao ? "" : undefined),
+        pagamento: pagamento?.trim() || undefined,
+        itens: paraGravar.map(({ product_id, descricao, quantidade, preco_unitario_cents, desconto_cents, position }) => ({
+          product_id,
+          descricao,
+          quantidade,
+          preco_unitario_cents,
+          desconto_cents,
+          position,
+        })),
       });
-
-      // Redireciona para o editor da proposta recém-criada
-      router.push(`/app/proposals/${res.data.id}`);
+      id = res.data.id;
     } catch (err) {
-      setCriando(false);
+      setOcupado(false);
       const aberto = err instanceof ApiError && err.status === 409 ? err.details?.rascunho_aberto_id : undefined;
       if (typeof aberto === "string") {
-        setRascunhoAbertoId(aberto);
+        setRascunho({ aberto: { id: aberto }, enviar });
+        // Quem começou e quando é um detalhe da janela: sem ele, ela funciona igual.
+        apiClient
+          .get<ApiSuccess<RascunhoAberto>>(`/api/v1/proposals/${aberto}`)
+          .then((res) => setRascunho((r) => r && { ...r, aberto: { ...res.data, id: aberto } }))
+          .catch(() => undefined);
         return;
       }
       showApiError(err);
+      return;
     }
+    if (modelo) {
+      try {
+        await apiClient.patch(`/api/v1/proposals/${id}/modelo`, { template_slug: modelo });
+      } catch (err) {
+        // O rascunho já existe: a pessoa escolhe o modelo nele.
+        showApiError(err);
+      }
+    }
+    router.push(`/app/proposals/${id}${enviar ? "?enviar=1" : ""}`);
   }
 
   async function descartarECriar() {
-    if (!rascunhoAbertoId) return;
-    setCriando(true);
+    if (!rascunho) return;
+    setOcupado(true);
     try {
-      await apiClient.delete(`/api/v1/proposals/${rascunhoAbertoId}`);
+      await apiClient.delete(`/api/v1/proposals/${rascunho.aberto.id}`);
     } catch (err) {
-      setCriando(false);
+      setOcupado(false);
       showApiError(err);
       return;
     }
-    setRascunhoAbertoId(null);
-    await criar();
+    setRascunho(null);
+    await criar(rascunho.enviar);
   }
 
-  const celular = useTelaDeCelular();
+  const sair = () => router.push("/app/proposals");
+  const comecou = rascunho?.aberto.created_at
+    ? (rascunho.aberto.drafted_by_agent_id ? t("Foi começado pela IA em {data}.") : t("Foi começado em {data}.")).replace(
+        "{data}",
+        dataEscrita(new Date(rascunho.aberto.created_at)),
+      )
+    : null;
+
   return (
-    <div className="w-full max-w-[680px] space-y-6 max-lg:pb-24">
-      {/* Cabeçalho do protótipo: volta à lista e o título grande da página. */}
-      <div className="space-y-3">
-        <Button variant="ghost" size="sm" asChild className={celular ? "hidden" : undefined}>
-          <Link href="/app/proposals" className="flex items-center gap-1.5 font-semibold text-text">
-            <CaretLeft size={14} weight="bold" aria-hidden />
-            <span>{t("Voltar às propostas")}</span>
-          </Link>
+    <div className="grid gap-5 max-md:gap-4">
+      <TopoDaTela
+        titulo={t("Nova proposta")}
+        frase={t("Escolha o cliente e os itens. O documento se monta ao lado.")}
+        voltar={{ href: "/app/proposals", nome: t("Propostas") }}
+      >
+        <Button variant="outline" disabled={ocupado} onClick={() => (mexeu ? setDescartando(true) : sair())}>
+          {t("Descartar")}
         </Button>
-        <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <h1 className={celular ? "sr-only" : "min-w-[240px] flex-1 font-display text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]"}>
-            {t("Nova Proposta Comercial")}
-          </h1>
-          <div className="max-lg:hidden">
-            <ConfigurarDaArea itens={CONFIGURAR_PROPOSTAS} area="Propostas" />
-          </div>
-          {/* Celular: a barra da sub-tela da casca (voltar, título no meio) e
-              Configurar no "…", a mesma porta do computador. */}
-          {celular && (
-            <BarraDaSubtela
-              voltar={{ href: "/app/proposals", rotulo: t("Voltar às propostas") }}
-              titulo={t("Nova proposta comercial")}
-              menu={<ConfigurarNaFolha area="propostas" />}
-            />
-          )}
-        </header>
-      </div>
+        <Button variant="outline" disabled={ocupado || semNegocios} onClick={() => void criar(false)}>
+          {ocupado ? t("Salvando…") : t("Salvar rascunho")}
+        </Button>
+        {podeDescartar && (
+          <Button disabled={ocupado || semNegocios || !modelo} onClick={() => void criar(true)}>
+            {t("Enviar no WhatsApp")}
+          </Button>
+        )}
+        <MaisDaProposta rotulo={t("Mais opções de propostas")} />
+      </TopoDaTela>
 
-      <Card>
+      {erro ? (
+        <Recado tom="espera" papel="alert">
+          {erro}
+        </Recado>
+      ) : null}
+      {semNegocios ? (
+        <Recado papel="alert">
+          <p className="font-semibold">{t("Nenhum negócio com cliente ainda")}</p>
+          <p>
+            {t("A proposta nasce de um negócio do funil com um cliente ligado. Crie o negócio e volte aqui.")}{" "}
+            <Link href="/app/kanban" className="font-semibold underline underline-offset-4">
+              {t("Abrir os funis")}
+            </Link>
+          </p>
+        </Recado>
+      ) : null}
 
-        <form onSubmit={handleSubmit}>
-          <CardContent className="space-y-4 p-5 pt-6">
-            {/* Fidelidade 22/12: o quadro "Como funciona" saiu (o protótipo não
-                tem); a mesma ideia está na dica de "Lead encontrado". */}
-            {semNegocios ? (
-              <div
-                role="alert"
-                className="rounded-lg border border-warning/40 bg-warning-bg p-4 text-sm text-text"
-              >
-                <p className="font-medium">
-                  {t("Nenhum negócio elegível encontrado")}
-                </p>
-                <p className="mt-1">
-                  {t(
-                    "A proposta nasce de um negócio do funil com um cliente (contato) ligado. Crie o negócio no funil primeiro e depois volte aqui.",
+      <div className="grid items-start gap-7 max-lg:gap-[18px] lg:grid-cols-2">
+        <QuadroDaTela>
+          <div className="grid gap-4">
+            <div>
+              <CampoDoNegocio
+                iniciais={initialLeads}
+                escolhido={negocio}
+                desligado={ocupado || semNegocios}
+                aoEscolher={(n) => {
+                  setSituacaoResponsavel(null);
+                  setNegocio(n);
+                }}
+              />
+              {situacaoResponsavel === "sem_whatsapp" ? (
+                <p role="status" className="mt-1.5 text-sm text-text-muted">
+                  {t("O responsável pelo negócio está sem WhatsApp cadastrado. Se o modelo usar esse número, será necessário preenchê-lo antes do envio.")}{" "}
+                  {podeConfigurarTelefones ? (
+                    <Link className="font-semibold text-cta-forte underline underline-offset-4" href="/app/ai/cases/avisos">
+                      {t("Cadastrar telefone da equipe")}
+                    </Link>
+                  ) : (
+                    t("Peça a uma pessoa administradora para cadastrá-lo.")
                   )}
                 </p>
-                <Link href="/app/kanban" className="mt-2 inline-block font-medium underline underline-offset-4">
-                  {t("Abrir os funis")}
-                </Link>
-              </div>
-            ) : null}
-
-            {/* Seleção do Negócio (Lead) */}
-            <div className="space-y-2">
-              <Label htmlFor="lead-busca" className="text-[13px] font-semibold">{t("Lead")}</Label>
-
-              {!semNegocios ? (
-                <div>
-                  <Input
-                    id="lead-busca"
-                    type="search"
-                    placeholder={t("Filtrar lead por título, cliente ou telefone…")}
-                    value={buscaLead}
-                    onChange={(e) => aoDigitarBusca(e.target.value)}
-                    className="text-sm"
-                    disabled={criando}
-                  />
-                </div>
               ) : null}
-
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="lead-select" className="text-[13px] font-semibold">{t("Lead encontrado")}</Label>
-              <Select
-                value={leadId}
-                onValueChange={(id) => { setSituacaoResponsavel(null); setSelecionado(opcoes.find((l) => l.id === id) ?? null); }}
-                disabled={criando || semNegocios}
-              >
-                <SelectTrigger id="lead-select" className="w-full">
-                  <SelectValue placeholder={t("Selecione o lead...")} />
-                </SelectTrigger>
-                <SelectContent className="max-h-60">
-                  {opcoes.map((lead) => (
-                    <SelectItem key={lead.id} value={lead.id}>
-                      {getLeadLabel(lead)}
-                    </SelectItem>
-                  ))}
-                  {opcoes.length === 0 ? (
-                    <div className="p-3 text-center text-sm text-muted-foreground">
-                      {buscando ? t("Buscando…") : t("Nenhum negócio encontrado com este filtro.")}
-                    </div>
-                  ) : null}
-                </SelectContent>
-              </Select>
-              {situacaoResponsavel === "sem_whatsapp" ? (
-                <p role="status" className="text-sm text-amber-700">
-                  {t("O responsável pelo negócio está sem WhatsApp cadastrado. Se o modelo usar esse número, será necessário preenchê-lo antes do envio.")}{" "}
-                  {podeConfigurarTelefones ? <Link className="underline" href="/app/ai/cases/avisos">{t("Cadastrar telefone da equipe")}</Link> : t("Peça a uma pessoa administradora para cadastrá-lo.")}
-                </p>
-              ) : null}
-              {termo !== "" && !buscaFalhou ? (
-                <p role="status" className="text-xs text-muted-foreground">
-                  {buscando
-                    ? t("Buscando…")
-                    : encontrados.length === 0
-                      ? t("Nenhum negócio encontrado com este filtro.")
-                      : t("Negócios encontrados: {n}.").replace("{n}", String(encontrados.length))}
-                </p>
-              ) : null}
-              <p className="text-xs text-muted-foreground">
-                {t("A proposta será vinculada ao lead e ao contato correspondente.")}
-              </p>
-            </div>
-
-            {/* Título da Proposta */}
-            <div className="space-y-2">
-              <Label htmlFor="titulo-input" className="text-[13px] font-semibold">
-                {t("Título da proposta")}
-              </Label>
-              <Input
-                id="titulo-input"
-                type="text"
-                placeholder={t("Ex.: Proposta de Prestação de Serviços, Orçamento Especial")}
-                value={titulo}
-                onChange={(e) => setTitulo(e.target.value)}
-                maxLength={200}
-                required
-                disabled={criando}
-                autoFocus
-              />
-              <p className="text-xs text-muted-foreground">
-                {t("Identificação que aparecerá para o cliente e na lista de propostas.")}
-              </p>
-            </div>
-
-            {/* Data de Validade */}
-            <div className="space-y-2">
-              <Label htmlFor="valid-until-input" className="text-[13px] font-semibold">{t("Validade da proposta")}</Label>
-              <Input
-                id="valid-until-input"
-                type="date"
-                value={validUntil}
-                onChange={(e) => setValidUntil(e.target.value)}
-                disabled={criando}
-              />
-              <p className="text-xs text-muted-foreground">
-                {t("Data limite até a qual os valores e condições são garantidos.")}
-              </p>
-            </div>
-
-            {/* Condições e Observações */}
-            <div className="space-y-2">
-              <Label htmlFor="condicoes-input" className="text-[13px] font-semibold">{t("Condições de pagamento / Observações")}</Label>
-              <Textarea
-                id="condicoes-input"
-                rows={3}
-                placeholder={t(
-                  "Ex.: Pagamento em até 3x sem juros no cartão ou 5% de desconto à vista via Pix.",
-                )}
-                value={condicoes}
-                onChange={(e) => setCondicoes(e.target.value)}
-                maxLength={4000}
-                disabled={criando}
-              />
-            </div>
-          </CardContent>
-
-          {/* Celular (protótipo `mobile-novo`, `#/propostas/nova`): a barra de
-              baixo fixa, os dois botões do mesmo tamanho na zona do polegar. */}
-          <CardFooter className="flex items-center justify-end gap-2 border-t px-5 py-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[max(var(--rodape-ocupado,0px),env(safe-area-inset-bottom,0px))] max-lg:z-30 max-lg:bg-bg max-lg:px-4 max-lg:[&>*]:flex-1">
-            <Button variant="outline" type="button" asChild disabled={criando}>
-              <Link href="/app/proposals">{t("Descartar")}</Link>
-            </Button>
-
-            <Button
-              type="submit"
-              disabled={criando || !leadId || !titulo.trim() || semNegocios}
-            >
-              {criando ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {t("Criando proposta…")}
-                </>
-              ) : (
-                t("Criar e abrir editor")
-              )}
-            </Button>
-          </CardFooter>
-        </form>
-      </Card>
-
-      <AlertDialog
-        open={rascunhoAbertoId !== null}
-        onOpenChange={(aberto) => {
-          if (!aberto && !criando) setRascunhoAbertoId(null);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("Este negócio já tem um rascunho")}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {podeDescartar
-                ? t("Você pode continuar o rascunho que já existe ou descartá-lo e criar um novo.")
-                : t("Continue o rascunho que já existe. Descartar é com um gestor.")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={criando}>{t("Cancelar")}</AlertDialogCancel>
             {podeDescartar ? (
-              <Button variant="outline" disabled={criando} onClick={() => void descartarECriar()}>
-                {t("Descartar e criar novo")}
-              </Button>
+              <Campo nome={t("Modelo")} para="modelo-da-proposta" ajuda={modelo ? null : t("Escolha um modelo para poder enviar.")}>
+                <select
+                  id="modelo-da-proposta"
+                  className={CAMPO}
+                  value={modelo}
+                  disabled={ocupado}
+                  onChange={(e) => setModelo(e.target.value)}
+                >
+                  <option value="">{t("Escolher depois")}</option>
+                  {modelos.map((m) => (
+                    <option key={m.slug} value={m.slug}>
+                      {t(m.nome)}
+                    </option>
+                  ))}
+                </select>
+              </Campo>
             ) : null}
-            <AlertDialogAction
-              disabled={criando}
-              onClick={() => router.push(`/app/proposals/${rascunhoAbertoId}`)}
-            >
-              {t("Abrir rascunho existente")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+
+            <ItensDaProposta itens={itens} moeda={moeda} desligado={ocupado} aoMudar={setItens} />
+            <CampoDePagamento valor={pagamento} desligado={ocupado} aoMudar={setPagamento} />
+
+            <Campo nome={t("Válida até")} para="validade-da-proposta">
+              <input
+                id="validade-da-proposta"
+                type="date"
+                className={CAMPO}
+                value={validade}
+                disabled={ocupado}
+                onChange={(e) => setValidade(e.target.value)}
+              />
+            </Campo>
+            <Campo nome={t("Condições")} para="condicoes-da-proposta">
+              <textarea
+                id="condicoes-da-proposta"
+                rows={3}
+                className={CAMPO}
+                value={condicoes}
+                maxLength={4000}
+                disabled={ocupado}
+                placeholder={t("Ex.: Remarcação sem custo com 24 horas de antecedência.")}
+                onChange={(e) => setCondicoes(e.target.value)}
+              />
+            </Campo>
+            <MaisOpcoes>
+              <Campo
+                nome={t("Título da proposta")}
+                para="titulo-da-proposta"
+                ajuda={t("É o nome que aparece para o cliente e na lista.")}
+              >
+                <input
+                  id="titulo-da-proposta"
+                  className={CAMPO}
+                  value={titulo}
+                  maxLength={200}
+                  disabled={ocupado}
+                  onChange={(e) => setTituloEscrito(e.target.value)}
+                />
+              </Campo>
+            </MaisOpcoes>
+          </div>
+        </QuadroDaTela>
+
+        <PapelDaProposta
+          titulo={titulo}
+          cliente={cliente}
+          numero={null}
+          validade={validade || null}
+          itens={itens}
+          moeda={moeda}
+          condicoes={condicoes}
+        />
+      </div>
+
+      {descartando && <JanelaDescartar aoFechar={() => setDescartando(false)} aoDescartar={sair} />}
+
+      <Dialog open={rascunho !== null} onOpenChange={(v) => !v && !ocupado && setRascunho(null)}>
+        <DialogContent data-testid="rascunho-existente">
+          <DialogHeader>
+            <DialogTitle>
+              {cliente
+                ? t("{nome} já tem um rascunho").replace("{nome}", () => cliente.split(/\s+/)[0]!)
+                : t("Este negócio já tem um rascunho")}
+            </DialogTitle>
+            <DialogDescription>{comecou ?? t("Cada negócio tem um rascunho por vez.")}</DialogDescription>
+          </DialogHeader>
+          <p>
+            {podeDescartar
+              ? t("Você pode continuar de onde ele parou ou começar outro.")
+              : t("Continue o rascunho que já existe. Descartar é com um gestor.")}
+          </p>
+          <DialogFooter>
+            {podeDescartar ? (
+              <Button variant="outline" disabled={ocupado} onClick={() => void descartarECriar()}>
+                {t("Descartar e criar outro")}
+              </Button>
+            ) : (
+              <Button variant="outline" onClick={() => setRascunho(null)}>
+                {t("Cancelar")}
+              </Button>
+            )}
+            <Button disabled={ocupado} onClick={() => router.push(`/app/proposals/${rascunho!.aberto.id}`)}>
+              {t("Abrir rascunho")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

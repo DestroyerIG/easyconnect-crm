@@ -1,12 +1,19 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+
+import { FotoDoContato } from "@/components/contacts/CabecaDoContato";
+import { FiltrosDaTela } from "@/components/tela/FiltrosDaTela";
+import { Selo, type TomDoSelo } from "@/components/tela/Selo";
+import { TabelaDaTela } from "@/components/tela/TabelaDaTela";
+import { useUser } from "@/hooks/auth/AuthProvider";
+import { diaSemHora, useDataEscrita } from "@/hooks/i18n/useDataEscrita";
+import { tonsDasEtapas } from "@/lib/kanban/tom-da-etapa";
 
 import { PaginacaoPorCursor } from "@/components/ui/paginacao-por-cursor";
 import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
-import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
+import { useAbrirNegocio } from "@/hooks/kanban/useAbrirNegocio";
 import { useLeadsPaginados } from "@/hooks/kanban/useLeadsPaginados";
-import { atalhosDoFunil } from "@/lib/leads/atalhos-do-card";
 import type { LeadFilters } from "@/lib/kanban/filters";
 import {
   type FiltroForaDaLista,
@@ -15,14 +22,11 @@ import {
   paramsDosFiltrosDaLista,
 } from "@/lib/kanban/filtros-da-lista";
 import { camposDoFunil, camposPorEscopo } from "@/lib/leads/campos-do-funil";
-import { diaMesAno } from "@/lib/i18n/datas";
 import { formatValorDoNegocio } from "@/lib/money";
 import { rotuloDaRecorrencia } from "@/lib/leads/valor-recorrente";
 import type { Lead } from "@/lib/types/leads";
 import type { Pipeline, Stage } from "@/lib/kanban/types";
 
-import { FotoDoContato } from "./FotoDoContato";
-import { LeadDossier } from "./LeadDossier";
 
 interface Props {
   pipelineId: string;
@@ -39,7 +43,11 @@ interface Props {
    * sabe (`filtrosForaDaLista`) — #3172, fatia 2.
    */
   filtros?: LeadFilters;
+  /** Os filtros prontos da lista (Meus, Atrasados, Com a IA) e a busca escrevem na mesma escolha. */
+  aoFiltrar?: (filtros: LeadFilters) => void;
 }
+
+const TOM_DO_SELO: Record<string, TomDoSelo> = { ia: "ia", equipe: "equipe", fechado: "ok" };
 
 /** Sem barra (ou barra limpa): o funil inteiro. Fora do componente para ser estável. */
 const SEM_FILTRO: LeadFilters = {};
@@ -61,28 +69,27 @@ const SEM_FILTRO: LeadFilters = {};
  * `authenticated`. Sem o índice, o `range` cortaria só o que VOLTA: o custo
  * continuaria sendo o do funil.
  *
- * ─── As colunas desta fatia, e o que ficou FORA ────────────────────────────
- *
- * Negócio, etapa, valor e última atividade — as básicas, mais o clique que abre
- * a MESMA ficha do quadro (`LeadDossier`): a lista é outro ângulo do mesmo
- * funil, não outro produto, e quem já sabe abrir um negócio no quadro não
- * aprende nada novo aqui. Ficaram fora, por serem as fatias 2 e 3 da issue:
- * filtros combináveis e ordenação pelo cabeçalho, escolha de colunas, seleção
- * em lote e visões salvas. A ordem é a do quadro (`position_in_stage`, a ordem
- * que a rota aplica), a mesma que o operador vê nas colunas.
- *
- * ⚠️ A BARRA DE FILTROS CHEGA AQUI PELA CONSULTA, NUNCA EM MEMÓRIA. Filtrar
- * uma página já lida faria a lista mentir com convicção ("nenhum negócio com
- * esta etiqueta"). Responsável e Status vão para a rota (fatia 2, primeira
- * parte); busca, etiqueta, atrasados, motivo e categoria ainda não — e,
- * enquanto um deles estiver ativo, a faixa de aviso diz isso. Antes desta
- * parte a barra aparecia com a Lista aberta e não fazia nada: trocar de
- * responsável mostrava os mesmos negócios, e quem usava concluía que o filtro
- * estava quebrado.
+ * ⚠️ OS FILTROS CHEGAM AQUI PELA CONSULTA, NUNCA EM MEMÓRIA. Filtrar uma página
+ * já lida faria a lista mentir ("nenhum negócio com esta etiqueta"). O que a rota
+ * ainda não sabe filtrar (etiqueta e tipo de motivo) aparece num aviso.
  */
-export function ListaDoFunil({ pipelineId, pipeline: funil, stages, filtros = SEM_FILTRO }: Props) {
+export function ListaDoFunil({ pipelineId, pipeline: funil, stages, filtros = SEM_FILTRO, aoFiltrar }: Props) {
   const t = useT();
-  const tag = useTagDeIdioma();
+  const user = useUser();
+  const escrita = useDataEscrita();
+  const tons = useMemo(() => tonsDasEtapas(stages), [stages]);
+  const [busca, setBusca] = useState(filtros.search ?? "");
+  const [buscaDeFora, setBuscaDeFora] = useState(busca);
+  if ((filtros.search ?? "") !== buscaDeFora) {
+    setBuscaDeFora(filtros.search ?? "");
+    setBusca(filtros.search ?? "");
+  }
+  useEffect(() => {
+    if (busca === (filtros.search ?? "")) return;
+    const id = setTimeout(() => aoFiltrar?.({ ...filtros, search: busca || undefined }), 300);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busca]);
   const { data: members } = useAssignableMembers(true);
   const ownerNames = useMemo(
     () => new Map((members ?? []).map((m) => [m.user_id, m.full_name])),
@@ -104,38 +111,24 @@ export function ListaDoFunil({ pipelineId, pipeline: funil, stages, filtros = SE
     setFiltroDaPagina(chaveDoFiltro);
     setPagina(1);
   }
-  const [dossieId, setDossieId] = useState<string | null>(null);
+  const abrirNegocio = useAbrirNegocio();
   const { data, isLoading, error } = useLeadsPaginados(pipelineId, pagina, daLista, tamanho);
 
   /** O nome do filtro como a BARRA o chama — quem leu "Tag" lá reconhece aqui. */
   const nomeDoFiltro = (f: FiltroForaDaLista): string =>
     ({
-      busca: t("Busca"),
-      etiqueta: t("Tag"),
-      atrasados: t("Apenas atrasados"),
-      motivo: t("Motivo"),
-      categoria: t("Categoria"),
+      etiqueta: t("Etiqueta"),
+      categoria: t("Tipo de motivo"),
     })[f];
 
   const leads = data?.leads ?? [];
-  const leadDoDossie = leads.find((l) => l.id === dossieId) ?? null;
 
   const campoDefs = useMemo(
     () => camposPorEscopo(camposDoFunil(funil.settings), "negocio"),
     [funil.settings],
   );
 
-  /**
-   * A data da última atividade, no idioma de quem está lendo. `Intl` e não
-   * date-fns: é uma data curta de tabela, sem nome de dia — o `tag` do idioma
-   * já resolve, e é a mesma régua de `useTagDeIdioma`.
-   */
-  const diaCurto = useMemo(
-    () => new Intl.DateTimeFormat(tag, { day: "2-digit", month: "2-digit", year: "numeric" }),
-    [tag],
-  );
-
-  const nomeDaEtapa = (stageId: string) => stages.find((s) => s.id === stageId)?.name ?? "—";
+  const nomeDaEtapa = (stageId: string) => stages.find((s) => s.id === stageId)?.name ?? t("Sem etapa");
 
   /**
    * O valor ÚNICO da linha, na moeda do negócio (a organização é a reserva) e
@@ -157,163 +150,155 @@ export function ListaDoFunil({ pipelineId, pipeline: funil, stages, filtros = SE
       sufixo: t("/mês"),
     });
 
+  const passo = (l: Lead): { texto: string; urgente: boolean } => {
+    const proxima = l.tarefas?.proxima ?? null;
+    if (proxima)
+      return {
+        texto: proxima.due_date
+          ? `${proxima.titulo}, ${escrita(proxima.due_date, { perto: true }).toLocaleLowerCase()}`
+          : proxima.titulo,
+        urgente: proxima.atrasada === true,
+      };
+    if (l.status === "open" && l.expected_close_date)
+      return {
+        texto: t("Fecha em {data}").replace("{data}", escrita(diaSemHora(l.expected_close_date))),
+        urgente: false,
+      };
+    return { texto: "", urgente: false };
+  };
+
+  const atual = filtros.overdueOnly
+    ? "atrasados"
+    : filtros.iaOnly
+      ? "com-ia"
+      : filtros.owner === user.id
+        ? "meus"
+        : "todos";
+
   return (
-    <div className="flex flex-1 flex-col gap-3" data-testid="lista-do-funil">
+    <div className="flex flex-1 flex-col gap-4" data-testid="lista-do-funil">
+      <FiltrosDaTela
+        busca={busca}
+        aoBuscar={setBusca}
+        rotuloDaBusca={t("Buscar negócio")}
+        rotuloDosFiltros={t("Quais negócios")}
+        atual={atual}
+        aoEscolher={(id) =>
+          aoFiltrar?.({
+            ...filtros,
+            overdueOnly: id === "atrasados" || undefined,
+            iaOnly: id === "com-ia" || undefined,
+            owner: id === "meus" ? user.id : filtros.owner === user.id || id === "todos" ? undefined : filtros.owner,
+          })
+        }
+        filtros={[
+          { id: "todos", nome: t("Todos") },
+          { id: "meus", nome: t("Meus") },
+          { id: "atrasados", nome: t("Atrasados") },
+          { id: "com-ia", nome: t("Com a IA") },
+        ]}
+      />
       {fora.length > 0 && (
-        <div
-          role="status"
-          data-testid="lista-filtros-fora"
-          className="rounded-md border border-warning-fg/30 bg-warning-bg px-3 py-2 text-sm text-warning-fg"
-        >
-          {t(
-            "Na Lista, estes filtros ainda não valem: {filtros}. No Quadro eles funcionam.",
-          ).replace("{filtros}", fora.map(nomeDoFiltro).join(", "))}
-        </div>
+        <p role="status" data-testid="lista-filtros-fora" className="quina bg-accent-soft px-4 py-3 text-[15px]">
+          {t("Na lista, estes filtros ainda não valem: {filtros}. No quadro eles funcionam.").replace(
+            "{filtros}",
+            fora.map(nomeDoFiltro).join(", "),
+          )}
+        </p>
       )}
       {error ? (
-        // Erro do banco NÃO vira "nenhum negócio": dizer que o funil está vazio
-        // quando não se sabe ler é a resposta que o operador acredita.
-        <div className="rounded-md border border-destructive/30 bg-destructive/10 p-4 text-sm">
+        // Erro do banco não vira "nenhum negócio": diria que o funil está vazio.
+        <p role="alert" className="quina border border-border bg-surface px-5 py-6">
           {t("Não consegui carregar os negócios desta lista.")}
-        </div>
+        </p>
       ) : isLoading && leads.length === 0 ? (
-        <div className="flex flex-1 animate-pulse items-center justify-center text-muted-foreground">
+        <p role="status" className="py-10 text-center text-text-muted">
           {t("Carregando…")}
-        </div>
+        </p>
       ) : leads.length === 0 ? (
-        <div className="rounded-md border border-border bg-surface p-6 text-center text-sm text-muted-foreground">
+        <p className="quina border border-border bg-surface px-5 py-8 text-center text-text-muted">
           {chaveDoFiltro ? t("Nenhum negócio com este filtro.") : t("Nenhum negócio nesta página.")}
-        </div>
+        </p>
       ) : (
-        // Design "Órbita": a `.table` do protótipo — moldura na superfície,
-        // cabeçalho em 12px no tom de apoio, linha de 12px de respiro.
-        <div className="overflow-x-auto rounded-md border border-border bg-surface">
-          <table className="w-full text-sm">
-            <thead className="border-b border-border text-left text-xs text-text-muted">
-              {/* As colunas do protótipo (`app.js`, Lista): Lead, Etapa, Valor,
-                  Próximo passo, Responsável. A descrição e o fechamento
-                  previsto (#5825) e a última atividade continuam na linha:
-                  embaixo do lead, do valor e do responsável. */}
-              <tr>
-                <th scope="col" className="px-4 py-2.5 font-semibold whitespace-nowrap">
-                  {t("Lead")}
-                </th>
-                <th scope="col" className="px-4 py-2.5 font-semibold whitespace-nowrap">
-                  {t("Etapa")}
-                </th>
-                <th scope="col" className="px-4 py-2.5 text-right font-semibold whitespace-nowrap">
-                  {t("Valor")}
-                </th>
-                <th scope="col" className="px-4 py-2.5 font-semibold whitespace-nowrap">
-                  {t("Próximo passo")}
-                </th>
-                <th scope="col" className="px-4 py-2.5 font-semibold whitespace-nowrap">
-                  {t("Responsável")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {leads.map((l) => {
-                const proxima = l.tarefas?.proxima ?? null;
+        <TabelaDaTela
+          rotulo={t("Negócios do funil")}
+          linhas={leads}
+          chave={(l) => l.id}
+          testIdDaLinha={(l) => `lista-negocio-${l.id}`}
+          aoAbrir={(l) => abrirNegocio(l.id)}
+          colunas={[
+            {
+              nome: t("Cliente"),
+              celula: (l) => {
                 const nome = l.contact_label?.trim() || l.title;
-                const responsavel = l.owner_user_id
-                  ? (ownerNames.get(l.owner_user_id) ?? null)
-                  : null;
                 return (
-                  <tr
-                    key={l.id}
-                    className="border-t border-border transition-colors first:border-t-0 hover:bg-surface-elevated"
-                    data-testid={`lista-negocio-${l.id}`}
-                  >
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2.5">
-                        <FotoDoContato
-                          contactId={l.contact_id ?? null}
-                          temFoto={l.contact_has_avatar === true}
-                          nome={nome}
-                          denso
-                          ia={l.owner_kind === "ai"}
-                        />
-                        <div className="min-w-0">
-                          {/* O clique abre a MESMA ficha do quadro. É um botão, e
-                            não a linha inteira: quem navega por teclado precisa
-                            de um alvo focável por negócio. */}
-                          <button
-                            type="button"
-                            onClick={() => setDossieId(l.id)}
-                            className="text-left font-semibold underline-offset-2 hover:underline"
-                          >
-                            {nome}
-                          </button>
-                          {nome !== l.title && (
-                            <div className="text-xs text-text-muted">{l.title}</div>
-                          )}
-                          {/* #5825 — descrição cortada, texto inteiro no `title`. */}
-                          <div className="text-xs text-text-muted" data-testid="lista-descricao">
-                            {l.description?.trim() ? (
-                              <span
-                                className="line-clamp-2 max-w-[32rem] break-words"
-                                title={l.description}
-                              >
-                                {l.description}
-                              </span>
-                            ) : null}
-                          </div>
-                        </div>
-                      </div>
-                    </td>
-                    {/* A etapa na etiqueta (`.tag`) do protótipo. */}
-                    <td className="px-4 py-3">
-                      <span className="inline-flex rounded-sm bg-surface-elevated px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-text">
-                        {nomeDaEtapa(l.stage_id)}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums">
-                      {valorUnico(l) ?? (recorrente(l) ? "" : "—")}
-                      {recorrente(l) && (
-                        <span className="block text-xs font-normal text-muted-foreground">
-                          {valorUnico(l) ? "+ " : ""}
-                          {recorrente(l)}
-                        </span>
-                      )}
-                      {/* #5825 — o fechamento previsto, dd/mm/aaaa (`diaMesAno`). */}
-                      <span
-                        className="block text-xs font-normal text-muted-foreground"
-                        data-testid="lista-fechamento"
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <FotoDoContato
+                      contato={{
+                        id: l.contact_id ?? l.id,
+                        avatar_updated_at: l.contact_id && l.contact_has_avatar ? "1" : null,
+                      }}
+                      nome={nome}
+                    />
+                    <span className="min-w-0">
+                      {/* Um botão, e não a linha inteira: quem usa teclado precisa de um alvo por negócio. */}
+                      <button
+                        type="button"
+                        onClick={() => abrirNegocio(l.id)}
+                        title={l.description?.trim() || undefined}
+                        className="rounded-sm text-left font-semibold underline-offset-4 wrap-anywhere hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
                       >
-                        {diaMesAno(l.expected_close_date, tag) ?? null}
-                      </span>
-                    </td>
-                    <td
-                      className={
-                        proxima?.atrasada
-                          ? "px-4 py-3 font-semibold text-error-fg"
-                          : "px-4 py-3 text-muted-foreground"
-                      }
-                    >
-                      {proxima
-                        ? [
-                            proxima.titulo,
-                            proxima.due_date ? diaCurto.format(new Date(proxima.due_date)) : null,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")
-                        : "—"}
-                    </td>
-                    <td className="px-4 py-3">
-                      {responsavel ?? (l.owner_kind === "ai" ? t("Agente de IA") : "—")}
-                      <span className="block text-xs text-muted-foreground">
-                        {l.last_activity_at
-                          ? `${t("Última atividade")}: ${diaCurto.format(new Date(l.last_activity_at))}`
-                          : t("Sem atividade")}
-                      </span>
-                    </td>
-                  </tr>
+                        {nome}
+                      </button>
+                      {nome !== l.title && <small className="block text-sm text-text-muted">{l.title}</small>}
+                    </span>
+                  </span>
                 );
-              })}
-            </tbody>
-          </table>
-        </div>
+              },
+            },
+            {
+              nome: t("Etapa"),
+              celula: (l) => (
+                <Selo tom={TOM_DO_SELO[tons.get(l.stage_id) ?? ""] ?? "neutro"}>{nomeDaEtapa(l.stage_id)}</Selo>
+              ),
+            },
+            {
+              nome: t("Próximo passo"),
+              celula: (l) => {
+                const p = passo(l);
+                return p.texto ? (
+                  <span className={p.urgente ? "font-semibold text-espera-texto" : undefined}>{p.texto}</span>
+                ) : (
+                  ""
+                );
+              },
+            },
+            {
+              nome: t("Responsável"),
+              celula: (l) =>
+                l.owner_user_id
+                  ? (ownerNames.get(l.owner_user_id) ?? t("Fora da equipe"))
+                  : l.owner_kind === "ai"
+                    ? t("Agente de IA")
+                    : t("Ninguém"),
+            },
+            {
+              nome: t("Valor"),
+              numero: true,
+              celula: (l) => (
+                <>
+                  {valorUnico(l) ?? (recorrente(l) ? null : t("Sem valor"))}
+                  {recorrente(l) && (
+                    <span className={valorUnico(l) ? "block text-sm text-text-muted" : undefined}>
+                      {valorUnico(l) ? "+ " : ""}
+                      {recorrente(l)}
+                    </span>
+                  )}
+                </>
+              ),
+            },
+          ]}
+        />
       )}
 
       {!error && (
@@ -331,21 +316,6 @@ export function ListaDoFunil({ pipelineId, pipeline: funil, stages, filtros = SE
         />
       )}
 
-      {leadDoDossie && (
-        <LeadDossier
-          open
-          onOpenChange={(aberto) => {
-            if (!aberto) setDossieId(null);
-          }}
-          lead={leadDoDossie}
-          pipelineId={pipelineId}
-          fieldDefs={campoDefs}
-          stageName={nomeDaEtapa(leadDoDossie.stage_id)}
-          ownerNames={ownerNames}
-          // Os atalhos do card (#3487): o funil já está em mão nesta tela.
-          atalhos={atalhosDoFunil(funil.settings)}
-        />
-      )}
     </div>
   );
 }

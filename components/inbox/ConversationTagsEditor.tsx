@@ -151,7 +151,7 @@ export function ConversationTagsEditor({ conversationId, orgId, tags, noPainel =
             </Fragment>
           ))
         ) : (
-          <span className="text-xs text-muted-foreground">{t("Sem tags.")}</span>
+          <span className="text-xs text-muted-foreground">{t("Sem etiquetas.")}</span>
         )}
         {!campoAberto ? (
           <Button
@@ -164,7 +164,7 @@ export function ConversationTagsEditor({ conversationId, orgId, tags, noPainel =
             disabled={tags.length >= 20}
           >
             <Plus size={14} weight="regular" aria-hidden />
-            {t("Adicionar tag")}
+            {t("Adicionar etiqueta")}
           </Button>
         ) : null}
       </div>

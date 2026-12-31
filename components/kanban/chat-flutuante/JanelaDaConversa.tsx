@@ -278,7 +278,6 @@ export function JanelaDaConversa({
               currentContactId={conversa.contact_id}
               respondendo={respondendo}
               onCancelarResposta={() => setRespondendo(null)}
-              usuarioId={user.id}
             />
           </div>
         )}

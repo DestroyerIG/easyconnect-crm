@@ -1,48 +1,31 @@
 "use client";
 /**
- * O estado da campanha, em palavra — nunca só em cor (PRD §34).
- *
- * Nove estados são muitos para quem só quer saber "está indo?". Cada um traz
- * a bolinha da etiqueta + TEXTO (protótipo `#/campanhas`, `T(..., 1)`), e o texto é o que o operador diria, não o que o banco guarda:
- * `preparing` é "montando a lista", `ready` é "pronta para iniciar". Quem lê
- * "ready" numa tela em português precisa traduzir de cabeça, e quem tem daltonismo
- * não tem a cor para ajudar.
+ * O estado da campanha, em palavra, nunca só em cor (PRD §34). O texto é o que o
+ * operador diria, não o que o banco guarda: `preparing` é "Montando a lista".
  */
-import { Badge } from "@/components/ui/badge";
+import { Selo, type TomDoSelo } from "@/components/tela/Selo";
 import { useT } from "@/hooks/i18n/useT";
-import { BolinhaDaEtiqueta } from "@/components/ui/kit-do-prototipo";
 import type { StatusDaCampanha } from "@/lib/campanhas/tipos";
 
-type Variante = "default" | "neutral" | "success" | "warning" | "error" | "info";
-
-const APARENCIA: Record<
-  StatusDaCampanha,
-  { rotulo: string; variante: Variante }
-> = {
-  draft: { rotulo: "Rascunho", variante: "neutral" },
-  preparing: { rotulo: "Montando a lista", variante: "info" },
-  ready: { rotulo: "Pronta para iniciar", variante: "info" },
-  scheduled: { rotulo: "Agendada", variante: "info" },
-  running: { rotulo: "Enviando", variante: "info" },
-  paused: { rotulo: "Pausada", variante: "warning" },
-  completed: { rotulo: "Concluída", variante: "success" },
-  cancelled: { rotulo: "Cancelada", variante: "neutral" },
-  failed: { rotulo: "Falhou", variante: "error" },
+const APARENCIA: Record<StatusDaCampanha, { rotulo: string; tom: TomDoSelo }> = {
+  draft: { rotulo: "Rascunho", tom: "neutro" },
+  preparing: { rotulo: "Montando a lista", tom: "neutro" },
+  ready: { rotulo: "Pronta para iniciar", tom: "neutro" },
+  scheduled: { rotulo: "Agendada", tom: "neutro" },
+  running: { rotulo: "Enviando", tom: "equipe" },
+  paused: { rotulo: "Pausada", tom: "neutro" },
+  completed: { rotulo: "Concluída", tom: "ok" },
+  cancelled: { rotulo: "Cancelada", tom: "neutro" },
+  failed: { rotulo: "Falhou", tom: "espera" },
 };
 
 export function EstadoDaCampanha({ status }: { status: StatusDaCampanha }) {
   const t = useT();
   const a = APARENCIA[status];
-  if (!a) return <Badge variant="neutral">{status}</Badge>;
-  return (
-    <Badge variant={a.variante}>
-      <BolinhaDaEtiqueta />
-      {t(a.rotulo)}
-    </Badge>
-  );
+  return a ? <Selo tom={a.tom}>{t(a.rotulo)}</Selo> : <Selo>{status}</Selo>;
 }
 
-/** A mesma palavra, sem badge — para título de página e texto corrido. */
+/** A mesma palavra, sem etiqueta: para filtro, título de página e texto corrido. */
 export function rotuloDoEstado(status: StatusDaCampanha): string {
   return APARENCIA[status]?.rotulo ?? status;
 }

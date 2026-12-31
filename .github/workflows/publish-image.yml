@@ -194,16 +194,16 @@ jobs:
         include:
           - name: deskcommcrm
             dockerfile: Dockerfile
-            title: ArvisX CRM
+            title: EasyConnect CRM
           - name: deskcomm-worker
             dockerfile: Dockerfile.worker
-            title: ArvisX CRM worker
+            title: EasyConnect CRM worker
           - name: deskcomm-scheduler
             dockerfile: Dockerfile.scheduler
-            title: ArvisX CRM scheduler
+            title: EasyConnect CRM scheduler
           - name: deskcomm-voice-agent
             dockerfile: Dockerfile.voice-agent
-            title: ArvisX CRM voice agent
+            title: EasyConnect CRM voice agent
         name: [deskcommcrm, deskcomm-worker, deskcomm-scheduler, deskcomm-voice-agent]
         arch: [amd64, arm64]
 
@@ -329,7 +329,7 @@ jobs:
           set -euo pipefail
           # Pelo DIGEST: é exatamente o byte que este job empurrou, não uma tag que
           # outro run pode ter movido entretanto.
-          # O docker só aceita repositório em minúsculas; no fork o dono é "BarrosPL".
+          # O docker só aceita repositório em minúsculas; no fork o dono é "DestroyerIG".
           dono=$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')
           bash scripts/verifica-build-id.sh \
             "${{ env.REGISTRY }}/${dono}/${{ matrix.name }}@${{ steps.build.outputs.digest }}"

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
 import { MagnifyingGlass } from "@/lib/ui/icons";
 import { Button } from "@/components/ui/button";
@@ -7,13 +7,19 @@ import { useT } from "@/hooks/i18n/useT";
 import { CommandPalette } from "@/components/shell/CommandPalette";
 import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 
+const PEDIDO = "abrir-a-busca-geral";
+
+/** Abre a busca geral de qualquer lugar (a tela "Mais" do celular usa). */
+export function abrirABusca() {
+  window.dispatchEvent(new Event(PEDIDO));
+}
+
 /**
- * `lugar`: "topo" é o cabeçalho do celular; "menu" é a linha da busca na coluna
- * do menu (protótipo "Órbita": lupa, "Buscar..." e "Ctrl K"); "trilho" é o menu
- * recolhido, só a lupa. A casca monta UMA busca só (`useTelaLarga`), então o
- * atalho Ctrl K e a paleta continuam únicos.
+ * `lugar`: "barra" é a lupa da barra do topo no computador; "oculto" não desenha
+ * botão, só atende o Ctrl K e o `abrirABusca()` (é como fica no celular). A casca
+ * monta UMA busca só (`useTelaLarga`), então o atalho e a paleta continuam únicos.
  */
-export function SearchTrigger({ lugar = "topo" }: { lugar?: "topo" | "menu" | "trilho" }) {
+export function SearchTrigger({ lugar = "topo" }: { lugar?: "topo" | "barra" | "oculto" }) {
   const t = useT();
   const [open, setOpen] = useState(false);
 
@@ -21,31 +27,25 @@ export function SearchTrigger({ lugar = "topo" }: { lugar?: "topo" | "menu" | "t
   // composer do inbox, que é onde o operador passa o dia.
   useHotkeys("mod+k", () => setOpen(true), { preventDefault: true, enableOnFormTags: true });
 
-  if (lugar !== "topo") {
+  useEffect(() => {
+    const abrir = () => setOpen(true);
+    window.addEventListener(PEDIDO, abrir);
+    return () => window.removeEventListener(PEDIDO, abrir);
+  }, []);
+
+  if (lugar === "oculto") return <CommandPalette open={open} onOpenChange={setOpen} />;
+
+  if (lugar === "barra") {
     return (
       <>
         <button
           type="button"
           onClick={() => setOpen(true)}
-          aria-label={lugar === "trilho" ? t("Buscar...") : undefined}
-          title={lugar === "trilho" ? t("Buscar...") : undefined}
-          className={
-            lugar === "trilho"
-              ? "mx-auto flex h-10 w-10 items-center justify-center rounded-md text-sidebar-foreground transition-colors hover:bg-sidebar-hover hover:text-sidebar-active-foreground"
-              : "flex min-h-[38px] min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-sm border border-sidebar-border bg-bg px-2.5 text-sidebar-muted"
-          }
+          aria-label={t("Buscar...")}
+          title={`${t("Buscar...")} (Ctrl K)`}
+          className="relative grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-white transition-colors hover:bg-white/15"
         >
-          {lugar === "menu" ? (
-            <>
-              <IconeDoMenu nome="search" pequeno />
-              <span className="min-w-0 truncate text-left">{t("Buscar...")}</span>
-              <kbd className="ml-auto inline-flex h-[22px] min-w-[22px] shrink-0 items-center rounded-[5px] border border-b-2 border-border-strong bg-surface px-1.5 font-mono text-[11px] leading-none font-medium text-text-muted">
-                Ctrl K
-              </kbd>
-            </>
-          ) : (
-            <MagnifyingGlass size={16} aria-hidden className="shrink-0" />
-          )}
+          <IconeDoMenu nome="search" />
         </button>
         <CommandPalette open={open} onOpenChange={setOpen} />
       </>

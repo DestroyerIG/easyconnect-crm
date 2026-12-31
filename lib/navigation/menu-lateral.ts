@@ -1,7 +1,7 @@
 /**
  * O MENU LATERAL DO PROTÓTIPO APROVADO (rodada de fidelidade, 21/12/2026).
  *
- * O protótipo "Órbita" (`docs/arvisx/prototipo/frontend-novo/assets/reorg.js`,
+ * O protótipo "Órbita" (`docs/easyconnect/prototipo/frontend-novo/assets/reorg.js`,
  * `NAVMAP`, mais as entradas que `completo-crm.js` acrescenta) define os grupos,
  * os nomes, a ordem e os ícones do menu. Esta lista é esse menu, traduzido para
  * os endereços do app. O catálogo (`catalogo.ts`) continua sendo quem diz o que
@@ -11,7 +11,7 @@
  *
  * O que saiu do menu continua no catálogo (hubs e Ctrl K) e no lugar que o
  * protótipo dá — ver "Desvios da rodada de fidelidade" em
- * `docs/arvisx/visual/PLANO.md`.
+ * `docs/easyconnect/visual/PLANO.md`.
  */
 import type { Role } from "@/lib/auth/types";
 import type { ModuloOpcional } from "@/lib/instalacao/modulos";
@@ -28,6 +28,7 @@ import {
 
 /** Os ícones de linha do protótipo (`assets/icons.js`), pelo nome de lá. */
 export type IconeDoMenu =
+  | "sun"
   | "inbox"
   | "instagram"
   | "radar"
@@ -129,6 +130,7 @@ export const MENU_LATERAL: readonly GrupoDoMenu[] = [
   {
     group: G("atendimento", "Atendimento"),
     items: [
+      { href: "/app/hoje", label: "Hoje", icone: "sun" },
       { href: "/app/inbox", label: "Conversas", icone: "inbox", contador: "fila" },
       { href: "/app/radar", label: "Radar", icone: "radar" },
       { href: "/app/agenda", label: "Agenda", icone: "agenda" },

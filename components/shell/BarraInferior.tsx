@@ -7,10 +7,11 @@ import { ContadorDaFila } from "@/components/shell/ContadorDaFila";
 import { IconeDoMenu, type NomeDoIcone } from "@/components/shell/IconeDoMenu";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
+import { areasDoTopo, ondeEstou, type AreaId } from "@/lib/navigation/areas-do-topo";
 import { destinosDaInterface } from "@/lib/navigation/interface";
+import { menuLateral } from "@/lib/navigation/menu-lateral";
 import { usePecaDoRodape, type PecaDoRodape } from "@/lib/ui/rodape-ocupado";
 import { usePrefetchPorIntencao } from "@/hooks/navigation/prefetchPorIntencao";
-import { cn } from "@/lib/utils";
 
 /**
  * O que a barra OCUPA no rodapé, para a casca descontar (contrato em
@@ -52,51 +53,42 @@ export const BARRA_INFERIOR: PecaDoRodape = {
 };
 
 /**
- * As abas do protótipo (`tabbarHtml` em `assets/app.js`): Conversas, Funil,
- * Agenda, Contatos e Mais — nesta ordem, com estes nomes e ícones. Cada uma só
- * aparece se a pessoa alcança o destino (mesma régua do menu lateral); a quinta,
- * "Mais", é sempre a última.
+ * As abas do celular: Hoje, Conversas, Vendas, Agenda e Mais, nesta ordem. Cada
+ * uma só aparece se a pessoa alcança o destino (mesma régua do menu); a quinta,
+ * "Mais", é sempre a última e tem o resto.
  */
 const ABAS: ReadonlyArray<{
   href: string;
   label: string;
   icone: NomeDoIcone;
   contador?: "fila";
-  /**
-   * Telas irmãs que acendem a mesma aba. Empresas e Pessoas são abas da área
-   * Contatos (o seletor no topo de Contatos leva a elas), então a aba acesa é
-   * Contatos, e não "Mais".
-   */
+  /** A área do menu do topo que acende a aba: toda tela dela conta. */
+  area: AreaId;
+  /** Telas da área que não estão no menu (o quadro de um funil, o negócio aberto). */
   irmas?: readonly string[];
 }> = [
-  { href: "/app/inbox", label: "Conversas", icone: "inbox", contador: "fila" },
-  { href: "/app/kanban", label: "Funil", icone: "funil" },
-  { href: "/app/agenda", label: "Agenda", icone: "agenda" },
-  { href: "/app/contacts", label: "Contatos", icone: "contatos", irmas: ["/app/companies", "/app/people"] },
+  { href: "/app/hoje", label: "Hoje", icone: "sun", area: "hoje" },
+  { href: "/app/inbox", label: "Conversas", icone: "inbox", contador: "fila", area: "conversas" },
+  { href: "/app/kanban", label: "Vendas", icone: "vendas", area: "vendas", irmas: ["/app/pipelines", "/app/leads"] },
+  { href: "/app/agenda", label: "Agenda", icone: "agenda", area: "agenda" },
 ];
 
 /** A tela "Mais" do celular (protótipo `#/mais`). */
 const HREF_DO_MAIS = "/app/mais";
 
 /**
- * `.tabbar__item` do protótipo de celular (`mobile-novo/assets/m.css`): coluna
- * com o ícone dentro da pílula e o rótulo embaixo, 11px/600 em `--ink-3`.
+ * A aba: ícone em cima, nome embaixo (13px). A atual fica azul e ganha a ponta da
+ * fita encostada na borda de cima.
  */
 const ABA =
-  "group relative flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] text-[11px] font-semibold tracking-[0.01em] text-text-subtle no-underline";
-/** Aba atual: rótulo em `--ink`; a pílula ganha o verde claro e o ícone o verde do texto. */
-const ABA_ATIVA = "text-text";
-/** `.tabbar__pill`: 56×30, cantos redondos. */
-const PILULA =
-  "grid h-[30px] w-14 place-items-center rounded-full transition-colors duration-[220ms] group-aria-[current=page]:bg-ouro-fundo group-aria-[current=page]:text-ouro-texto";
+  "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] text-[13px] font-semibold text-text-muted no-underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:ring-inset aria-[current=page]:text-cta-forte aria-[current=page]:before:absolute aria-[current=page]:before:top-0 aria-[current=page]:before:h-1.5 aria-[current=page]:before:w-11 aria-[current=page]:before:bg-cta aria-[current=page]:before:content-[''] aria-[current=page]:before:[clip-path:polygon(0_0,100%_0,calc(100%_-_5px)_100%,5px_100%)]";
 
 /**
  * Barra de abas do rodapé no celular, igual ao protótipo (`.tabbar`).
  *
  * Nada sobre permissão: cada aba só entra se o destino está na interface de
  * quem vê (`destinosDaInterface`, a régua do menu). A aba "Mais" leva à tela
- * `/app/mais` (protótipo `#/mais`) e fica marcada em toda tela que não é uma
- * das quatro primeiras.
+ * `/app/mais` e fica marcada em toda tela fora das áreas das outras quatro.
  */
 export function BarraInferior() {
   const intencao = usePrefetchPorIntencao();
@@ -105,18 +97,18 @@ export function BarraInferior() {
   const { user, activeOrg } = useAuth();
   const ancora = usePecaDoRodape(BARRA_INFERIOR);
 
-  const visiveis = new Set(
-    destinosDaInterface(
-      activeOrg?.interface_settings,
-      user.is_platform_admin && !user.support,
-      activeOrg?.role ?? null,
-      activeOrg?.modulos_ligados ?? [],
-      activeOrg?.capacidades_ligadas ?? [],
-    ).map((d) => d.href),
+  const dono = user.is_platform_admin && !user.support;
+  const papel = activeOrg?.role ?? null;
+  const modulos = activeOrg?.modulos_ligados ?? [];
+  const capacidades = activeOrg?.capacidades_ligadas ?? [];
+  const visiveis = new Set<string>(
+    destinosDaInterface(activeOrg?.interface_settings, dono, papel, modulos, capacidades).map((d) => d.href),
   );
+  const grupos = menuLateral(dono, papel, activeOrg?.interface_settings, modulos, capacidades);
+  const areaAberta = ondeEstou(areasDoTopo(grupos, visiveis), grupos, pathname).area;
   const abas = ABAS.filter((a) => visiveis.has(a.href));
   const naRota = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  const naAba = (aba: (typeof ABAS)[number]) => naRota(aba.href) || (aba.irmas ?? []).some(naRota);
+  const naAba = (aba: (typeof ABAS)[number]) => aba.area === areaAberta || naRota(aba.href) || (aba.irmas ?? []).some(naRota);
   const emAlgumaAba = abas.some(naAba);
 
   return (
@@ -126,9 +118,9 @@ export function BarraInferior() {
       // Âncora de medição para `tests/e2e/celular-cabe-na-tela.spec.ts`.
       data-barra-inferior
       style={{ bottom: BARRA_INFERIOR.distancia }}
-      className="fixed inset-x-0 z-40 border-t border-border bg-surface/94 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-[14px] lg:hidden"
+      className="fixed inset-x-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom,0px)] lg:hidden"
     >
-      <ul className="grid h-16 grid-cols-5">
+      <ul className="grid h-[65px] grid-cols-5">
         {abas.map((aba) => {
           const aqui = naAba(aba);
           return (
@@ -137,14 +129,12 @@ export function BarraInferior() {
                 href={aba.href}
                 {...intencao(aba.href)}
                 aria-current={aqui ? "page" : undefined}
-                className={cn(ABA, aqui && ABA_ATIVA)}
+                className={ABA}
               >
-                <span className={PILULA}>
-                  <IconeDoMenu nome={aba.icone} className="size-[22px]" />
-                </span>
+                <IconeDoMenu nome={aba.icone} className="size-[22px]" />
                 {t(aba.label)}
                 {aba.contador === "fila" ? (
-                  <span className="[&>span]:text-accent-foreground absolute top-1.5 left-[calc(50%+6px)] [&>span]:ml-0 [&>span]:h-[18px] [&>span]:min-w-[18px] [&>span]:bg-ouro [&>span]:px-[5px] [&>span]:shadow-[0_0_0_2px_var(--color-surface)]">
+                  <span className="absolute top-1.5 left-[calc(50%+6px)] [&>span]:ml-0 [&>span]:h-[18px] [&>span]:min-w-[18px] [&>span]:px-[5px] [&>span]:shadow-[0_0_0_2px_var(--color-surface)]">
                     <ContadorDaFila compacto={false} />
                   </span>
                 ) : null}
@@ -158,11 +148,9 @@ export function BarraInferior() {
             {...intencao(HREF_DO_MAIS)}
             title={t("Abrir navegação")}
             aria-current={!emAlgumaAba && pathname.startsWith("/app") ? "page" : undefined}
-            className={cn(ABA, !emAlgumaAba && ABA_ATIVA)}
+            className={ABA}
           >
-            <span className={PILULA}>
-              <IconeDoMenu nome="menu" className="size-[22px]" />
-            </span>
+                <IconeDoMenu nome="grade" className="size-[22px]" />
             {t("Mais")}
           </Link>
         </li>

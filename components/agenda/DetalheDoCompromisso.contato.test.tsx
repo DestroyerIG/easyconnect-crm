@@ -85,7 +85,7 @@ describe("detalhe: atalhos do contato e faixa do lembrete (fidelidade 22/12)", (
     expect(await screen.findByTestId("contato-ligar")).toHaveAttribute("href", "tel:+5541999990000");
     expect(screen.getByTestId("contato-conversa")).toHaveAttribute("href", "/app/inbox?id=conv-9");
     expect(screen.getByTestId("contato-email")).toHaveAttribute("href", "mailto:m@ex.com");
-    expect(screen.getByTestId("compromisso-contato")).toHaveTextContent("Mariana");
+    expect(screen.getByRole("dialog")).toHaveTextContent("Mariana");
   });
 
   it("sem telefone, sem conversa e sem e-mail: nenhum atalho", async () => {
@@ -102,6 +102,6 @@ describe("detalhe: atalhos do contato e faixa do lembrete (fidelidade 22/12)", (
     expect(screen.queryByTestId("lembrete-enviado")).toBeNull();
     cleanup();
     renderizar({ ...DETALHE, lembrete_enviado: { sent_at: "2026-10-06T12:00:00.000Z", status: "delivered" } });
-    expect(await screen.findByTestId("lembrete-enviado")).toHaveTextContent("Lembrete enviado ao cliente em");
+    expect(await screen.findByTestId("lembrete-enviado")).toHaveTextContent("Enviado em");
   });
 });

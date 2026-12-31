@@ -22,8 +22,8 @@ export async function PaginaLegal({ children }: { children: React.ReactNode }) {
   return (
     <div className="lp-doc">
       <header className="topo">
-        <Link className="marca" href="/" aria-label={t("Arvisx CRM, início")}>
-          <Image src="/marca/arvisx-crm-escuro.png" alt="Arvisx CRM" width={715} height={85} />
+        <Link className="marca" href="/" aria-label={t("EasyConnect CRM, início")}>
+          <Image src="/marca/easyconnect-crm-escuro.png" alt="EasyConnect CRM" width={715} height={85} />
         </Link>
         <Link className="btn" href="/">
           {t("Voltar ao início")}
@@ -34,7 +34,7 @@ export async function PaginaLegal({ children }: { children: React.ReactNode }) {
 
       <footer className="rodape">
         <div className="miolo">
-          <span>{t("© 2026 Arvisx AI. Todos os direitos reservados.")}</span>
+          <span>{t("© 2026 EasyConnect. Todos os direitos reservados.")}</span>
           <nav aria-label="Legal">
             <Link href="/termos-de-uso">{t("Termos de uso")}</Link>
             <Link href="/privacidade-e-cookies">{t("Privacidade e cookies")}</Link>

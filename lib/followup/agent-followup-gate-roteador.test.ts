@@ -272,7 +272,7 @@ describe("#3928 — organização vizinha nunca entra na lista", () => {
     await createSupabaseFollowupGateDb(admin).loadEnabledPublishedFollowupAgents(ORG);
 
     const porTabela = new Map(consultas.map((c) => [c.tabela, c]));
-    // ArvisX (9808): a lista também lê `ai_agents` — agente da Equipe de IA
+    // EasyConnect (9808): a lista também lê `ai_agents` — agente da Equipe de IA
     // pronta fora do plano não arma follow-up. A leitura leva o mesmo filtro.
     expect([...porTabela.keys()].sort()).toEqual(["ai_agent_versions", "ai_agents", "ai_router_members", "ai_routers"]);
     for (const tabela of ["ai_agent_versions", "ai_agents", "ai_routers", "ai_router_members"] as const) {

@@ -298,7 +298,7 @@ export function destinoDoVeredito(
   stickyIntent: string | null,
   verdict: IntentVerdict | null,
   /**
-   * Regra 8 (ArvisX): a intenção de ORIGEM de uma passagem entre colegas em
+   * Regra 8 (EasyConnect): a intenção de ORIGEM de uma passagem entre colegas em
    * vigor. Vale como o mesmo assunto da aderência. `null`/ausente = sem
    * passagem, e a regra 2 fica exatamente como sempre foi.
    *

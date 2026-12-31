@@ -7,7 +7,7 @@ import { buildInviteEmail } from "@/lib/email/templates/invite";
 
 // O fixture anterior ao redesign continua prendendo conteúdo, URLs, assunto e
 // texto puro. A moldura pode evoluir sem mudar o contrato de acesso ou convite.
-// (ArvisX: o fixture foi regravado em 2026-11-06 com o visual de e-mail aprovado,
+// (EasyConnect: o fixture foi regravado em 2026-11-06 com o visual de e-mail aprovado,
 // `estrutura.ts`; mudança de identidade é decisão escrita.)
 const opcoes = {
   inviterName: "Ana",
@@ -30,7 +30,7 @@ describe("novo layout preserva o conteúdo dos e-mails distribuídos", () => {
     const docAtual = new DOMParser().parseFromString(htmlAtual, "text/html");
     const docAnterior = new DOMParser().parseFromString(htmlAnterior, "text/html");
     const texto = (elemento: Element | null) => elemento?.textContent?.replace(/\s+/g, " ").trim();
-    // ArvisX: o fixture já é a casca inteira aprovada (cabeçalho, etiqueta,
+    // EasyConnect: o fixture já é a casca inteira aprovada (cabeçalho, etiqueta,
     // pré-cabeçalho, rodapé), não só o conteúdo da main antiga do upstream.
     // Por isso compara o texto do corpo INTEIRO; o marcador do conteúdo tem de
     // existir na casca nova.

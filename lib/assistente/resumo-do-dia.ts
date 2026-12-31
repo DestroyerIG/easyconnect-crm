@@ -1,6 +1,6 @@
 /**
  * O RESUMO DO DIA do Vix (protótipo aprovado em 07/12/2026, cenas 6 e 7 de
- * `docs/arvisx/prototipo/vix-painel/missao-pronto-resumo.html`).
+ * `docs/easyconnect/prototipo/vix-painel/missao-pronto-resumo.html`).
  *
  * Os números que importam para o PAPEL da pessoa, cada um com a tela que o
  * mostra, e UMA sugestão de por onde começar. Só leitura e só fatos do banco:

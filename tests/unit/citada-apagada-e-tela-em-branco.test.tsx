@@ -145,7 +145,7 @@ describe("no celular sempre há exatamente UMA coluna na tela", () => {
     }
   });
 
-  it("escolhida a conversa, ela vira camada de tela cheia acima das barras e abaixo das faixas", () => {
+  it("escolhida a conversa, ela vira camada entre as barras; com o teclado aberto, toma a tela", () => {
     // z-45: acima da barra de abas (z-40) e do TopBar (z-20), abaixo das
     // faixas de cima e dos portais Radix (z-50). O topo desconta as faixas —
     // o aviso de canal caído é o único sinal de que nada entra nem sai.
@@ -154,10 +154,11 @@ describe("no celular sempre há exatamente UMA coluna na tela", () => {
     expect(classes).toContain("max-md:fixed");
     expect(classes).toContain("max-md:inset-x-0");
     expect(classes).toContain("max-md:z-[45]");
-    expect(conversa).toContain("max-md:top-[max(var(--vv-topo,0px),var(--faixas-de-cima,0px))]");
-    expect(conversa).toMatch(/max-md:h-\[calc\(var\(--vv-topo,0px\)\+var\(--vv-altura,100dvh\)-/);
-    expect(classes).toContain("max-md:pb-[env(safe-area-inset-bottom)]");
-    // Com o teclado aberto o indicador de home não está na tela.
-    expect(classes).toContain("max-md:data-[teclado-aberto]:pb-0");
+    // Em repouso, a barra do topo e a de baixo continuam à vista (desenho EasyConnect).
+    expect(classes).toContain("max-md:top-[calc(var(--faixas-de-cima,0px)+3.5rem)]");
+    expect(classes).toContain("max-md:bottom-[var(--rodape-ocupado,0px)]");
+    // Com o teclado, a camada cola na área visível.
+    expect(classes).toContain("max-md:data-[teclado-aberto]:top-[max(var(--vv-topo,0px),var(--faixas-de-cima,0px))]");
+    expect(conversa).toMatch(/max-md:data-\[teclado-aberto\]:h-\[calc\(var\(--vv-topo,0px\)\+var\(--vv-altura,100dvh\)-/);
   });
 });

@@ -67,10 +67,10 @@ export function AgendaDoContato({ contactId, conversationId }: { contactId: stri
     <SecaoDoPainel
       id="agenda"
       testId="inbox-agenda"
-      titulo={t("Agenda")}
+      titulo={t("Horários")}
       acao={
         <Button asChild size="sm" variant="ghost" className="px-2 text-[13px] font-semibold text-text">
-          <Link href={`/app/agenda?contato=${contactId}&conversa=${conversationId}`}>{t("Marcar")}</Link>
+          <Link href={`/app/agenda?contato=${contactId}&conversa=${conversationId}`}>{t("Marcar horário")}</Link>
         </Button>
       }
     >

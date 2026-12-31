@@ -55,37 +55,31 @@ function montar(selecionados: Set<string>) {
     </QueryClientProvider>,
   );
   const caixa = screen.getByTestId(`selecao-em-lote-${id}`);
-  const cabecalho = screen.getByTestId("selecionar-todas-visiveis").parentElement!;
   const lista = caixa.closest(".group\\/lista") as HTMLElement;
-  return { caixa, cabecalho, lista };
+  return { caixa, lista };
 }
 
 afterEach(() => cleanup());
 
 describe("seleção em lote da Inbox só no modo seleção (#5472, revisto no #5589)", () => {
-  it("sem seleção, a caixa e o 'Selecionar todas' não se revelam pelo toque no celular — no tablet sim", () => {
-    const { caixa, cabecalho } = montar(new Set());
-    for (const el of [caixa, cabecalho]) {
-      const classes = el.className.split(/\s+/);
-      // A regra do #5472 (`pointer-coarse:opacity-100`) mostrava as duas em
-      // todo cartão de celular e tablet. O #5589 tirou esse peso SÓ do celular.
-      expect(classes).not.toContain("pointer-coarse:opacity-100");
-      // Tablet (`md:` para cima, sem hover) continua vendo, como o #5472 pediu.
-      expect(classes).toContain("md:pointer-coarse:opacity-100");
-      // Quem revela agora é o modo seleção, ligado pelo toque longo.
-      expect(el.className).toContain("group-data-[selecionando]/lista:opacity-100");
-    }
-    // O computador não mudou: hover e foco continuam sendo as portas.
-    expect(caixa.className).toContain("group-hover/linha:opacity-100");
-    expect(cabecalho.className).toContain("group-hover/lista:opacity-100");
+  it("sem seleção, a caixa não se revela pelo toque no celular — no tablet sim", () => {
+    const { caixa } = montar(new Set());
+    const classes = caixa.className.split(/\s+/);
+    // A regra do #5472 (`pointer-coarse:opacity-100`) mostrava a caixa em todo
+    // cartão de celular e tablet. O #5589 tirou esse peso SÓ do celular.
+    expect(classes).not.toContain("pointer-coarse:opacity-100");
+    expect(classes).toContain("opacity-0");
+    expect(classes).toContain("md:pointer-coarse:opacity-100");
+    // O computador não mudou: ponteiro e foco continuam sendo as portas.
+    expect(classes).toContain("group-hover/linha:opacity-100");
+    expect(classes).toContain("focus-visible:opacity-100");
   });
 
   it("com uma conversa marcada a lista entra em modo seleção e mostra todas as caixas", () => {
-    const { caixa, cabecalho, lista } = montar(new Set([id]));
+    const { caixa, lista } = montar(new Set([id]));
     expect(lista.hasAttribute("data-selecionando")).toBe(true);
-    for (const el of [caixa, cabecalho]) {
-      expect(el.className).toContain("group-data-[selecionando]/lista:opacity-100");
-    }
+    expect(caixa.className.split(/\s+/)).not.toContain("opacity-0");
+    expect(screen.getByTestId("selecionar-todas-visiveis")).toBeInTheDocument();
   });
 
   it("sem nada marcado a lista não está em modo seleção", () => {

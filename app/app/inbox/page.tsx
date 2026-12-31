@@ -7,7 +7,6 @@ import { AvisoSemOrganizacao } from "@/components/shell/AvisoSemOrganizacao";
 import { createClient } from "@/lib/supabase/server";
 import { lerRascunho, type AvisoDeRascunho } from "@/lib/inbox/rascunho-sugerido";
 import { carregarModulosDaLateral } from "@/app/actions/inbox/modulosDaLateral";
-import { carregarAbasDaInbox } from "@/app/actions/inbox/abasDaInbox";
 import { lerLayoutDaExtensaoDaOrganizacao } from "@/lib/extensions/layout-da-organizacao";
 import { configAssinatura } from "@/lib/messaging/assinatura";
 
@@ -46,13 +45,8 @@ export default async function InboxPage({
   // acima — a lateral não pode nascer completa e "pular" para a escolhida
   // depois da hidratação. Sem preferência gravada (o caso comum), devolve o
   // padrão do produto, que é exatamente a lateral de hoje.
-  //
-  // AS ABAS DESTA PESSOA (#3313): a ordem da faixa e as que ficam no menu
-  // "Mais" — a mesma casa e a mesma razão da lateral. As duas leituras correm
-  // juntas: são independentes, e em série a Inbox esperaria a soma das duas.
-  const [{ modulos: modulosDaLateral }, { abas: abasDaInbox }, layoutDeExtensao, assinaHumanos] = await Promise.all([
+  const [{ modulos: modulosDaLateral }, layoutDeExtensao, assinaHumanos] = await Promise.all([
     carregarModulosDaLateral(),
-    carregarAbasDaInbox(),
     // A disposição de layout escolhida pela organização (#5977) — lida no
     // SERVIDOR pela mesma razão do recolhido acima: a Inbox não pode nascer no
     // padrão e pular para a disposição da extensão depois da hidratação.
@@ -92,7 +86,6 @@ export default async function InboxPage({
       painelRecolhidoInicial={painelRecolhido}
       layoutDeExtensao={layoutDeExtensao}
       modulosDaLateral={modulosDaLateral}
-      abasDaInbox={abasDaInbox}
       assinaHumanos={assinaHumanos}
       agoraInicial={agoraInicial}
     />

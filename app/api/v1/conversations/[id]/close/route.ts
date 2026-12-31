@@ -16,7 +16,7 @@ import { requireSupportWrite } from "@/lib/impersonate/support";
  * O corpo aceita `devolver_ao_automatico` — a escolha que a tela apresenta ao
  * fechar uma conversa de contato travado, com "devolver" MARCADO por padrão.
  * Ligado, a rota chama `devolverAtendimentoAoAgente`, a MESMA função do botão
- * "Devolver ao automático" e do cron `handoff-devolucao`: solta as três travas,
+ * "Devolver para a IA" e do cron `handoff-devolucao`: solta as três travas,
  * grava o checkpoint da retomada, emite `ai.handoff_resolved` e a atividade na
  * linha do tempo. Uma segunda regra aqui seria o defeito que `retomada.ts`
  * existe para consertar.
@@ -50,7 +50,7 @@ import { requireSupportWrite } from "@/lib/impersonate/support";
  * sequência inteira mora em `./_handler.ts` (`fecharConversaHandler`), chamada
  * por esta rota e pela ferramenta do agente.
  *
- * ## Regra 2.31 (ArvisX): quem não é pessoa não fecha conversa assumida
+ * ## Regra 2.31 (EasyConnect): quem não é pessoa não fecha conversa assumida
  *
  * Token de API e agente não encerram conversa aberta que uma pessoa da equipe
  * assumiu (`lib/inbox/fechar-conversa.ts`, `origemDoAtor`). Aqui fica o caminho

@@ -144,7 +144,7 @@ describe("resumo final", () => {
 });
 
 /**
- * ONBOARDING DE ACORDO COM O PLANO (ArvisX).
+ * ONBOARDING DE ACORDO COM O PLANO (EasyConnect).
  *
  * O roteiro era o mesmo para todos os planos e é inteiro sobre montar um
  * "funcionário" de IA. No Essencial, que não tem IA, a pessoa colava uma chave e

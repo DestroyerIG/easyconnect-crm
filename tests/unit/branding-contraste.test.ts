@@ -50,7 +50,7 @@ const rampaChapada = (hex: string): Rampa =>
  *  `#0f3d45` — a Petróleo do design Folha, semente do stop 600 do produto: CONTROLE
  *              POSITIVO. Sem ela, um algoritmo que devolvesse cinza para tudo passaria
  *              em "nenhum papel abaixo do piso". Croma 0,0500. (Era `#506d48`, a Sage,
- *              até o primeiro redesign; depois a navy ArvisX `#283a55`, de croma
+ *              até o primeiro redesign; depois a navy EasyConnect `#283a55`, de croma
  *              0,0531 — a primeira navy, `#2c3646`, tinha croma 0,0316 <
  *              `PISO_DE_CROMA` e foi trocada por aquela.)
  */
@@ -62,9 +62,9 @@ const FIXTURE = [
 describe("extrairRegua — os pares saem do globals.css, nunca de lista à mão", () => {
   it("acha os dois temas, a rampa do produto e os neutros", () => {
     expect(REGUA.rampaDoProduto).toHaveLength(11);
-    expect(REGUA.rampaDoProduto[6]).toBe("#1c6e4d");
+    expect(REGUA.rampaDoProduto[6]).toBe("#0b34e0");
     expect(REGUA.claro.neutros).toHaveLength(11);
-    expect(REGUA.escuro.neutros[9]).toBe("#121315");
+    expect(REGUA.escuro.neutros[9]).toBe("#0a1130");
     expect(REGUA.claro.base.map((b) => b.chave)).toEqual([
       "--color-bg",
       "--color-surface",
@@ -137,11 +137,13 @@ describe("extrairRegua — os pares saem do globals.css, nunca de lista à mão"
       pares.find((p) => p.papel === papel && p.superficie === superficie)?.razao ?? 0;
 
     // Petróleo: `#0f3d45` × `#eef2f1`, `#2d5f68` × `#eef2f1`, `#2d5f68` × `#f5f8f7`.
-    // (Na navy ArvisX eram 10,631 · 6,481 · 6,095.)
+    // (Na navy EasyConnect eram 10,631 · 6,481 · 6,095.)
+    // EasyConnect (azul `#0b34e0`), os números em vigor: `#0b34e0` × `#f4f7fd`,
+    // `#255bff` × `#f4f7fd` e `#255bff` × `#e9effb`.
     // Órbita (navy `#15213e`): `#15213e` × `#f2f4f8`, `#344467` × `#f2f4f8`, `#344467` × `#ebeef4`.
-    expect(razao("--color-accent", "--color-bg")).toBeCloseTo(5.438, 2);
-    expect(razao(":focus-visible/outline", "--color-bg")).toBeCloseTo(3.675, 2);
-    expect(razao(":focus-visible/outline", "--color-surface-elevated")).toBeCloseTo(3.445, 2);
+    expect(razao("--color-accent", "--color-bg")).toBeCloseTo(7.580, 2);
+    expect(razao(":focus-visible/outline", "--color-bg")).toBeCloseTo(4.869, 2);
+    expect(razao(":focus-visible/outline", "--color-surface-elevated")).toBeCloseTo(4.529, 2);
   });
 
   it("a paleta do produto inteira, como está no CSS, cabe nos pisos", () => {
@@ -244,7 +246,7 @@ describe("derivarMarca — as 16 sementes adversariais", () => {
         .map((t) => `${semente}/${t.deslocamento}`),
     );
     expect(deslocados.length).toBeGreaterThan(0);
-    // 12 combos (semente × tema) na paleta Petróleo — os mesmos 12 da navy ArvisX
+    // 12 combos (semente × tema) na paleta Petróleo — os mesmos 12 da navy EasyConnect
     // (eram 13 na Sage). A rampa da marca é a mesma; o que mudou foram as superfícies
     // contra as quais ela é medida (`--color-bg` claro `#eef2f1`, escuro `#070f11`, e
     // os `-soft` compostos), e nenhuma das 15 sementes de fora mudou de deslocamento.
@@ -334,13 +336,14 @@ describe("derivarMarca — as 16 sementes adversariais", () => {
 describe("reconciliação — quem se move são as NOSSAS semânticas", () => {
   it("uma marca igual à nossa semântica já nasce colidida e dispara a reconciliação (controle positivo)", () => {
     // Na Sage o controle era o próprio produto: `--color-success` escuro era a MESMA
-    // string de `--color-accent-400`. A Petróleo, como a navy ArvisX antes dela, não
+    // string de `--color-accent-400`. A Petróleo, como a navy EasyConnect antes dela, não
     // colide com semântica nenhuma (ΔE simulado ≥ 0,057 contra as quatro, nos dois
     // temas — o mais apertado é `error` do escuro), então o controle é a marca que É a
-    // nossa `--color-error` do tema claro: `#b42f2f` (era `#c93c3c` na ArvisX). Ela
+    // nossa `--color-error` do tema claro: `#b42f2f` (era `#c93c3c` na EasyConnect). Ela
     // não anda (d=0 nos dois temas), o accent claro sai o hex exato, e Δ = 0,0 com
     // `error`. Se o mecanismo não disparasse aqui, ele não dispararia em lugar nenhum.
-    const ERROR_CLARO = "#b42f2f";
+    // EasyConnect: `error` do claro é `#b92c12`.
+    const ERROR_CLARO = "#b92c12";
     expect(REGUA.claro.semanticas.find((s) => s.nome === "error")?.hex).toBe(ERROR_CLARO);
 
     const vermelha = derivarMarca(ERROR_CLARO, REGUA);
@@ -348,17 +351,16 @@ describe("reconciliação — quem se move são as NOSSAS semânticas", () => {
     expect(vermelha.claro.accent).toBe(ERROR_CLARO);
     const movidas = vermelha.motivos.filter((m) => m.codigo === "semantica_deslocada");
     expect(movidas.length).toBeGreaterThan(0);
-    // Só `error` se move, nos dois temas. Na ArvisX `success` do claro também girava
+    // Só `error` se move, nos dois temas. Na EasyConnect `success` do claro também girava
     // (`#2e8b57` × `#c93c3c`, ΔE simulado 0,0466); o `success` novo, `#1b7650`, já
     // folga do vermelho e fica onde está.
     expect(movidas).toHaveLength(2);
-    // Órbita: no escuro quem gira é `success` — o accent escuro agora é a navy clara
-    // `#8490ac`, e o vermelho da marca fica perto do verde simulado.
-    expect(movidas.map((m) => `${m.tema}/${m.alvo}`)).toEqual(["claro/error", "escuro/success"]);
+    // EasyConnect: no escuro quem gira também é `error` (`#ff8a72`), vizinho da marca vermelha clareada.
+    expect(movidas.map((m) => `${m.tema}/${m.alvo}`)).toEqual(["claro/error", "escuro/error"]);
     // E `warning` do claro NÃO tem saída contra esta marca: `#9a5e0c` × `#b42f2f` mede
     // ΔE simulado 0,0312 e nenhum giro até 60° o separa — a derivação devolve o sinal
     // de ícone/rótulo em vez de distorcer. Fixado aqui para não passar em silêncio: é
-    // a distância entre as NOSSAS `warning` e `error` do tema claro, que na ArvisX
+    // a distância entre as NOSSAS `warning` e `error` do tema claro, que na EasyConnect
     // (`#c9811b` × `#c93c3c`) não disparava sinal nenhum.
     expect(
       vermelha.motivos
@@ -370,7 +372,7 @@ describe("reconciliação — quem se move são as NOSSAS semânticas", () => {
   it("devolve sinal — e não distorção — quando não há rotação que resolva", () => {
     // O laço de retorno do invariante 7 da doutrina Sistema Vivo: a peça diz o que muda
     // no sistema quando ela não consegue resolver. Na Sage o caso era `success` do
-    // escuro (literalmente o accent). Na paleta ArvisX nenhuma semente da fixture fica
+    // escuro (literalmente o accent). Na paleta EasyConnect nenhuma semente da fixture fica
     // sem saída, então o controle é uma marca laranja viva, `#e65f2a`: o accent do tema
     // escuro (`#ff916a`, stop 400 da rampa dela) senta em cima de `--color-warning`
     // `#e0a14a` (ΔE simulado 0,0279). Girar a âmbar para o lado do vermelho continua
@@ -380,12 +382,14 @@ describe("reconciliação — quem se move são as NOSSAS semânticas", () => {
     // Órbita: contra as superfícies e o accent novos a laranja `#e65f2a` deixou de
     // ficar sem saída; o controle passou a ser o verde `#31aa4b`, cujo accent escuro
     // senta em cima de `--color-warning` do tema escuro pelo mesmo mecanismo.
-    const laranja = derivarMarca("#31aa4b", REGUA);
+    // EasyConnect: o verde passou a achar saída; o controle é o vermelho vivo `#e61919`, que
+    // no claro encosta em `--color-warning` `#8f5600`.
+    const laranja = derivarMarca("#e61919", REGUA);
     const sinais = laranja.motivos.filter(
       (m) => m.codigo === "redundancia_nao_cromatica_necessaria",
     );
     expect(sinais).toHaveLength(1);
-    expect(sinais[0]).toMatchObject({ tema: "escuro", alvo: "warning" });
+    expect(sinais[0]).toMatchObject({ tema: "claro", alvo: "warning" });
     expect(sinais[0]!.detalhe).toMatch(/ícone|rótulo/);
   });
 
@@ -430,18 +434,20 @@ describe("reconciliação — quem se move são as NOSSAS semânticas", () => {
       }
     }
     // Guarda de vacuidade do run inteiro: 15 movimentos medidos nas 16 sementes na
-    // paleta Petróleo (eram 8 na ArvisX e 23 na Sage). Os 6 do tema escuro são os
-    // mesmos da ArvisX — as semânticas de lá não mudaram. A diferença está toda no
+    // paleta Petróleo (eram 8 na EasyConnect e 23 na Sage). Os 6 do tema escuro são os
+    // mesmos da EasyConnect — as semânticas de lá não mudaram. A diferença está toda no
     // claro, de 2 para 9: as semânticas novas (`#1b7650`/`#9a5e0c`/`#b42f2f`/`#2860c0`)
     // são mais escuras, e ficam mais perto dos accents que a caminhada de contraste
     // escurece no tema claro. `error` `#b42f2f` gira contra `#f5c518`, `#dc2626`,
-    // `#22c55e`, `#f59e0b`, `#14b8a6` e `#e11d48` (6; na ArvisX `#c93c3c` girava só
+    // `#22c55e`, `#f59e0b`, `#14b8a6` e `#e11d48` (6; na EasyConnect `#c93c3c` girava só
     // contra `#f5c518` e `#22c55e`); `warning` `#9a5e0c` gira contra `#f5c518` e
     // `#dc2626` (2); `success` `#1b7650` gira contra `#e11d48` (1). Todos acham saída
     // dentro de `ROTACAO_MAXIMA`, e nenhuma semente da fixture fica sem saída.
     // Órbita (navy `#15213e`): 11. Cinza claro (accent verde `#1c6e4d`, 16/12/2026): 15 — a
     // semântica `success` verde fica perto do accent verde e gira mais vezes.
-    expect(movimentosNoRun).toBe(15);
+    // EasyConnect (azul `#0b34e0`): 21. As semânticas do escuro são mais claras e ficam perto
+    // de mais accents; todas acham saída dentro de `ROTACAO_MAXIMA` (medido acima, uma a uma).
+    expect(movimentosNoRun).toBe(21);
   });
 });
 
@@ -474,14 +480,14 @@ describe("marca acromática — o accent do produto permanece", () => {
     }
     // Os números exatos, fixados: 0,1906 no claro (accent-600 `#0f3d45` × neutral-600
     // `#5c6d70`) e 0,0576 no escuro (accent-400 `#517e87` × neutral-400 `#5b6b6e`). Na
-    // ArvisX eram 0,1547 e 0,1380; na Sage, 0,0681 e 0,1994 — e o 0,0681 é o que
+    // EasyConnect eram 0,1547 e 0,1380; na Sage, 0,0681 e 0,1994 — e o 0,0681 é o que
     // mostrou por que o piso do briefing (8, na convenção ×100 — ou seja 0,08 aqui) não
     // podia ser aceito sem medir: ele reprovaria o controle positivo do próprio produto
     // no tema claro. Na Petróleo quem fica rente é o ESCURO: os neutros de lá ganharam
     // o matiz da tinta, e a folga sobre o piso 0,05 é de 0,0076. O piso continua 0,05
     // pela mesma razão de sempre: ele é da régua, não da paleta do dia.
-    expect(separacaoDoNeutro(REGUA.claro, marca.claro.grauDoAccent, marca.claro.accent)).toBeCloseTo(0.0987, 4);
-    expect(separacaoDoNeutro(REGUA.escuro, marca.escuro.grauDoAccent, marca.escuro.accent)).toBeCloseTo(0.0936, 4);
+    expect(separacaoDoNeutro(REGUA.claro, marca.claro.grauDoAccent, marca.claro.accent)).toBeCloseTo(0.1947, 4);
+    expect(separacaoDoNeutro(REGUA.escuro, marca.escuro.grauDoAccent, marca.escuro.accent)).toBeCloseTo(0.0692, 4);
 
     // Controle negativo: um accent cinza reprovaria as duas guardas. Sem esta linha, os
     // pisos acima poderiam ser satisfeitos por qualquer coisa.

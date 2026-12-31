@@ -161,8 +161,8 @@ describe("ImportContactsDialog — planilha em lotes", () => {
     );
 
     montar();
-    const opcao = screen.getByTestId("acrescentar-etiquetas") as HTMLInputElement;
-    expect(opcao.checked).toBe(false);
+    const opcao = screen.getByRole("switch");
+    expect(opcao.getAttribute("aria-checked")).toBe("false");
 
     await userEvent.upload(screen.getByLabelText("Arquivo CSV"), planilha(1));
     await userEvent.click(opcao);
@@ -172,7 +172,7 @@ describe("ImportContactsDialog — planilha em lotes", () => {
     const enviado = (fetchMock.mock.calls[0]![1]!.body as FormData).get("acrescentar_etiquetas");
     expect(enviado).toBe("true");
     expect(screen.getByTestId("resumo-etiquetas")).toHaveTextContent(
-      "1 já existente(s) com etiqueta acrescentada · 2 etiqueta(s) acrescentada(s)",
+      "1 já existente(s) com etiqueta acrescentada, 2 etiqueta(s) acrescentada(s)",
     );
   });
 
@@ -201,13 +201,13 @@ describe("ImportContactsDialog — planilha em lotes", () => {
       </QueryClientProvider>,
     );
 
-    await userEvent.click(screen.getByTestId("acrescentar-etiquetas"));
-    expect((screen.getByTestId("acrescentar-etiquetas") as HTMLInputElement).checked).toBe(true);
+    await userEvent.click(screen.getByRole("switch"));
+    expect((screen.getByRole("switch")).getAttribute("aria-checked")).toBe("true");
 
     await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     await waitFor(() => expect(screen.queryByTestId("acrescentar-etiquetas")).toBeNull());
 
     await userEvent.click(screen.getByText("reabrir"));
-    expect((screen.getByTestId("acrescentar-etiquetas") as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByRole("switch")).getAttribute("aria-checked")).toBe("false");
   });
 });

@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useT } from "@/hooks/i18n/useT";
 import { juntarEnderecos, podeSalvarEndereco } from "@/lib/agenda/enderecos";
 import { apiClient } from "@/lib/api/client";
+import { CAMPO, NOME_DO_CAMPO } from "@/components/tela/Campo";
 import { cn } from "@/lib/utils";
 
 type Lista = { addresses: string[] };
@@ -79,8 +80,8 @@ export function EnderecoDaMarcacao({
 
   return (
     <div>
-      <label className="block" htmlFor="endereco-do-compromisso">
-        {t("Endereço")} <span className="font-normal opacity-70">({t("opcional")})</span>
+      <label className={NOME_DO_CAMPO} htmlFor="endereco-do-compromisso">
+        {t("Lugar")} ({t("opcional")})
       </label>
       <div className="relative">
         <input
@@ -105,15 +106,15 @@ export function EnderecoDaMarcacao({
           }}
           onKeyDown={aoTeclar}
           onBlur={() => setAberto(false)}
-          className="mt-1 w-full rounded-md border bg-surface p-2 outline-hidden"
-          placeholder={t("Rua, número, sala")}
+          className={CAMPO}
+          placeholder={t("Sala ou endereço")}
           aria-describedby="ajuda-do-endereco"
         />
         {mostraLista ? (
           <ul
             id={listaId}
             role="listbox"
-            className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-md border bg-surface shadow-md"
+            className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto quina-p border border-border bg-surface shadow-md"
             onMouseDown={(e) => e.preventDefault()}
           >
             {conhecidos.map((opcao, i) => (
@@ -123,8 +124,8 @@ export function EnderecoDaMarcacao({
                 role="option"
                 aria-selected={opcao === value}
                 className={cn(
-                  "cursor-pointer px-3 py-2 text-sm",
-                  i === destacado && "bg-accent text-accent-foreground",
+                  "flex min-h-11 cursor-pointer items-center px-3",
+                  i === destacado && "bg-cta-leve",
                 )}
                 onMouseEnter={() => setDestacado(i)}
                 onClick={() => escolher(opcao)}
@@ -141,7 +142,7 @@ export function EnderecoDaMarcacao({
                 aria-disabled={salvar.isPending || undefined}
                 className={cn(
                   "min-h-11 cursor-pointer px-3 py-2 text-sm",
-                  destacado === conhecidos.length && "bg-accent text-accent-foreground",
+                  destacado === conhecidos.length && "bg-cta-leve",
                 )}
                 onMouseEnter={() => setDestacado(conhecidos.length)}
                 onClick={() => {
@@ -162,7 +163,7 @@ export function EnderecoDaMarcacao({
           </ul>
         ) : null}
       </div>
-      <p id="ajuda-do-endereco" className="mt-1 text-xs text-text-muted">
+      <p id="ajuda-do-endereco" className="sr-only">
         {t("Onde o atendimento acontece. Digite para filtrar ou salvar para a próxima vez.")}
       </p>
     </div>

@@ -87,6 +87,7 @@ export const INTERFACE_COMPLETA: InterfaceSettings = { preset: "completa" };
  * MESMO preset (lib/cobranca/telas-do-plano.ts): é a lista que sobra quando a leitura do plano falha.
  */
 export const DESTINOS_DA_SIMPLIFICADA: readonly NavDestinationId[] = [
+  "/app/hoje",
   "/app/inbox",
   "/app/agenda",
   "/app/kanban",
@@ -121,7 +122,7 @@ export const PORTAS_ESSENCIAIS = [
   "/app/settings/aplicativo",
   "/app/team",
   "/app/settings/tenant",
-  // A tela de assinatura (ArvisX, telas do plano — migration 9802): é a porta
+  // A tela de assinatura (EasyConnect, telas do plano — migration 9802): é a porta
   // pela qual a empresa volta a ter o que o plano tirou. Escondê-la deixaria a
   // tela "isso não está no seu plano" com um botão para lugar nenhum. Só para
   // quem administra, como Equipe: `minRole: "admin"` no catálogo.
@@ -347,6 +348,7 @@ export function homeDaInterface(raw: unknown, platform: boolean, role: Role | nu
   const escolhida = inicio ? visible.find((d) => d.href === inicio) : undefined;
   if (escolhida) return escolhida.href;
   return (
+    visible.find((d) => d.href === "/app/hoje")?.href ??
     visible.find((d) => d.href === "/app/inbox")?.href ??
     visible.find((d) => !essencial(d, role, platform))?.href ??
     "/app/settings/profile"

@@ -27,6 +27,7 @@ vi.mock("@/hooks/inbox/useConversationCounts", () => ({
 }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (chave: string) => chave }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
+  usePermission: () => true,
   useAuth: () => ({
     activeOrg: { orgId: "org-1", role: "manager", visibility_mode: "all" },
   }),
@@ -70,9 +71,9 @@ describe("Inbox › o badge das abas hidrata sem divergir da contagem (#3736)", 
   it("controle: o HTML do servidor sai SEM o badge (não há contagem no servidor)", () => {
     contagens = { fila: 41 };
     const html = renderToString(<InboxFilters value={FILTRO} onChange={() => {}} />);
-    expect(html).toContain("Fila");
+    expect(html).toContain("Na fila");
     expect(html, "o servidor passou a imprimir a contagem: a divergência volta").not.toContain(
-      "tabular-nums",
+      "41",
     );
   });
 
@@ -99,7 +100,7 @@ describe("Inbox › o badge das abas hidrata sem divergir da contagem (#3736)", 
     ).toEqual([]);
 
     // E o badge NÃO foi escondido para sempre: depois de montar, a contagem está lá.
-    expect(container.querySelectorAll(".tabular-nums").length).toBe(1);
+    expect(container.querySelector('[data-testid="contador-da-aba"]')).not.toBeNull();
     expect(container.textContent).toContain("41");
   });
 });

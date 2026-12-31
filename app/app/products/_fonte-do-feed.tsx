@@ -5,11 +5,17 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
+import { Campo, CAMPO } from "@/components/tela/Campo";
+import { DadosEmPares } from "@/components/tela/QuadroDaTela";
+import { SecaoDaTela } from "@/components/tela/SecaoDaTela";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { FORMATOS_DO_FEED, type FormatoDoFeed } from "@/lib/catalogo/feed";
 import type { FonteDoFeedNaTela } from "@/lib/catalogo/fonte-do-feed";
+
+const AVISO =
+  "quina-p bg-[#ffe3dc] px-4 py-3 font-semibold text-[#a3240d] dark:bg-[#4d202c] dark:text-[#ffb09e]";
 
 interface PlanoConferido {
   criar: number;
@@ -38,6 +44,9 @@ export function FonteDoFeed({ fonte, podeEditar }: { fonte: FonteDoFeedNaTela | 
   const [formato, setFormato] = React.useState<FormatoDoFeed>(fonte?.formato ?? "json");
   const [conferido, setConferido] = React.useState<PlanoConferido | null>(null);
   const [ocupado, setOcupado] = React.useState(false);
+
+  const resumir = (novos: number, atualizados: number, desativados: number, erros: number) =>
+    `${novos} ${t("novos")}, ${atualizados} ${t("atualizados")}, ${desativados} ${t("desativados")}, ${erros} ${t("com erro")}`;
 
   async function enviar(dryRun: boolean) {
     setOcupado(true);
@@ -74,35 +83,29 @@ export function FonteDoFeed({ fonte, podeEditar }: { fonte: FonteDoFeedNaTela | 
   }
 
   return (
-    // `K.card('Catálogo por feed', ...)` do protótipo `#/produtos`: os dados
-    // da última leitura em pares (`K.kv`), os dois campos lado a lado e os
-    // botões Conferir e Sincronizar.
-    <section className="grid gap-4 rounded-md border border-border bg-surface p-5 text-sm" data-testid="fonte-do-feed">
-      <h2 className="font-display text-base font-[650] leading-[1.2]">{t("Catálogo por feed")}</h2>
-
+    <SecaoDaTela
+      titulo={t("Catálogo por feed")}
+      frase={t("O sistema da sua loja publica a lista, e o catálogo se atualiza sozinho.")}
+      testId="fonte-do-feed"
+    >
       {fonte ? (
         <div className="grid gap-3" data-testid="estado-do-feed">
-          <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[minmax(0,200px)_minmax(0,1fr)]">
-            <div className="grid gap-0.5">
-              <dt className="text-xs font-semibold text-text-subtle">{t("Endereço:")}</dt>
-              <dd className="break-all font-mono text-[13px]">{fonte.url}</dd>
-            </div>
-            <div className="grid gap-0.5">
-              <dt className="text-xs font-semibold text-text-subtle">{t("Última leitura:")}</dt>
-              <dd>
-                {fonte.ultimaLeitura ?? t("ainda não leu")}
-                {fonte.resumo ? (
+          <DadosEmPares
+            pares={[
+              [t("Endereço"), <span key="url" className="break-all">{fonte.url}</span>],
+              [t("Última leitura"), fonte.ultimaLeitura ?? t("ainda não leu")],
+              [
+                t("O que mudou"),
+                fonte.resumo ? (
                   <span data-testid="resumo-do-feed">
-                    {" · "}
-                    {fonte.resumo.criados} {t("novos")} · {fonte.resumo.atualizados} {t("atualizados")} ·{" "}
-                    {fonte.resumo.desativados} {t("desativados")} · {fonte.resumo.erros} {t("com erro")}
+                    {resumir(fonte.resumo.criados, fonte.resumo.atualizados, fonte.resumo.desativados, fonte.resumo.erros)}
                   </span>
-                ) : null}
-              </dd>
-            </div>
-          </dl>
+                ) : null,
+              ],
+            ]}
+          />
           {fonte.falhasSeguidas > 0 ? (
-            <p className="rounded-md border border-warning-fg/30 bg-warning-bg px-4 py-3 text-[13px] text-text" role="alert" data-testid="falha-do-feed">
+            <p className={AVISO} role="alert" data-testid="falha-do-feed">
               {t("A leitura do feed falhou {n} vez(es) seguida(s). Nada foi desativado por causa disso.").replace(
                 "{n}",
                 String(fonte.falhasSeguidas),
@@ -112,56 +115,58 @@ export function FonteDoFeed({ fonte, podeEditar }: { fonte: FonteDoFeedNaTela | 
           ) : null}
         </div>
       ) : (
-        <p className="text-[13px] text-text-subtle" data-testid="sem-feed">
+        <p className="text-text-muted" data-testid="sem-feed">
           {t("Nenhum feed cadastrado nesta empresa.")}
         </p>
       )}
 
       {podeEditar ? (
         <>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-1.5 text-[13px] font-semibold">
-              {t("Endereço do feed")}
-              <input
-                value={url}
-                onChange={(e) => {
-                  setUrl(e.target.value);
-                  setConferido(null);
-                }}
-                placeholder="https://"
-                className="h-10 w-full rounded-sm border border-border-control bg-surface px-3 font-mono text-sm font-normal"
-                data-testid="url-do-feed"
-              />
-            </label>
-            <label className="grid gap-1.5 text-[13px] font-semibold">
-              {t("Formato do feed")}
-              <select
-                value={formato}
-                onChange={(e) => {
-                  const valor = e.target.value as FormatoDoFeed;
-                  setFormato(FORMATOS_DO_FEED.includes(valor) ? valor : "json");
-                  setConferido(null);
-                }}
-                className="h-10 w-full rounded-sm border border-border-control bg-surface px-3 text-sm font-normal"
-                data-testid="formato-do-feed"
-              >
-                <option value="json">JSON</option>
-                <option value="csv">CSV</option>
-                <option value="xml">XML</option>
-              </select>
-            </label>
-          </div>
+          <Campo nome={t("Endereço do feed")} para="url-do-feed">
+            <input
+              id="url-do-feed"
+              type="url"
+              value={url}
+              onChange={(e) => {
+                setUrl(e.target.value);
+                setConferido(null);
+              }}
+              placeholder="https://"
+              className={CAMPO}
+              data-testid="url-do-feed"
+            />
+          </Campo>
+          <Campo nome={t("Formato do feed")} para="formato-do-feed">
+            <select
+              id="formato-do-feed"
+              value={formato}
+              onChange={(e) => {
+                const valor = e.target.value as FormatoDoFeed;
+                setFormato(FORMATOS_DO_FEED.includes(valor) ? valor : "json");
+                setConferido(null);
+              }}
+              className={CAMPO}
+              data-testid="formato-do-feed"
+            >
+              <option value="json">JSON</option>
+              <option value="csv">CSV</option>
+              <option value="xml">XML</option>
+            </select>
+          </Campo>
           <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
-              size="sm"
               disabled={ocupado || url.trim() === ""}
               onClick={() => void enviar(true)}
               data-testid="conferir-feed"
             >
               {t("Conferir")}
             </Button>
-            <Button size="sm" disabled={ocupado || conferido === null || conferido.recusa !== null} onClick={() => void enviar(false)} data-testid="sincronizar-feed">
+            <Button
+              disabled={ocupado || conferido === null || conferido.recusa !== null}
+              onClick={() => void enviar(false)}
+              data-testid="sincronizar-feed"
+            >
               {t("Sincronizar")}
             </Button>
           </div>
@@ -169,17 +174,17 @@ export function FonteDoFeed({ fonte, podeEditar }: { fonte: FonteDoFeedNaTela | 
       ) : null}
 
       {conferido ? (
-        <p className="text-[13px] text-text-subtle" data-testid="plano-do-feed">
-          {t("Se sincronizar agora:")} {conferido.criar} {t("novos")} · {conferido.atualizar} {t("atualizados")} ·{" "}
-          {conferido.desativar} {t("desativados")} · {conferido.inalterados} {t("sem mudança")} · {conferido.erros}{" "}
-          {t("com erro")}
+        <p data-testid="plano-do-feed">
+          {t("Se sincronizar agora:")}{" "}
+          {resumir(conferido.criar, conferido.atualizar, conferido.desativar, conferido.erros)}, {conferido.inalterados}{" "}
+          {t("sem mudança")}.
         </p>
       ) : null}
       {conferido?.recusa ? (
-        <p className="rounded-md border border-error-fg/30 bg-error-bg px-4 py-3 text-[13px] text-text" role="alert" data-testid="recusa-do-feed">
+        <p className={AVISO} role="alert" data-testid="recusa-do-feed">
           {t("Esta leitura não será aplicada:")} {conferido.recusa}
         </p>
       ) : null}
-    </section>
+    </SecaoDaTela>
   );
 }

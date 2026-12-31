@@ -1,5 +1,5 @@
 /**
- * O ONBOARDING GUIADO — o roteiro feito DENTRO do CRM (ArvisX).
+ * O ONBOARDING GUIADO — o roteiro feito DENTRO do CRM (EasyConnect).
  *
  * O wizard de `/onboarding` monta a empresa numa sequência de formulários,
  * fora do produto: a pessoa só vê o CRM depois do último passo, e chega nele

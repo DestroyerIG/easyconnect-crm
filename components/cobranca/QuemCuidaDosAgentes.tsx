@@ -1,7 +1,7 @@
 import { QUEM_CUIDA_DOS_AGENTES } from "@/lib/cobranca/quem-cuida-dos-agentes";
 
 /**
- * O aviso "Quem cuida dos agentes de IA" (ArvisX, tarefa 3 dos planos): o MESMO
+ * O aviso "Quem cuida dos agentes de IA" (EasyConnect, tarefa 3 dos planos): o MESMO
  * componente na landing (abaixo da grade de planos) e no `ComparativoDosPlanos`
  * (acima dos cards), com as frases de `lib/cobranca/quem-cuida-dos-agentes.ts`.
  *

@@ -81,46 +81,34 @@ function abrirFicha(customFields: Record<string, unknown>) {
   contato = { ...BASE, custom_fields: customFields };
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const comQuery = (ui: ReactNode) => <QueryClientProvider client={qc}>{ui}</QueryClientProvider>;
-  render(comQuery(<ContactDetailClient contactId="c-1" />));
+  render(comQuery(<ContactDetailClient contactId="c-1" abaInicial="dados" />));
   // Controle de vacuidade: a ficha renderizou, então a ausência abaixo é de verdade.
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Joana");
 }
 
-/**
- * A linha "Links" da Visão geral — `null` quando ela não aparece. (Fidelidade,
- * 22/12/2026: o Diagnóstico e o cartão "Links" também mostram os links; esta
- * prova é a da Visão geral.)
- */
-function linhaDeLinks(): HTMLElement | null {
-  const dt = within(screen.getByTestId("visao-geral")).queryByText("Links", { selector: "dt" });
-  return dt ? (dt.parentElement as HTMLElement) : null;
-}
+const cartao = () => screen.getByTestId("links-da-ficha");
 
 describe("a ficha do contato mostra os links", () => {
-  it("⭐ link_site gravado vira link seguro, em outra aba, depois do Telefone", () => {
+  it("⭐ link_site gravado vira link seguro, em outra aba do navegador", () => {
     abrirFicha({ link_site: "exemplo.com.br" });
 
-    const linha = linhaDeLinks();
-    expect(linha).not.toBeNull();
-    const site = within(screen.getByTestId("visao-geral")).getByRole("link", { name: "Abrir Site" });
+    const site = within(cartao()).getByRole("link", { name: "Abrir Site" });
     expect(site).toHaveAttribute("href", "https://exemplo.com.br/");
     expect(site).toHaveAttribute("target", "_blank");
     expect(site).toHaveAttribute("rel", "noopener noreferrer");
-    expect(linha).toContainElement(site);
   });
 
-  it("sem nenhum link: a linha 'Links' não aparece", () => {
+  it("sem nenhum link: o cartão diz isso, e nada vira link", () => {
     abrirFicha({ cor_favorita: "azul" });
 
-    expect(linhaDeLinks()).toBeNull();
-    // O único link é o "‹ Contatos" do cabeçalho (protótipo), não um link do contato.
-    expect(screen.queryAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/app/contacts"]);
+    expect(cartao()).toHaveTextContent("Nenhum link ainda.");
+    expect(within(cartao()).queryAllByRole("link")).toHaveLength(0);
   });
 
-  it("⭐ javascript: gravado no banco não vira link, e a linha some junto", () => {
+  it("⭐ javascript: gravado no banco não vira link", () => {
     abrirFicha({ link_site: "javascript:alert(1)" });
 
-    expect(linhaDeLinks()).toBeNull();
+    expect(cartao()).toHaveTextContent("Nenhum link ainda.");
     expect(screen.queryByRole("link", { name: "Abrir Site" })).toBeNull();
   });
 });

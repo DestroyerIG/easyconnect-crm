@@ -23,7 +23,7 @@
  * `desfazerFusaoDeContatos`, `registroAbertoDaFusao`) ficaram para a tela poder
  * passar a usá-los. A diferença de regra entre as duas funções (a com registro
  * recusa contato pessoal e de grupo; a da tela não) está em
- * `docs/arvisx/SUPERFICIE-DE-AGENTE.md`, "Contatos duplicados".
+ * `docs/easyconnect/SUPERFICIE-DE-AGENTE.md`, "Contatos duplicados".
  *
  * A organização vem sempre de quem chama (a sessão ou o token).
  */

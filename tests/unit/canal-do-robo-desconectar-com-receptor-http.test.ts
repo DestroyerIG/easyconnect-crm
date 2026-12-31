@@ -155,7 +155,7 @@ describe("excluir a conexão do robô", () => {
     expect(r.status).toBe(200);
     expect(recebidos.map((x) => x.caminho)).toEqual([`/bot${TOKEN}/deleteWebhook`]);
     expect(recebidos[0]!.corpo).toEqual({ drop_pending_updates: false });
-    // ArvisX (migration 9805): a escrita final em `channel_sessions` é sempre do service role.
+    // EasyConnect (migration 9805): a escrita final em `channel_sessions` é sempre do service role.
     expect(h.escritas).toEqual(["admin:delete"]);
     expect(metadataDaAuditoria()).toMatchObject({ provider: "telegram", robo: "desfeito" });
   });
@@ -165,7 +165,7 @@ describe("excluir a conexão do robô", () => {
     const r = await excluir();
     expect(r.status).toBe(200);
     expect(recebidos.map((x) => x.caminho)).toEqual([`/bot${TOKEN}/deleteWebhook`]);
-    // ArvisX (migration 9805): a escrita final em `channel_sessions` é sempre do service role.
+    // EasyConnect (migration 9805): a escrita final em `channel_sessions` é sempre do service role.
     expect(h.escritas).toEqual(["admin:delete"]);
     expect(metadataDaAuditoria()).toMatchObject({ robo: "falhou" });
   });

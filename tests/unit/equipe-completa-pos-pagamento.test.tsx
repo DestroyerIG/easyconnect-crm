@@ -1,5 +1,5 @@
 /**
- * O EQUIPE COMPLETA DEPOIS DO PAGAMENTO (ArvisX, tarefa 2 dos planos; migration 9804).
+ * O EQUIPE COMPLETA DEPOIS DO PAGAMENTO (EasyConnect, tarefa 2 dos planos; migration 9804).
  *
  *  - O handler de `cobranca.equipe_completa` manda o e-mail à equipe e marca
  *    `equipe_avisada_em`; e-mail que não sai deixa o aviso só na lista

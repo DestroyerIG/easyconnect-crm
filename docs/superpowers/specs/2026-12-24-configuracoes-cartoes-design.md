@@ -1,7 +1,7 @@
 # Configurações em cartões com frase (versão A) — design curto
 
 Aprovado pelo Lucas em 24/12/2026, entre três versões mostradas no protótipo
-`docs/arvisx/prototipo/configuracoes-v2/index.html` (fora do git, no clone de trabalho).
+`docs/easyconnect/prototipo/configuracoes-v2/index.html` (fora do git, no clone de trabalho).
 
 ## Intenção
 O índice de Configurações (`/app/settings`, aberto pelo menu) estava igual ao protótipo

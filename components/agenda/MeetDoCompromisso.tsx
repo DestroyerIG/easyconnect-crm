@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api/client";
+import { CAMPO, NOME_DO_CAMPO } from "@/components/tela/Campo";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/hooks/i18n/useT";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
@@ -104,21 +105,21 @@ export function MeetDoCompromisso({
       };
   return (
     <section
-      className="mt-3 space-y-3 rounded-md border p-3"
+      className="quina-p grid justify-items-start gap-2.5 bg-accent-50 p-4 dark:bg-accent-soft"
       aria-label={t(ehMeet ? "Google Meet" : "Mandar ao cliente")}
     >
-      <h3 className="text-sm font-medium">{t(ehMeet ? "Google Meet" : "Mandar ao cliente")}</h3>
+      <h3 className="font-display text-lg leading-tight font-semibold">{t(ehMeet ? "Google Meet" : "Mandar ao cliente")}</h3>
       {/* O estado do LINK só existe onde há link a criar. Num compromisso
           presencial esta linha diria "Link ainda não solicitado" para sempre. */}
       {ehMeet ? (
-        <p role="status" className="text-sm">
+        <p role="status">
           {t(stateLabel[meeting.state] ?? "Link ainda não solicitado")}
         </p>
       ) : null}
       {meeting.state === "ready" && meeting.url && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
           <a
-            className="text-sm underline"
+            className="font-semibold text-cta-forte underline-offset-4 hover:underline"
             href={meeting.url}
             target="_blank"
             rel="noopener noreferrer"
@@ -126,7 +127,6 @@ export function MeetDoCompromisso({
             {t("Abrir reunião")}
           </a>
           <Button
-            size="sm"
             variant="outline"
             onClick={async () => {
               const success = await copyToClipboard(meeting.url!);
@@ -137,14 +137,14 @@ export function MeetDoCompromisso({
             {t(copied ? "Link copiado" : "Copiar link")}
           </Button>
           {copyFailed && (
-            <p role="alert" className="w-full text-sm">
+            <p role="alert" className="w-full">
               {t("Não foi possível copiar. Use o link de abrir reunião para acessar a sala.")}
             </p>
           )}
         </div>
       )}
       {meeting.error && (ehMeet || ehTeams) && (
-        <p role="alert" className="text-sm">
+        <p role="alert" className="text-error-fg">
           {t(
             ehMeet
               ? meetingErrors[meeting.error]
@@ -155,7 +155,6 @@ export function MeetDoCompromisso({
       {meeting.can_manage && ehMeet && meeting.state === "failed" && (
         <Button
           variant="outline"
-          size="sm"
           disabled={action.isPending}
           onClick={() => action.mutate("retry")}
         >
@@ -166,7 +165,7 @@ export function MeetDoCompromisso({
           )}
         </Button>
       )}
-      <p className="text-sm">
+      <p className="text-text-muted">
         {t(
           (meeting.delivery_error ? meetingDeliveryErrors[meeting.delivery_error] : null) ??
             deliveryLabel[meeting.delivery_state] ??
@@ -174,13 +173,13 @@ export function MeetDoCompromisso({
         )}
       </p>
       {meeting.can_manage && meeting.state !== "cancelled" && (
-        <div className="space-y-2">
-          <label htmlFor={`meet-destination-${id}`} className="block text-sm">
+        <div className="grid w-full justify-items-start gap-2.5">
+          <label htmlFor={`meet-destination-${id}`} className={NOME_DO_CAMPO}>
             {t(ehMeet ? "Conversa que receberá o link" : "Conversa que receberá os dados")}
           </label>
           <select
             id={`meet-destination-${id}`}
-            className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+            className={CAMPO}
             value={sendTo}
             onChange={(e) => setDestination(e.target.value)}
             disabled={!meeting.destinations.length || action.isPending}
@@ -195,7 +194,6 @@ export function MeetDoCompromisso({
             ))}
           </select>
           <Button
-            size="sm"
             // `state === "failed"` é falha de CRIAR LINK: só tranca onde há link.
             disabled={
               !sendTo || action.isPending || (ehMeet && meeting.state === "failed") || aguardando
@@ -223,7 +221,7 @@ export function MeetDoCompromisso({
             <div
               role="dialog"
               aria-label={t("Confirmar reenvio")}
-              className="rounded-md border p-3 text-sm"
+              className="quina-p w-full border border-border bg-surface p-4"
             >
               <p>
                 {t(
@@ -232,9 +230,8 @@ export function MeetDoCompromisso({
                     : "Mandar de novo os dados deste compromisso para o cliente?",
                 )}
               </p>
-              <div className="mt-2 flex gap-2">
+              <div className="mt-3 flex flex-wrap gap-2.5">
                 <Button
-                  size="sm"
                   onClick={() => {
                     setConfirmando(false);
                     action.mutate("resend");
@@ -242,7 +239,7 @@ export function MeetDoCompromisso({
                 >
                   {t("Mandar de novo")}
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => setConfirmando(false)}>
+                <Button variant="ghost" onClick={() => setConfirmando(false)}>
                   {t("Cancelar")}
                 </Button>
               </div>

@@ -31,7 +31,7 @@ export interface PropsDoComparativo {
 }
 
 /**
- * O COMPARATIVO DOS PLANOS (ArvisX, tarefa 2 dos planos): o MESMO componente na
+ * O COMPARATIVO DOS PLANOS (EasyConnect, tarefa 2 dos planos): o MESMO componente na
  * tela de fim do teste (conta suspensa), no Assinar e na troca de plano em
  * /app/settings/billing.
  *

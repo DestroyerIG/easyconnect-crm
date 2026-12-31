@@ -38,7 +38,7 @@ export default async function ModuloPage({ params }: { params: Promise<{ modulo:
       */}
       <div
         data-pagina-do-modulo=""
-        className="flex h-[calc(100dvh-var(--faixas-de-cima,0px)-3.5rem-1rem-max(var(--space-6),env(safe-area-inset-bottom,0px),var(--rodape-ocupado,0px)))] min-h-0 flex-col sm:h-[calc(100dvh-var(--faixas-de-cima,0px)-3.5rem-var(--space-6)-max(var(--space-6),env(safe-area-inset-bottom,0px),var(--rodape-ocupado,0px)))]"
+        className="flex h-[calc(100dvh-var(--faixas-de-cima,0px)-var(--altura-do-topo,3.5rem)-1rem-max(var(--space-6),env(safe-area-inset-bottom,0px),var(--rodape-ocupado,0px)))] min-h-0 flex-col sm:h-[calc(100dvh-var(--faixas-de-cima,0px)-var(--altura-do-topo,3.5rem)-var(--space-6)-max(var(--space-6),env(safe-area-inset-bottom,0px),var(--rodape-ocupado,0px)))]"
       >
         <QuadroDoModulo modulo={modulo} emPaginaInteira />
       </div>

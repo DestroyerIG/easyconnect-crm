@@ -127,7 +127,7 @@ export function ContactPickerDialog({
         <DialogHeader>
           <DialogTitle>{t("Enviar contato")}</DialogTitle>
           <DialogDescription>
-            {t("Escolha alguém da base ou informe nome e telefone — como no WhatsApp.")}
+            {t("Vai como um cartão do WhatsApp.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -140,18 +140,18 @@ export function ContactPickerDialog({
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder={t("Buscar por nome ou telefone…")}
+            placeholder={t("Nome ou telefone")}
             className="pl-8"
             autoFocus
           />
         </div>
 
-        <div className="max-h-48 overflow-y-auto rounded-md border border-border">
+        <div className="max-h-48 overflow-y-auto quina-p border border-border">
           {list.isLoading && contacts.length === 0 ? (
             <p className="px-3 py-6 text-center text-sm text-muted-foreground">{t("Carregando…")}</p>
           ) : contacts.length === 0 ? (
             <p className="px-3 py-4 text-center text-sm text-muted-foreground">
-              {debounced ? t("Nenhum contato encontrado na base.") : t("Nenhum contato com telefone na base.")}
+              {debounced ? t("Nenhum contato encontrado.") : t("Nenhum contato com telefone.")}
             </p>
           ) : (
             <ul className="divide-y divide-border">
@@ -207,7 +207,7 @@ export function ContactPickerDialog({
                 type="button"
                 disabled={sending}
                 className={cn(
-                  "flex w-full items-center gap-3 rounded-md border border-border px-3 py-2.5 text-left text-sm",
+                  "flex w-full items-center gap-3 quina-p border border-border px-3 py-2.5 text-left text-sm",
                   "hover:bg-muted disabled:opacity-50",
                 )}
                 onClick={pickManual}

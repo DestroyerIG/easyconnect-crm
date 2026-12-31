@@ -35,6 +35,7 @@ vi.mock("@/hooks/inbox/useClaimConversation", () => ({
 vi.mock("@/hooks/inbox/useDeleteNote", () => ({ useDeleteNote: () => ({ mutate: vi.fn() }) }));
 vi.mock("@/hooks/ai/useDebugToggle", () => ({ useDebugToggle: () => ({ enabled: false }) }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
+  usePermission: () => true,
   useActiveOrg: () => ({ role: "agent" }),
   useUser: () => ({ id: "u-1" }),
 }));
@@ -92,6 +93,8 @@ function marcadas(container: HTMLElement): string[] {
 }
 
 describe("ChatThread: busca nas mensagens carregadas", () => {
+  /** O número aparece na faixa da busca; o fio só o informa. */
+  const contou = vi.fn();
   beforeEach(() => {
     qc = new QueryClient();
     rolar.mockClear();
@@ -110,14 +113,14 @@ describe("ChatThread: busca nas mensagens carregadas", () => {
   });
 
   it("marca só as bolhas visíveis que contêm o termo, sem diferenciar maiúsculas", () => {
-    const { container } = render(<ChatThread conversationId="c-1" searchTerm="  Boleto " />, {
+    const { container } = render(<ChatThread conversationId="c-1" searchTerm="  Boleto " onOcorrencias={contou} />, {
       wrapper,
     });
     const achadas = marcadas(container);
     expect(achadas).toHaveLength(2);
     expect(achadas[0]).toContain("Qual o valor do BOLETO?");
     expect(achadas[1]).toContain("segue o boleto");
-    expect(screen.getByRole("status")).toHaveTextContent("Resultados nas mensagens carregadas: 2");
+    expect(contou).toHaveBeenLastCalledWith(2);
     // O anel é o que o atendente enxerga; o atributo sozinho não pinta nada.
     const bolha = container.querySelector('[data-search-match="true"] [data-testid="message-bubble"]');
     expect(bolha?.className).toContain("ring-2");
@@ -133,15 +136,14 @@ describe("ChatThread: busca nas mensagens carregadas", () => {
 
   it("termo sem ocorrência diz zero; sem termo, nada é marcado e não há contador", () => {
     const { container, rerender } = render(
-      <ChatThread conversationId="c-1" searchTerm="pix" />,
+      <ChatThread conversationId="c-1" searchTerm="pix" onOcorrencias={contou} />,
       { wrapper },
     );
     expect(marcadas(container)).toEqual([]);
-    expect(screen.getByRole("status")).toHaveTextContent(": 0");
+    expect(contou).toHaveBeenLastCalledWith(0);
 
     rerender(<ChatThread conversationId="c-1" searchTerm="   " />);
     expect(marcadas(container)).toEqual([]);
-    expect(screen.queryByRole("status")).toBeNull();
     expect(container.querySelectorAll('[data-testid="message-bubble"]').length).toBeGreaterThan(0);
   });
 

@@ -86,7 +86,7 @@ afterEach(cleanup);
 describe("o grupo do aviso acompanha a conexão que envia", () => {
   it("controle: sem trocar a conexão, salvar manda o grupo salvo", async () => {
     montar();
-    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
     await waitFor(() => expect(salvar).toHaveBeenCalledTimes(1));
     expect(salvar.mock.calls[0]?.[0]).toMatchObject({
       usa_numero_do_aviso_de_caso: false,
@@ -101,7 +101,7 @@ describe("o grupo do aviso acompanha a conexão que envia", () => {
     // A lista de grupos passa a ser pedida para a conexão do caso.
     expect(grupos).toHaveBeenLastCalledWith(CONEXAO_DO_CASO);
 
-    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
     await waitFor(() => expect(salvar).toHaveBeenCalledTimes(1));
     expect(salvar.mock.calls[0]?.[0]).toMatchObject({
       usa_numero_do_aviso_de_caso: true,

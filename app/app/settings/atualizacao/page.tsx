@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
  * produto.
  */
 export default async function Page() {
-  // ArvisX: desligada por padrão (`ATUALIZACAO_PELA_TELA`), a tela não existe.
+  // EasyConnect: desligada por padrão (`ATUALIZACAO_PELA_TELA`), a tela não existe.
   if (!atualizacaoPelaTelaLigada()) notFound();
   const user = await loadAuthUser();
   if (!user?.is_platform_admin) notFound();

@@ -1,10 +1,10 @@
-<!-- traduzido-de: docs/white-label.md@12da76f969c0 -->
+<!-- traduzido-de: docs/white-label.md@622fcf023b4f -->
 
 [🇧🇷 Português](white-label.md) · 🇺🇸 English · [🇪🇸 Español](white-label.es.md)
 
 # Installing for clients (agencies and resellers)
 
-A guide for whoever installs ArvisX CRM **for other companies** — agency, consultancy, reseller — and charges for it.
+A guide for whoever installs EasyConnect CRM **for other companies** — agency, consultancy, reseller — and charges for it.
 
 The license is MIT: you may modify it, host it for third parties, resell it and charge whatever you want. There is no royalty, no clause forbidding commercial hosting, and there is no paid edition that locks features away from your client.
 

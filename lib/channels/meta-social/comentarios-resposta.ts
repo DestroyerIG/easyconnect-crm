@@ -15,7 +15,7 @@
  *   ocultar   POST /{ig-comment-id}  { hide: true }                   → { success }
  *
  * Na página do Facebook (lido em 14/12/2026; spec
- * `docs/arvisx/specs/agente-de-comentarios.md`, seção 11.2):
+ * `docs/easyconnect/specs/agente-de-comentarios.md`, seção 11.2):
  *
  *   público   POST /{comment-id}/comments  { message }                → { id }
  *   privado   POST /{page-id}/messages  { recipient: { comment_id }, message: { text } }

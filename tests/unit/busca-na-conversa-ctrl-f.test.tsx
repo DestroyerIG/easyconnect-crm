@@ -60,17 +60,17 @@ vi.mock("@/hooks/ai/useAutomaticoAtivo", () => ({
 vi.mock("@/hooks/inbox/useEnderecoDaResposta", () => ({
   useEnderecoDaResposta: () => ({ data: undefined }),
 }));
-// ArvisX: o cabeçalho tem "usar como exemplo para a IA" (React Query), como
+// EasyConnect: o cabeçalho tem "usar como exemplo para a IA" (React Query), como
 // nos outros testes do ConversationHeader.
 vi.mock("@/hooks/inbox/useMarcarComoExemplo", () => ({
   useMarcarComoExemplo: () => ({ alternar: vi.fn(), salvando: false }),
 }));
-// ArvisX: as etiquetas no cabeçalho são nossas (editam o contato).
+// EasyConnect: as etiquetas no cabeçalho são nossas (editam o contato).
 vi.mock("@/components/inbox/EtiquetasNoCabecalho", () => ({ EtiquetasNoCabecalho: () => null }));
 vi.mock("@/components/kanban/OwnerBadge", () => ({ OwnerBadge: () => null }));
 vi.mock("@/components/inbox/FaixaDaCarteira", () => ({ FaixaDaCarteira: () => null }));
 vi.mock("@/components/inbox/ReassignDialog", () => ({ ReassignDialog: () => null }));
-vi.mock("@/components/inbox/SnoozeButton", () => ({ SnoozeButton: () => null }));
+vi.mock("@/components/inbox/SnoozeButton", () => ({ ItemLembrar: () => null, DialogoLembrar: () => null }));
 vi.mock("@/components/inbox/JanelaSelo", () => ({ JanelaSelo: () => null }));
 vi.mock("@/components/inbox/ChannelLogo", () => ({ ChannelLogo: () => null }));
 vi.mock("@/components/inbox/ParticipantesDaConversa", () => ({
@@ -179,7 +179,7 @@ describe("Ctrl/Cmd+F abre a busca dentro da conversa (#5978)", () => {
 });
 
 describe("o atalho no title da lupa (#5978)", () => {
-  // ArvisX: o caso "o botão anuncia o atalho no title" saiu. No ArvisX a lupa
+  // EasyConnect: o caso "o botão anuncia o atalho no title" saiu. No EasyConnect a lupa
   // não fica na barra: "Buscar nesta conversa" é item do menu ⋯ (barra enxuta),
   // sem botão com title na barra para anunciar o atalho.
 
@@ -187,7 +187,7 @@ describe("o atalho no title da lupa (#5978)", () => {
     render(<ConversationHeader conversation={conversa()} onBuscar={onBuscar} buscaAberta />);
     fireEvent.keyDown(window, { key: "f", ctrlKey: true });
     expect(onBuscar).not.toHaveBeenCalled();
-    // ArvisX: a lupa mora no menu ⋯ (fechado aqui), então não se confere o
+    // EasyConnect: a lupa mora no menu ⋯ (fechado aqui), então não se confere o
     // aria-expanded dela; o que importa é o atalho não chamar onBuscar de novo.
   });
 });

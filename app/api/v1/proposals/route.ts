@@ -5,6 +5,7 @@
  * queimar número.
  */
 import { z } from "zod";
+import { filtroDaBuscaDePropostas } from "@/lib/propostas/buscar-propostas";
 import { intervalosDaPaginaPrioritaria } from "@/lib/propostas/paginacao-da-lista";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { randomUUID } from "node:crypto";
@@ -53,11 +54,13 @@ export async function GET(req: NextRequest): Promise<Response> {
         page: z.coerce.number().int().min(1).max(100000),
         limit: z.coerce.number().int().min(1).max(100).default(20),
         order_by: z
-          .enum(["prioridade", "titulo", "status", "total_cents", "created_at"])
+          .enum(["prioridade", "titulo", "status", "total_cents", "created_at", "updated_at"])
           .default("prioridade"),
         order_dir: z.enum(["asc", "desc"]).default("asc"),
-        status: z.string().max(40).optional(),
+        // Uma situação ou várias separadas por vírgula ("enviada,enviando").
+        status: z.string().max(120).optional(),
         lead_id: z.uuid().optional(),
+        search: z.string().trim().max(160).optional(),
       })
       .safeParse(Object.fromEntries(req.nextUrl.searchParams));
     if (!parsed.success)
@@ -72,17 +75,41 @@ export async function GET(req: NextRequest): Promise<Response> {
       order_dir: direcao,
       status,
       lead_id: leadId,
+      search: busca,
     } = parsed.data;
+    const semContato = moduloSemContato(authz);
+    let filtroDaBusca: string | null = null;
+    if (busca) {
+      try {
+        filtroDaBusca = await filtroDaBuscaDePropostas(supabase, authz.organizationId, busca, {
+          comCliente: !semContato,
+        });
+      } catch {
+        return fail("internal_error", "Falha ao listar propostas.", 500, { requestId });
+      }
+    }
+    // Módulo sem a área `contatos` (Spec 33, F3) não recebe o nome do cliente.
+    const apresentar = (linhas: readonly object[]) =>
+      redigirContatoParaModulo(authz, semContato ? linhas.map((p) => ({ ...p, cliente: null })) : linhas);
     const colunas =
-      "id, lead_id, titulo, status, total_cents, moeda, numero, ano, versao, valid_until, created_at, drafted_by_agent_id";
+      "id, lead_id, contact_id, titulo, status, total_cents, moeda, numero, ano, versao, valid_until, created_at, updated_at, sent_at, decided_at, drafted_by_agent_id, cliente:contacts(name), mensagem:messages(status, read_at)";
+    type Consulta = { eq(c: string, v: string): Consulta; in(c: string, v: string[]): Consulta; or(f: string): Consulta };
+    const filtrar = <T,>(consulta: T): T => {
+      let q = consulta as unknown as Consulta;
+      const situacoes = status?.split(",").filter(Boolean) ?? [];
+      if (situacoes.length === 1) q = q.eq("status", situacoes[0]!);
+      else if (situacoes.length > 1) q = q.in("status", situacoes);
+      if (leadId) q = q.eq("lead_id", leadId);
+      if (filtroDaBusca) q = q.or(filtroDaBusca);
+      return q as unknown as T;
+    };
     const base = (contar: boolean) => {
-      let query = supabase
-        .from("crm_proposals")
-        .select(colunas, contar ? { count: "exact", head: true } : undefined)
-        .eq("organization_id", authz.organizationId);
-      if (status) query = query.eq("status", status);
-      if (leadId) query = query.eq("lead_id", leadId);
-      return query;
+      return filtrar(
+        supabase
+          .from("crm_proposals")
+          .select(colunas, contar ? { count: "exact", head: true } : undefined)
+          .eq("organization_id", authz.organizationId),
+      );
     };
     const prioritaria = <T extends ReturnType<typeof base>>(q: T) =>
       q.eq("status", "rascunho").not("drafted_by_agent_id", "is", null);
@@ -112,18 +139,18 @@ export async function GET(req: NextRequest): Promise<Response> {
       ]);
       if (primeiros.error || outros.error)
         return fail("internal_error", "Falha ao listar propostas.", 500, { requestId });
-      return ok([...(primeiros.data ?? []), ...(outros.data ?? [])], {
+      return ok(apresentar([...(primeiros.data ?? []), ...(outros.data ?? [])]), {
         requestId,
         meta: { total, page, page_size: limit, has_more: page * limit < total },
       });
     }
     const inicio = (page - 1) * limit;
-    let query = supabase
-      .from("crm_proposals")
-      .select(colunas, { count: "exact" })
-      .eq("organization_id", authz.organizationId);
-    if (status) query = query.eq("status", status);
-    if (leadId) query = query.eq("lead_id", leadId);
+    const query = filtrar(
+      supabase
+        .from("crm_proposals")
+        .select(colunas, { count: "exact" })
+        .eq("organization_id", authz.organizationId),
+    );
     const { data, count, error } = await query
       .order(ordem, { ascending: direcao === "asc", nullsFirst: false })
       .order("id", { ascending: true })
@@ -136,7 +163,7 @@ export async function GET(req: NextRequest): Promise<Response> {
     }
     if (error) return fail("internal_error", "Falha ao listar propostas.", 500, { requestId });
     const total = count ?? 0;
-    return ok(data ?? [], {
+    return ok(apresentar(data ?? []), {
       requestId,
       meta: { total, page, page_size: limit, has_more: page * limit < total },
     });
@@ -278,6 +305,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       contact_id: lead.contact_id,
       titulo: input.titulo,
       condicoes,
+      ...(input.pagamento ? { pagamento: input.pagamento } : {}),
       valid_until: validUntil ?? null,
       total_cents: resolvido.totalCents,
       pricing_status: resolvido.pricingStatus,

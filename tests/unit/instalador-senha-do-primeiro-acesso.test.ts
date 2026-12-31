@@ -49,8 +49,8 @@ function banner(sameServer: boolean) {
       OWNER_EMAIL: "admin@crm.exemplo.com",
       OWNER_PASSWORD: senhaDeTeste,
       SENTRY_DSN: "off",
-      // Global do topo do install.sh (contato da ArvisX), fora do trecho executado.
-      SUPORTE_ARVISX: "suporte@arvisx.com.br",
+      // Global do topo do install.sh (contato da EasyConnect), fora do trecho executado.
+      SUPORTE_EASYCONNECT: "suporte@easyconnectcg.com.br",
       ...(sameServer ? { SINGLE_SERVER: "1" } : {}),
     },
   );
@@ -89,26 +89,26 @@ describe("senha na conclusão da instalação", () => {
 });
 
 describe("estrela na conclusão da instalação", () => {
-  // ArvisX: o pedido de estrela do upstream fica desligado (regra d5b7391e84,
+  // EasyConnect: o pedido de estrela do upstream fica desligado (regra d5b7391e84,
   // "instalação sem upstream por padrão"): o fim da instalação não o mostra.
-  it("na ArvisX o fim da instalação não pede estrela", () => {
+  it("na EasyConnect o fim da instalação não pede estrela", () => {
     const saida = banner(false);
     expect(saida).not.toContain("☆ Star");
     expect(saida).not.toMatch(/docs\/obrigado\.md/);
   });
 });
 
-describe("suporte no fim da instalação (ArvisX)", () => {
-  // ArvisX: o link da comunidade do upstream (de terceiro) não aparece; quem
-  // trava fala com o suporte da ArvisX (SUPORTE_ARVISX no install.sh e no comecar.sh).
-  it("quem travou recebe o suporte da ArvisX, nunca a comunidade do upstream", () => {
+describe("suporte no fim da instalação (EasyConnect)", () => {
+  // EasyConnect: o link da comunidade do upstream (de terceiro) não aparece; quem
+  // trava fala com o suporte da EasyConnect (SUPORTE_EASYCONNECT no install.sh e no comecar.sh).
+  it("quem travou recebe o suporte da EasyConnect, nunca a comunidade do upstream", () => {
     const travados = [
       trecho(install, "cat <<SEM_CADEADO", "\nSEM_CADEADO\n"),
       trecho(install, "cat <<INCOMPLETO", "\nINCOMPLETO\n"),
       trecho(comecar, "cat <<FIM\n  ─── Quando travar", "\nFIM\n"),
     ];
     for (const bloco of travados) {
-      expect(bloco).toContain("${SUPORTE_ARVISX}");
+      expect(bloco).toContain("${SUPORTE_EASYCONNECT}");
       expect(bloco).not.toContain("COMUNIDADE");
     }
   });

@@ -1,8 +1,8 @@
 /**
  * Conteúdo das duas demonstrações da landing aprovada pelo dono em 26/12/2026
- * (protótipo em arvisx-estrategia-comercial/landing-v2, `hero_nova.py` e
+ * (protótipo em easyconnect-estrategia-comercial/landing-v2, `hero_nova.py` e
  * `montar.py`): a conversa animada do iPhone na hero e a seção
- * "Veja o Arvisx CRM funcionando no seu setor". Texto em português; a página
+ * "Veja o EasyConnect CRM funcionando no seu setor". Texto em português; a página
  * traduz com `t()` antes de passar aos componentes (`components/landing/`).
  */
 
@@ -81,25 +81,18 @@ export const TEXTOS_DO_FONE = {
   mensagem: "Mensagem",
 } as const;
 
-/** A faixa de prova embaixo da hero. */
-export const PROVA_DO_HERO = [
-  { numero: "84%", texto: "dos contatos atendidos sem ninguém da equipe" },
-  { numero: "53 s", texto: "para responder, de dia, de noite e no fim de semana" },
-  { numero: "60", texto: "reuniões marcadas pela IA em 11 semanas" },
-] as const;
-
 /** "Do primeiro olá à reunião de fechamento" (#operacao-real). */
 export const JORNADA_DA_IA = [
   { titulo: "Responde na hora", texto: "Em menos de um minuto, a qualquer hora. Nenhum contato esfria esperando." },
   { titulo: "Entende e qualifica", texto: "Pergunta o que o cliente precisa, ouve áudios e lê documentos." },
   {
     titulo: "Envia a proposta",
-    texto: "Com os preços da sua tabela: 222 clientes receberam proposta sem ninguém montar à mão.",
+    texto: "Com os preços da sua tabela, sem ninguém montar à mão.",
   },
   { titulo: "Marca a reunião de fechamento", texto: "Direto na agenda da sua equipe, no horário livre." },
 ] as const;
 
-/** "Veja o Arvisx CRM funcionando no seu setor": os setores e os seis passos (fotos em public/img/landing/setor). */
+/** "Veja o EasyConnect CRM funcionando no seu setor": os setores e os seis passos (fotos em public/img/landing/setor). */
 export const NICHOS_DO_SETOR = [
   { chave: "estetica", nome: "Clínica de estética" },
   { chave: "imobiliaria", nome: "Imobiliária" },

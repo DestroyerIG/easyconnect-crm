@@ -1,208 +1,154 @@
 "use client";
 
-import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useState } from "react";
 
+import { Selo, type TomDoSelo } from "@/components/tela/Selo";
+import { LinhaDaLista } from "@/components/tela/QuadroDaTela";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useDataEscrita } from "@/hooks/i18n/useDataEscrita";
 import { useT } from "@/hooks/i18n/useT";
-import { cn } from "@/lib/utils";
-import {
-  activityLabel,
-  actorLabel,
-  actorName,
-  actorShape,
-} from "@/lib/leads/activity-vocabulary";
+import { activityLabel, actorName } from "@/lib/leads/activity-vocabulary";
 import { agrupaTimeline, ehBlocoColapsavel, ehBlocoDeDia } from "@/lib/leads/timeline-grouping";
 import type { TimelineItemView } from "@/lib/types/contacts";
 
-interface Props {
-  itens: TimelineItemView[];
-  /** Ids que chegaram por realtime nesta sessão — ficam FORA do agrupamento. */
-  chegouAoVivo: Set<string>;
-  isLoading: boolean;
-  isError: boolean;
+const TOM_DE_QUEM_FEZ: Record<string, TomDoSelo> = { ai: "ia", user: "equipe" };
+
+function useQuemFez() {
+  const t = useT();
+  return (item: TimelineItemView) => ({
+    tom: TOM_DE_QUEM_FEZ[item.actor_kind ?? ""] ?? ("neutro" as const),
+    nome: actorName(
+      item.actor_kind ?? null,
+      { agente: item.actor_agent_name ?? null, usuario: item.actor_user_name ?? null },
+      t,
+    ),
+  });
 }
 
-function quando(iso: string, idioma: string): string {
-  try {
-    return new Intl.DateTimeFormat(idioma, {
-      day: "2-digit",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(new Date(iso));
-  } catch {
-    return iso;
-  }
-}
-
-/** O marcador do ator: FORMA, nunca cor — a cor é da borda de estado (Lei C). */
-function Marcador({ item }: { item: TimelineItemView }) {
-  const forma = actorShape(item.actor_kind ?? null);
+function QuemFez({ item }: { item: TimelineItemView }) {
+  const { tom, nome } = useQuemFez()(item);
   return (
-    <span
-      aria-hidden
-      className={cn(
-        "mt-1 h-2 w-2 shrink-0 rounded-full",
-        forma === "filled" && "bg-text",
-        forma === "ring" && "border border-text bg-transparent",
-        forma === "dashed" && "border border-dashed border-text-muted bg-transparent",
-      )}
-    />
+    <Selo tom={tom} className="max-w-[45%] overflow-hidden">
+      <span className="truncate">{nome}</span>
+    </Selo>
   );
 }
 
 function Linha({ item, aoVivo }: { item: TimelineItemView; aoVivo?: boolean }) {
-  const tagDoIdioma = useTagDeIdioma();
   const t = useT();
-  const nome = actorName(
-    item.actor_kind ?? null,
-    {
-      agente: item.actor_agent_name ?? null,
-      usuario: item.actor_user_name ?? null,
-    },
-    t,
-  );
+  const escrever = useDataEscrita();
+  const motivo = item.reason?.trim();
   return (
-    <li className="flex gap-2 py-1.5">
-      <Marcador item={item} />
-      <div className="min-w-0 flex-1">
-        <p className="text-xs text-text">
+    <LinhaDaLista
+      titulo={
+        <>
           {t(activityLabel(item.type))}
-          {aoVivo && (
-            // O que chegou AGORA fica marcado: sem isto ele entraria na lista
-            // idêntico ao resto e a chegada seria indistinguível do histórico.
-            <span className="ml-1.5 text-[11px] text-accent">
-              {t("agora")}
-            </span>
-          )}
-        </p>
-        {item.reason && <p className="mt-0.5 text-xs text-text-muted">{t(item.reason)}</p>}
-        <p className="mt-0.5 text-[11px] text-text-muted">
-          {nome} · {quando(item.performed_at, tagDoIdioma)}
-        </p>
-      </div>
-    </li>
+          {/* O que chegou agora fica marcado, senão se confunde com o que já estava. */}
+          {aoVivo && <span className="ml-2 text-sm text-cta-forte">{t("agora")}</span>}
+        </>
+      }
+      detalhe={
+        <>
+          {motivo ? <span className="block whitespace-pre-line text-text">{t(motivo)}</span> : null}
+          <time dateTime={item.performed_at}>{escrever(item.performed_at, { hora: true, perto: true })}</time>
+        </>
+      }
+    >
+      <QuemFez item={item} />
+    </LinhaDaLista>
   );
 }
 
 /**
- * A timeline do dossiê — linha vertical, marcador por ator, blocos expansíveis.
- *
- * O agrupamento vem de `agrupaTimeline`, que é função pura e testada: decisão
- * humana nunca colapsa, e o que chegou ao vivo nesta sessão fica fora do bloco.
- * Reimplementar a regra aqui dentro seria a mesma falha que o card já pagou —
- * precedência reescrita em componente é rejeição de review.
+ * "O que aconteceu". Quem junta as linhas repetidas é `agrupaTimeline`: decisão de gente
+ * nunca é escondida, e o que chegou com a tela aberta fica fora do grupo.
  */
-export function LeadTimeline({ itens, chegouAoVivo, isLoading, isError }: Props) {
+export function LeadTimeline({
+  itens,
+  chegouAoVivo,
+  isLoading,
+  isError,
+  aoTentarDeNovo,
+}: {
+  itens: TimelineItemView[];
+  /** Os que chegaram com a tela aberta. */
+  chegouAoVivo: Set<string>;
+  isLoading: boolean;
+  isError: boolean;
+  aoTentarDeNovo?: () => void;
+}) {
   const t = useT();
-  const [abertos, setAbertos] = useState<Set<number>>(new Set());
-  const blocos = agrupaTimeline(itens, chegouAoVivo);
+  const escrever = useDataEscrita();
+  const quemFez = useQuemFez();
+  const [abertos, setAbertos] = useState<Set<string>>(new Set());
 
   if (isLoading) {
-    return <p className="py-4 text-xs text-text-muted">{t("Carregando a linha do tempo…")}</p>;
+    return (
+      <div className="grid gap-3 py-2" aria-busy>
+        {[1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-12 w-full" />
+        ))}
+      </div>
+    );
   }
-  // TRÊS estados, não dois: "não consegui ler" é diferente de "não há nada".
-  // Transformar erro em lista vazia diria ao usuário que o lead não tem
-  // história, quando o que houve foi uma falha de leitura.
+  // "Não consegui ler" não é "não há nada": lista vazia diria que o negócio não tem história.
   if (isError) {
     return (
-      <p className="py-4 text-xs text-warning-fg">
-        {t("Não consegui carregar a linha do tempo. Tente de novo em instantes.")}
-      </p>
+      <div className="grid justify-items-start gap-2.5 py-2">
+        <p className="text-error-fg">{t("Não consegui ler o histórico.")}</p>
+        {aoTentarDeNovo ? (
+          <Button size="sm" variant="outline" onClick={aoTentarDeNovo}>
+            {t("Tentar de novo")}
+          </Button>
+        ) : null}
+      </div>
     );
   }
   if (itens.length === 0) {
-    return (
-      <p className="py-4 text-xs text-text-muted">
-        {t("Nada aconteceu com este negócio ainda.")}
-      </p>
-    );
+    return <p className="py-2 text-text-muted">{t("Nada aconteceu com este negócio ainda.")}</p>;
+  }
+
+  function alternar(chave: string) {
+    setAbertos((atual) => {
+      const novo = new Set(atual);
+      if (!novo.delete(chave)) novo.add(chave);
+      return novo;
+    });
   }
 
   return (
-    <ul className="border-l border-border pl-3">
-      {blocos.map((b, i) => {
-        if (b.tipo === "item") {
-          return <Linha key={b.item.id} item={b.item} aoVivo={b.aoVivo} />;
-        }
-        if (b.tipo === "dia") {
-          // Bloco de dia com UM item só não vira bloco: "terça · 1 ação" custa
-          // um clique e não informa nada que a própria linha não informe.
-          if (!ehBlocoDeDia(b)) return <Linha key={b.itens[0]!.id} item={b.itens[0]!} />;
-          const aberto = abertos.has(i);
-          return (
-            <li key={b.dia} className="py-1.5">
-              <button
-                type="button"
-                onClick={() =>
-                  setAbertos((prev) => {
-                    const next = new Set(prev);
-                    if (next.has(i)) next.delete(i);
-                    else next.add(i);
-                    return next;
-                  })
-                }
-                aria-expanded={aberto}
-                className="flex w-full items-center gap-2 text-left text-xs text-text-muted hover:text-text"
-              >
-                {/* O marcador do dia é uma BARRA, não um ponto: ele não
-                    representa um ator, e reusar a forma de ator diria que
-                    alguém fez aquilo. */}
-                <span aria-hidden className="mt-1 h-2 w-0.5 shrink-0 bg-border" />
-                <span className="first-letter:uppercase">{b.rotulo}</span>
-                <span className="text-text-muted">· {b.itens.length} {t("ações")}</span>
-                <span aria-hidden className="ml-auto text-[10px]">
-                  {aberto ? "−" : "+"}
-                </span>
-              </button>
-              {aberto && (
-                <ul className="ml-2 border-l border-border pl-3">
-                  {b.itens.map((it) => (
-                    <Linha key={it.id} item={it} />
-                  ))}
-                </ul>
-              )}
-            </li>
-          );
-        }
-        if (!ehBlocoColapsavel(b)) {
-          return <Linha key={b.itens[0]!.id} item={b.itens[0]!} />;
-        }
-        const aberto = abertos.has(i);
+    <ul className="m-0 list-none p-0" data-testid="historico-do-negocio">
+      {agrupaTimeline(itens, chegouAoVivo).map((b) => {
+        if (b.tipo === "item") return <Linha key={b.item.id} item={b.item} aoVivo={b.aoVivo} />;
         const primeiro = b.itens[0]!;
-        const nome = actorName(
-          primeiro.actor_kind ?? null,
-          {
-            agente: primeiro.actor_agent_name ?? null,
-            usuario: primeiro.actor_user_name ?? null,
-          },
-          t,
-        );
+        const junta = b.tipo === "dia" ? ehBlocoDeDia(b) : ehBlocoColapsavel(b);
+        if (!junta) return <Linha key={primeiro.id} item={primeiro} />;
+        const aberto = abertos.has(primeiro.id);
+        const quantas = t("{n} ações").replace("{n}", String(b.itens.length));
         return (
-          <li key={`g${i}`} className="py-1.5">
+          <li key={primeiro.id} className="border-b border-border last:border-b-0">
             <button
               type="button"
-              onClick={() =>
-                setAbertos((prev) => {
-                  const next = new Set(prev);
-                  if (next.has(i)) next.delete(i);
-                  else next.add(i);
-                  return next;
-                })
-              }
               aria-expanded={aberto}
-              className="flex w-full items-center gap-2 text-left text-xs text-text-muted hover:text-text"
+              onClick={() => alternar(primeiro.id)}
+              className="flex min-h-[60px] w-full items-center gap-3 rounded-sm py-2.5 text-left hover:bg-accent-soft/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
             >
-              <Marcador item={primeiro} />
-              <span>
-                {nome} · {b.itens.length} {t("ações")}
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold first-letter:uppercase">
+                  {b.tipo === "dia" ? b.rotulo : quantas}
+                </span>
+                <span className="block text-sm text-text-muted">
+                  {b.tipo === "dia" ? quantas : escrever(primeiro.performed_at, { hora: true, perto: true })}
+                </span>
               </span>
-              <span aria-hidden className="ml-auto text-[10px]">
-                {aberto ? "−" : "+"}
+              {b.tipo !== "dia" && <Selo tom={quemFez(primeiro).tom}>{quemFez(primeiro).nome}</Selo>}
+              <span aria-hidden className="font-display text-[22px] leading-none text-cta-forte">
+                {aberto ? "–" : "+"}
               </span>
             </button>
             {aberto && (
-              <ul className="ml-2 border-l border-border pl-3">
+              <ul className="m-0 list-none border-t border-border p-0 pl-4">
                 {b.itens.map((it) => (
                   <Linha key={it.id} item={it} />
                 ))}

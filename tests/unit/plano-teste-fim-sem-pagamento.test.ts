@@ -1,5 +1,5 @@
 /**
- * FIM DO TESTE DE 7 DIAS SEM PAGAMENTO (ArvisX, etapa 3): o fluxo de sempre,
+ * FIM DO TESTE DE 7 DIAS SEM PAGAMENTO (EasyConnect, etapa 3): o fluxo de sempre,
  * sem mudança — teste vencido sem provedor vira `em_atraso`, recebe o aviso
  * final e é suspenso 48 h depois (a régua de `lib/cobranca/regua.ts`, #2753).
  * O plano "Teste" não tem nada de especial para a régua: é um plano com

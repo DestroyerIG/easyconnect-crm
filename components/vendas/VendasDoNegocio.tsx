@@ -1,29 +1,28 @@
 "use client";
 
 /**
- * O bloco "Vendas" de um negócio — o MESMO no negócio aberto pelo
- * funil e no painel do Inbox.
- *
- * Uma porta só para "quanto vendeu": em cima, o botão "Registrar venda", que
- * abre valor, data, tags e observação; embaixo, todas as vendas já registradas,
- * com a data ao lado e a lixeira (com confirmação). O Valor do negócio, que o
- * card mostra, é a soma delas, gravada pelo gatilho do banco.
- *
- * Antes havia também o campo Valor com "Salvar": ele gravava o valor do negócio
- * e NÃO entrava em Vendas — quem digitava 180 via o número ficar parado na
- * caixa e a venda não aparecer em lugar nenhum. Esse caminho saiu.
- *
- * Apagar fica para quem registrou ou para gestor — a rota confere; a tela só
- * oferece a lixeira e mostra o motivo se a rota recusar.
+ * As vendas de um negócio, na página dele e no painel da conversa. O valor do negócio é a
+ * soma delas, gravada pelo banco. Quem pode apagar é a rota que decide; a tela oferece e
+ * mostra o motivo se ela recusar.
  */
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
-import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
+import { LinhaDaLista } from "@/components/tela/QuadroDaTela";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { diaSemHora, useDataEscrita } from "@/hooks/i18n/useDataEscrita";
 import { useT } from "@/hooks/i18n/useT";
 import { useApagarVenda, useVendasDoNegocio } from "@/hooks/vendas/useVendasRegistradas";
 import { formatCents } from "@/lib/money";
-import { Money, Plus, Trash } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
 import { RegistrarVendaDialog } from "./RegistrarVendaDialog";
@@ -31,6 +30,8 @@ import { RegistrarVendaDialog } from "./RegistrarVendaDialog";
 interface Props {
   leadId: string;
   titulo?: string | null;
+  /** O primeiro nome do cliente, para a frase de quando não há venda. */
+  quem?: string | null;
   moeda?: string;
   /** Sem permissão de escrita (leitor, funil arquivado): só a lista, sem botão nem lixeira. */
   somenteLeitura?: boolean;
@@ -49,6 +50,7 @@ interface Props {
 export function VendasDoNegocio({
   leadId,
   titulo,
+  quem,
   moeda = "BRL",
   somenteLeitura = false,
   aoMudar,
@@ -56,111 +58,109 @@ export function VendasDoNegocio({
   parte = "tudo",
 }: Props) {
   const t = useT();
-  const tagDeIdioma = useTagDeIdioma();
   const { data: vendas, isLoading, isError } = useVendasDoNegocio(leadId);
   const apagar = useApagarVenda();
   const [aberto, setAberto] = useState(false);
 
+  const [apagando, setApagando] = useState<string | null>(null);
+  const escrever = useDataEscrita();
+
   const lista = Array.isArray(vendas) ? vendas : [];
-  const dia = new Intl.DateTimeFormat(tagDeIdioma, { dateStyle: "short", timeZone: "UTC" });
   const total = lista.reduce((soma, v) => soma + (v.currency === moeda ? v.valor_cents : 0), 0);
-  const texto = compacto ? "text-xs" : "text-sm";
-  const dialogo = aberto && (
-    <RegistrarVendaDialog
-      open
-      onOpenChange={setAberto}
-      leadId={leadId}
-      titulo={titulo}
-      moeda={moeda}
-      aoRegistrar={aoMudar}
-    />
+  const janelas = (
+    <>
+      {aberto && (
+        <RegistrarVendaDialog open onOpenChange={setAberto} leadId={leadId} titulo={titulo} moeda={moeda} aoRegistrar={aoMudar} />
+      )}
+      <AlertDialog open={apagando !== null} onOpenChange={(v) => !v && setApagando(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("Apagar esta venda?")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("Ela sai do faturamento e o valor do negócio é refeito.")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("Cancelar")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => apagando && apagar.mutate(apagando, { onSuccess: () => aoMudar?.() })}
+              className={buttonVariants({ variant: "destructive" })}
+            >
+              {t("Apagar venda")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+  const registrar = (
+    <Button type="button" size={compacto || parte === "botao" ? "sm" : undefined} variant={parte === "botao" ? "outline" : "primary"} onClick={() => setAberto(true)} data-testid="abrir-registrar-venda">
+      {t("Registrar venda")}
+    </Button>
   );
 
   if (parte === "botao") {
-    if (somenteLeitura) return null;
-    // O `b("Registrar venda", { ic: "money" })` do protótipo, ao lado de
-    // "Levar para outro funil".
-    return (
+    return somenteLeitura ? null : (
       <>
-        <Button type="button" size="sm" variant="outline" onClick={() => setAberto(true)} data-testid="abrir-registrar-venda">
-          <Money className="mr-1 size-4" aria-hidden />
-          {t("Registrar venda")}
-        </Button>
-        {dialogo}
+        {registrar}
+        {janelas}
       </>
     );
   }
   // Só a lista: sem venda (ou ainda carregando), nada ocupa a coluna.
   if (parte === "lista" && (isLoading || (!isError && lista.length === 0))) return null;
 
-  return (
-    <div className="flex flex-col gap-2" data-testid="vendas-do-negocio">
-      {!somenteLeitura && parte === "tudo" && (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className={cn("w-full", compacto && "h-8 text-xs")}
-          onClick={() => setAberto(true)}
-          data-testid="abrir-registrar-venda"
-        >
-          <Plus className="mr-1 size-4" />
-          {t("Registrar venda")}
-        </Button>
-      )}
+  const comBotao = !somenteLeitura && parte === "tudo";
+  if (!isLoading && !isError && lista.length === 0) {
+    return (
+      <div className={cn("grid justify-items-center gap-1.5 text-center", compacto ? "py-2" : "px-4 py-10")} data-testid="vendas-do-negocio">
+        <p className={cn("font-display font-semibold", compacto ? "text-lg" : "text-[23px] leading-tight")}>{t("Nenhuma venda registrada")}</p>
+        <p className="max-w-[46ch] text-text-muted">
+          {quem
+            ? t("Quando {nome} pagar, registre aqui. O valor entra no faturamento do mês.").replace("{nome}", () => quem)
+            : t("Quando o cliente pagar, registre aqui. O valor entra no faturamento do mês.")}
+        </p>
+        {comBotao && <div className="mt-3">{registrar}</div>}
+        {janelas}
+      </div>
+    );
+  }
 
+  return (
+    <div data-testid="vendas-do-negocio">
       {isLoading ? (
-        <p className={cn(texto, "text-text-muted")}>{t("Carregando…")}</p>
+        <p className="text-text-muted">{t("Carregando…")}</p>
       ) : isError ? (
-        <p className={cn(texto, "text-destructive")}>{t("Não foi possível carregar as vendas.")}</p>
-      ) : lista.length === 0 ? (
-        <p className={cn(texto, "text-text-muted")}>{t("Nenhuma venda registrada neste negócio.")}</p>
+        <p className="text-error-fg">{t("Não consegui carregar as vendas.")}</p>
       ) : (
         <>
-          <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
+          <ul className="m-0 list-none p-0">
             {lista.map((v) => (
-              <li key={v.id} className={cn("flex items-start justify-between gap-2 p-2", texto)} data-testid="venda-registrada">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-baseline gap-2">
-                    <span className="font-medium tabular-nums">{formatCents(v.valor_cents, v.currency)}</span>
-                    <span className="text-xs text-text-muted">{dia.format(new Date(`${v.data}T00:00:00Z`))}</span>
-                  </div>
-                  {v.tags.length > 0 && (
-                    <div className="mt-1 flex flex-wrap gap-1">
-                      {v.tags.map((tag) => (
-                        <span key={tag} className="rounded-full bg-surface-elevated px-2 py-0.5 text-xs">
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  {v.observacao && <p className="mt-1 text-xs text-text-muted">{v.observacao}</p>}
-                </div>
+              <LinhaDaLista
+                key={v.id}
+                testId="venda-registrada"
+                titulo={<span className="tabular-nums">{formatCents(v.valor_cents, v.currency)}</span>}
+                detalhe={
+                  <>
+                    <span className="block">{[escrever(diaSemHora(v.data)), ...v.tags].join(", ")}</span>
+                    {v.observacao ? <span className="block">{v.observacao}</span> : null}
+                  </>
+                }
+              >
                 {!somenteLeitura && (
-                  <button
-                    type="button"
-                    title={t("Apagar venda")}
-                    aria-label={t("Apagar venda")}
-                    disabled={apagar.isPending}
-                    onClick={() => {
-                      if (window.confirm(t("Apagar esta venda? Ela sai do painel de vendas.")))
-                        apagar.mutate(v.id, { onSuccess: () => aoMudar?.() });
-                    }}
-                    className="shrink-0 rounded-md p-1 text-text-muted hover:bg-surface-elevated hover:text-destructive"
-                  >
-                    <Trash className="size-4" />
-                  </button>
+                  <Button size="sm" variant="ghost" type="button" aria-label={t("Apagar venda")} disabled={apagar.isPending} onClick={() => setApagando(v.id)}>
+                    {t("Apagar")}
+                  </Button>
                 )}
-              </li>
+              </LinhaDaLista>
             ))}
           </ul>
-          <p className="text-xs text-text-muted" data-testid="total-das-vendas">
-            {lista.length} {t("venda(s)")} · {t("total")} {formatCents(total, moeda)}
+          <p className="flex justify-between gap-3 pt-2 font-semibold tabular-nums" data-testid="total-das-vendas">
+            <span>{lista.length === 1 ? t("1 venda") : t("{n} vendas").replace("{n}", String(lista.length))}</span>
+            <span>{formatCents(total, moeda)}</span>
           </p>
         </>
       )}
-
-      {dialogo}
+      {comBotao && <div className="mt-3.5">{registrar}</div>}
+      {janelas}
     </div>
   );
 }

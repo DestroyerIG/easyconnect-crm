@@ -27,7 +27,7 @@ function mount() {
   return rows;
 }
 
-// ArvisX: a tela segue o protótipo `#/honorarios` — o formulário da parcela abre
+// EasyConnect: a tela segue o protótipo `#/honorarios` — o formulário da parcela abre
 // no modal "Adicionar parcela" (e fecha ao salvar), e a conta do pagamento é
 // escolhida no modal "Pagar com conta" de cada parcela. Os casos abaixo mantêm as
 // intenções do upstream nesse fluxo.

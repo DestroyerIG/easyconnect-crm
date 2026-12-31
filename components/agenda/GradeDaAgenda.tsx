@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { CORES_DO_TOM, tomDoCompromisso } from "./tom";
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 
 import {
@@ -36,7 +37,6 @@ import { diaLocalISO, instanteDe, partesNoFuso } from "@/lib/agenda/fuso";
 import { cn } from "@/lib/utils";
 import { useT } from "@/hooks/i18n/useT";
 
-import { corDaTrilha, fundoDaTrilha } from "./paleta";
 import type { Agendamento, Pessoa, VisaoDaAgenda } from "./tipos";
 
 /**
@@ -50,7 +50,7 @@ import type { Agendamento, Pessoa, VisaoDaAgenda } from "./tipos";
  */
 // Fidelidade 22/12: 56px, a régua do protótipo aprovado (`.week__hours`,
 // `repeat(10, 56px)`). O protótipo vence a conta acima.
-const ALTURA_DA_HORA = 56;
+const ALTURA_DA_HORA = 50;
 
 /** A janela que a grade desenha. Fora dela, rola. */
 const PRIMEIRA_HORA = 7;
@@ -444,7 +444,7 @@ function rotuloDoTrecho(trecho: { de: number; ate: number }, t: (s: string) => s
  * de bloco). Só tokens: o tema escuro troca as cores sem regra própria.
  */
 const HACHURA_DO_FECHAMENTO =
-  "repeating-linear-gradient(135deg, var(--color-border) 0 1px, transparent 1px 7px), var(--color-surface-elevated)";
+  "repeating-linear-gradient(113deg, var(--color-surface-elevated) 0 8px, var(--color-surface) 8px 16px)";
 
 /**
  * A FAIXA FECHADA — o "Dias fora da rotina" desenhado na própria grade.
@@ -484,29 +484,22 @@ function FaixaFechada({
   if (fim <= topo) return null;
   const texto = [t("Fechado"), mostrarQuem ? pessoa?.nome : null, fechamento.motivo]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
 
   return (
     <div
       data-testid={`fechamento-${fechamento.id}`}
       data-responsavel={fechamento.responsavelId}
-      className="pointer-events-none absolute inset-x-0 overflow-hidden border-y border-border px-1.5 py-0.5"
+      className="pointer-events-none absolute inset-x-0 overflow-hidden px-2.5 py-1"
       style={{
         top: pixelsDe(topo - PRIMEIRA_HORA * 60),
         height: pixelsDe(fim - topo),
         background: HACHURA_DO_FECHAMENTO,
       }}
     >
-      {mostrarQuem && pessoa && (
-        <span
-          aria-hidden
-          className="absolute inset-y-0 left-0 w-[3px]"
-          style={{ backgroundColor: corDaTrilha(pessoa.trilha) }}
-        />
-      )}
-      <span className="ml-1 block truncate text-[10px] leading-4 font-semibold text-text-muted">
+      <span className="block truncate text-[13px] leading-5 font-medium text-text-muted">
         {texto}
-        <span className="sr-only"> · {rotuloDoTrecho(trecho, t)}</span>
+        <span className="sr-only">, {rotuloDoTrecho(trecho, t)}</span>
       </span>
     </div>
   );
@@ -547,7 +540,7 @@ const HACHURA_DO_BLOQUEIO =
  * título do evento, que é de terceiro e não entra nesta tela (migration 0261).
  */
 function textoDoBloqueio(b: BloqueioDaGrade, t: (s: string) => string): string {
-  return [t("Indisponível"), b.nome, b.motivo ?? b.fonte].filter(Boolean).join(" · ");
+  return [t("Indisponível"), b.nome, b.motivo ?? b.fonte].filter(Boolean).join(", ");
 }
 
 function FaixaDeBloqueio({
@@ -575,7 +568,7 @@ function FaixaDeBloqueio({
       data-testid={`bloqueio-${bloqueio.id}`}
       data-tipo={bloqueio.tipo}
       title={texto}
-      className="pointer-events-none absolute overflow-hidden rounded-sm border-l-2 border-warning px-1.5 py-0.5"
+      className="quina-p pointer-events-none absolute overflow-hidden px-2.5 py-1"
       style={{
         top: pixelsDe(topo - PRIMEIRA_HORA * 60),
         height: pixelsDe(fim - topo),
@@ -584,9 +577,9 @@ function FaixaDeBloqueio({
         background: HACHURA_DO_BLOQUEIO,
       }}
     >
-      <span className="ml-1 block truncate text-[10px] leading-4 font-semibold text-warning">
+      <span className="block truncate text-[13px] leading-5 font-medium text-warning-fg">
         {texto}
-        <span className="sr-only"> · {rotuloDoTrecho(trecho, t)}</span>
+        <span className="sr-only">, {rotuloDoTrecho(trecho, t)}</span>
       </span>
     </div>
   );
@@ -667,6 +660,7 @@ function BlocoDeAgendamento({
   const trilha = pessoa?.trilha ?? 1;
   const doGoogle = agendamento.origem === "google_sync";
   const cancelado = agendamento.situacao === "cancelled";
+  const nome = doGoogle ? t("Ocupado") : (agendamento.quemSeraAtendido ?? agendamento.titulo);
 
   return (
     <button
@@ -674,6 +668,7 @@ function BlocoDeAgendamento({
       data-testid={`agendamento-${agendamento.id}`}
       data-origem={agendamento.origem}
       data-trilha={trilha}
+      data-tom={doGoogle ? undefined : tomDoCompromisso(agendamento)}
       data-situacao={agendamento.situacao}
       data-colunas={colunas}
       data-coluna={coluna}
@@ -728,10 +723,11 @@ function BlocoDeAgendamento({
       className={cn(
         // Como `.ev` do protótipo: raio 8px, 6px × 8px de respiro, faixa de
         // 3px à esquerda, sem moldura; título 14px e linha da hora 12px.
-        "group absolute flex flex-col items-start gap-0.5 overflow-hidden rounded-lg py-1.5 pr-2 pl-2.5 text-left",
+        "quina-p group absolute z-[1] flex flex-col items-start overflow-hidden px-2.5 py-1 text-left text-[13.5px] leading-[1.2] shadow-[inset_0_0_0_1px_rgba(11,52,224,.1)]",
         "transition-[filter,box-shadow] duration-fast ease-out",
-        doGoogle ? "cursor-default" : "cursor-pointer hover:shadow-md hover:brightness-[.97]",
-        duracao <= 30 && "py-1",
+        doGoogle ? "cursor-default" : "cursor-pointer hover:brightness-95",
+        duracao < 35 && "py-0.5",
+        doGoogle ? "text-text-muted" : CORES_DO_TOM[tomDoCompromisso(agendamento)],
         // `grab` só quando remarcar é possível: o cursor é a única pista de que
         // o card se move, e prometê-la num card que não se move (ocupação do
         // Google, compromisso cancelado) é o controle decorativo de novo.
@@ -768,33 +764,27 @@ function BlocoDeAgendamento({
           ? // Hachura: diz "ocupado" sem fingir que é um agendamento nosso. A cor
             // é neutra de propósito — a agenda de fora não pertence a ninguém da
             // equipe, então não recebe trilha.
-            "repeating-linear-gradient(135deg, var(--color-surface-elevated) 0 6px, var(--color-surface) 6px 12px)"
-          : fundoDaTrilha(trilha),
+            "repeating-linear-gradient(113deg, var(--color-surface-elevated) 0 8px, var(--color-surface) 8px 16px)"
+          : undefined,
         opacity: doGoogle ? 0.75 : undefined,
       }}
     >
-      <span
-        aria-hidden
-        data-testid={`faixa-${agendamento.id}`}
-        className="absolute inset-y-0 left-0 w-[3px] rounded-l-lg"
-        style={{ backgroundColor: doGoogle ? "var(--color-border-strong)" : corDaTrilha(trilha) }}
-      />
-      <span className="w-full truncate text-sm leading-[1.3] font-semibold text-text">
-        {agendamento.titulo}
-      </span>
-      {/* Como o protótipo: "10:00–11:00 · Juliana" (início–fim e o primeiro
-          nome de quem será atendido); some no compromisso de até 30 min
-          (`.ev--short`). O nome inteiro segue no rótulo acessível. */}
-      {duracao > 30 && (
-        <span className="w-full truncate text-xs leading-[1.3] tabular-nums text-text">
-          {rotuloHora(comeca, fuso)}–{rotuloHora(termina, fuso)}
-          {agendamento.quemSeraAtendido ? ` · ${agendamento.quemSeraAtendido.split(" ")[0]}` : ""}
+      <b className="w-full shrink-0 truncate font-semibold">{nome}</b>
+      {/* O horário já está na régua da grade; a segunda linha diz O QUE é. Quem não
+          tem cliente mostra o horário. Some no compromisso curto. */}
+      {duracao >= 35 && (
+        <span className="w-full truncate">
+          {doGoogle || !agendamento.quemSeraAtendido
+            ? `${rotuloHora(comeca, fuso)}–${rotuloHora(termina, fuso)}`
+            : agendamento.situacao === "pending"
+              ? t("Sem confirmação")
+              : agendamento.titulo}
         </span>
       )}
       {conduzem.length > 0 && duracao >= 75 && (
         <span
           data-testid={`responsaveis-do-compromisso-${agendamento.id}`}
-          className="w-full truncate text-xs leading-[1.3] text-text-muted"
+          className="w-full truncate opacity-80"
         >
           {t("Conduz com:")} {conduzem.map((p) => p.nome).join(", ")}
         </span>
@@ -807,7 +797,7 @@ function BlocoDeAgendamento({
            conduz tem prioridade e a de convidados só cabe num card mais largo. */
         <span
           data-testid={`convidados-do-compromisso-${agendamento.id}`}
-          className="w-full truncate text-xs leading-[1.3] text-text-muted"
+          className="w-full truncate opacity-80"
         >
           {t("Com a equipe:")} {convidados.map((p) => p.nome).join(", ")}
         </span>
@@ -847,20 +837,22 @@ function ReguaDoAgora({ agora, fuso }: { agora: Date; fuso: string }) {
       className="pointer-events-none absolute inset-x-0 z-10 flex items-center"
       style={{ top: pixelsDe(minutos) }}
     >
-      {/* Vermelho, e não a accent: a accent é trocável pelo revendedor e além
-          disso é a cor de "nosso", não de "agora". Vermelho para a linha do
-          instante é convenção de calendário há vinte anos — aqui no tom terroso
-          do produto (`--color-error`), não no vermelho puro que a doutrina bane. */}
-      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-error" />
-      <span className="h-px flex-1 bg-error" />
+      {/* A bandeirinha coral da marca: "agora" é o mesmo tom de quem espera. */}
+      <span className="absolute left-0 h-2.5 w-4 bg-espera [clip-path:polygon(0_0,100%_0,68%_100%,0_100%)]" />
+      <span className="h-0.5 flex-1 bg-espera" />
     </div>
   );
 }
 
+/** "3 horários", "1 horário", "Livre": a linha de baixo do cabeçalho do dia. */
+function textoDaQuantidade(n: number, t: (s: string) => string): string {
+  return n === 0 ? t("livre") : `${n} ${t(n === 1 ? "horário" : "horários")}`;
+}
+
 function ColunaDeHoras() {
   return (
-    <div className="w-14 shrink-0 select-none" aria-hidden>
-      <div className="h-[46px] border-b border-border" />
+    <div className="w-[54px] shrink-0 select-none" aria-hidden>
+      <div className="h-[62px] border-b border-border" />
       {HORAS.map((h) => (
         <div
           key={h}
@@ -869,7 +861,7 @@ function ColunaDeHoras() {
         >
           {/* Como o protótipo: "8h" em mono 11px, dentro da faixa da hora,
               4px abaixo da linha e 8px antes da coluna do dia. */}
-          <span className="absolute top-1 right-2 font-mono text-[11px] leading-none font-medium text-text-subtle">
+          <span className="absolute top-1 right-1.5 text-[13px] leading-none text-text-muted">
             {h}h
           </span>
         </div>
@@ -1070,15 +1062,23 @@ function ColunaDeDia({
   // "Hoje" é o dia da ORGANIZAÇÃO, não o do navegador: a mesma data marca
   // colunas diferentes em cada lado do mundo.
   const ehHoje = chaveDoDia(dia) === chaveDoDiaDoInstante(agora, fuso);
+  const quantos = doDia.filter((a) => a.origem !== "google_sync").length;
+  // "Fechado" no cabeçalho só quando o dia inteiro está fechado para todo mundo à vista.
+  const inteiros = fechamentos.filter((f) => {
+    const trecho = trechoNoDia(f, dia, fuso);
+    return trecho !== null && trecho.de === 0 && trecho.ate === 24 * 60;
+  });
+  const fechadoODia =
+    quantos === 0 && pessoas.length > 0 && pessoas.every((p) => inteiros.some((f) => f.responsavelId === p.id));
+  const motivoDoDia = inteiros.find((f) => f.motivo)?.motivo;
 
   return (
     <div
       data-testid={`coluna-dia-${format(dia, "yyyy-MM-dd")}`}
       className={cn(
-        "relative min-w-0 flex-1 border-l border-border",
+        "relative min-w-[118px] flex-1 border-l border-border",
         soNoDesktop && "max-md:hidden",
         // Hoje: o tom suave da marca, como `.week__col.is-today` do protótipo.
-        destacado && "bg-[color-mix(in_srgb,var(--color-ouro-fundo)_45%,transparent)]",
       )}
     >
       <div
@@ -1088,23 +1088,19 @@ function ColunaDeDia({
           // da marca.
           // Folga menor que a do protótipo (px-2.5, gap-1.5): com seis dias na semana
           // (sábado com compromisso) a coluna tem ~125px e " · hoje" precisa caber.
-          "sticky top-0 z-20 flex h-[46px] items-baseline gap-1.5 overflow-hidden border-b border-border bg-surface px-2.5 pt-2.5",
+          "sticky top-0 z-20 flex h-[62px] flex-col justify-center overflow-hidden border-b border-border px-3",
+          ehHoje ? "bg-cta text-cta-foreground" : "bg-surface",
         )}
       >
-        <span
-          className={cn(
-            "font-display text-2xl leading-none font-[650] tabular-nums",
-            ehHoje ? "text-ouro-texto" : "text-text",
-          )}
-        >
-          {format(dia, "d")}
+        <span className="truncate font-display text-lg leading-tight font-semibold first-letter:uppercase">
+          {/* Três letras: o locale pode devolver o nome inteiro ("terça"), que não cabe. */}
+          {format(dia, "EEE", { locale: localeDaData }).replace(".", "").slice(0, 3)} {format(dia, "d")}
         </span>
-        <span className={cn("truncate text-xs font-semibold text-text-subtle uppercase", ehHoje ? "tracking-normal" : "tracking-[.04em]")}>
-          {/* Três letras, como o protótipo ("SEX", "SEG"): o locale da data pode
-              devolver o nome inteiro ("terça"), que não cabe na coluna. */}
-          {format(dia, "EEE", { locale: localeDaData }).replace(".", "").slice(0, 3)}
-          {ehHoje ? ` · ${t("hoje")}` : ""}
-        </span>
+        <small className={cn("truncate text-[13px] first-letter:uppercase", ehHoje ? "opacity-90" : "text-text-muted")}>
+          {[ehHoje ? t("Hoje") : null, fechadoODia ? (motivoDoDia ?? t("Fechado")) : textoDaQuantidade(quantos, t)]
+            .filter(Boolean)
+            .join(", ")}
+        </small>
       </div>
 
       <div
@@ -1122,7 +1118,7 @@ function ColunaDeDia({
         {HORAS.map((h) => (
           <div
             key={h}
-            className="border-b border-border"
+            className="border-b border-border/60"
             style={{ height: ALTURA_DA_HORA }}
           />
         ))}
@@ -1216,150 +1212,97 @@ function VisaoDeMes({
   agendamentos,
   fechamentos,
   bloqueios = [],
-  pessoas,
+  onEscolherDia,
 }: {
   ancora: Date;
   agora: Date;
   fuso: string;
   agendamentos: Agendamento[];
   fechamentos: FechamentoDaGrade[];
-  /** O que trava um serviço — no mês ele vira um marcador no dia. */
   bloqueios?: BloqueioDaGrade[];
-  pessoas: Pessoa[];
+  /** Tocar num dia abre a visão Dia nele. */
+  onEscolherDia?: (dia: Date) => void;
 }) {
   const t = useT();
   const localeDaData = useLocaleDeData();
-  // O mesmo período que `_client.tsx` BUSCA — ver `lib/agenda/recorte-da-grade.ts`.
   const primeiro = primeiroDiaDaVisaoDeMes(ancora);
-  // SEIS semanas sempre, mesmo quando o mês cabe em cinco.
-  //
-  // Um mês que ocupa 5 linhas e outro que ocupa 6 fariam a célula mudar de
-  // altura ao virar o mês — a grade "pula" e quem estava olhando um dia perde
-  // a referência. O custo é uma linha de dias do mês seguinte, que já nasce
-  // esmaecida.
   const semanas: Date[][] = Array.from({ length: SEMANAS_NA_VISAO_DE_MES }, (_, s) =>
     Array.from({ length: 7 }, (_, d) => addDays(primeiro, s * 7 + d)),
-  );
+  ).filter((semana) => semana.some((d) => isSameMonth(d, ancora)));
+  const hoje = chaveDoDiaDoInstante(agora, fuso);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="grid grid-cols-7 border-b border-border">
-        {semanas[0]?.map((d) => (
-          <div
-            key={`cab-${d.toISOString()}`}
-            className="px-2 py-1.5 text-center text-[11px] font-semibold text-text-muted"
+    <div className="grid grid-cols-7">
+      {semanas[0]?.map((d) => (
+        <b
+          key={`cab-${d.toISOString()}`}
+          className="border-b border-border px-3 py-2.5 text-[14.5px] font-semibold text-text-muted first-letter:uppercase max-md:px-0 max-md:text-center max-md:text-[13.5px]"
+        >
+          {format(d, "EEE", { locale: localeDaData }).replace(".", "").slice(0, 3)}
+        </b>
+      ))}
+      {semanas.flat().map((d) => {
+        const chave = chaveDoDia(d);
+        if (!isSameMonth(d, ancora)) return <i key={chave} aria-hidden className="border-r border-b border-border/60" />;
+        const quantos = agendamentos.filter(
+          (c) => c.origem !== "google_sync" && chaveDoDiaDoInstante(new Date(c.comeca), fuso) === chave,
+        ).length;
+        const fechado = fechamentos.flatMap((f) => {
+          const trecho = trechoNoDia(f, d, fuso);
+          return trecho ? [{ f, trecho }] : [];
+        });
+        const bloqueado = bloqueios.filter((b) => trechoNoDia(b, d, fuso) !== null);
+        const ehHoje = chave === hoje;
+        const apagado = !ehHoje && quantos === 0 && fechado.some(({ trecho }) => trecho.de === 0 && trecho.ate === 24 * 60);
+        return (
+          <button
+            key={chave}
+            type="button"
+            data-testid={`celula-mes-${chave}`}
+            aria-current={ehHoje ? "date" : undefined}
+            disabled={!onEscolherDia}
+            onClick={() => onEscolherDia?.(d)}
+            className={cn(
+              "flex min-h-[92px] min-w-0 flex-col justify-between gap-1 border-r border-b border-border/60 px-3 py-2 text-left text-sm",
+              "focus-visible:relative focus-visible:z-10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+              "max-md:min-h-[60px] max-md:items-center max-md:px-1.5 max-md:text-[13px]",
+              ehHoje
+                ? "bg-cta text-cta-foreground"
+                : apagado
+                  ? "bg-surface-elevated text-text-muted hover:bg-accent-soft"
+                  : "hover:bg-accent-soft",
+            )}
           >
-            {format(d, "EEEEEE", { locale: localeDaData }).replace(".", "")}
-          </div>
-        ))}
-      </div>
-      <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-[repeat(auto-fit,minmax(0,1fr))]">
-        {semanas.flat().map((d) => {
-          const doDia = agendamentos.filter(
-            (c) => chaveDoDiaDoInstante(new Date(c.comeca), fuso) === chaveDoDia(d),
-          );
-          const doMes = isSameMonth(d, ancora);
-          return (
-            <div
-              key={d.toISOString()}
-              data-testid={`celula-mes-${format(d, "yyyy-MM-dd")}`}
-              className={cn(
-                "min-h-20 border-r border-b border-border p-1",
-                !doMes && "bg-surface-elevated/30",
-              )}
-            >
-              <div className="mb-1 flex items-center justify-between px-0.5">
-                <span
-                  className={cn(
-                    "flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] tabular-nums",
-                    chaveDoDia(d) === chaveDoDiaDoInstante(agora, fuso)
-                      ? "bg-ouro font-semibold text-neutral-950"
-                      : doMes
-                        ? "text-text"
-                        : "text-text-subtle",
-                  )}
-                >
-                  {format(d, "d")}
+            <strong className="font-display text-xl leading-none font-semibold">{format(d, "d")}</strong>
+            <span className="w-full min-w-0 max-md:text-center">
+              {fechado.map(({ f, trecho }) => (
+                <span key={f.id} data-testid={`fechamento-mes-${f.id}`} className="block truncate">
+                  {trecho.de === 0 && trecho.ate === 24 * 60
+                    ? (f.motivo ?? t("Fechado"))
+                    : `${rotuloDoTrecho(trecho, t)} ${t("Fechado")}`}
                 </span>
-                {doDia.length > 2 && (
-                  <span className="text-[10px] text-text-subtle tabular-nums">
-                    +{doDia.length - 2}
-                  </span>
-                )}
-              </div>
-              <div className="space-y-0.5">
-                {/* O fechamento vem ANTES dos compromissos e não conta no "+N":
-                    é o estado do dia, não mais um item dele. */}
-                {fechamentos.flatMap((f) => {
-                  const trecho = trechoNoDia(f, d, fuso);
-                  if (!trecho) return [];
-                  return [
-                    <div
-                      key={`fechamento-${f.id}`}
-                      data-testid={`fechamento-mes-${f.id}`}
-                      className="truncate rounded-sm px-1 py-0.5 text-[10px] leading-4 text-text-muted"
-                      style={{ background: HACHURA_DO_FECHAMENTO }}
-                    >
-                      {trecho.de === 0 && trecho.ate === 24 * 60
-                        ? t("Fechado")
-                        : `${rotuloDoTrecho(trecho, t)} ${t("Fechado")}`}
-                    </div>,
-                  ];
-                })}
-                {bloqueios.flatMap((b) => {
-                  const trecho = trechoNoDia(b, d, fuso);
-                  if (!trecho) return [];
-                  const texto = textoDoBloqueio(b, t);
-                  return [
-                    <div
-                      key={`bloqueio-${b.id}`}
-                      data-testid={`bloqueio-mes-${b.id}`}
-                      data-tipo={b.tipo}
-                      title={texto}
-                      className="truncate rounded-sm border-l-2 border-warning px-1 py-0.5 text-[10px] leading-4 font-semibold text-warning"
-                      style={{ background: HACHURA_DO_BLOQUEIO }}
-                    >
-                      {texto}
-                    </div>,
-                  ];
-                })}
-                {doDia.slice(0, 2).map((c) => {
-                  const trilha = pessoas.find((p) => p.id === c.responsavelId)?.trilha ?? 1;
-                  return (
-                    <div
-                      key={c.id}
-                      data-testid={`chip-mes-${c.id}`}
-                      // A MESMA identidade que o bloco da semana carrega.
-                      //
-                      // Desde que a ocupação do Google passou a ser lida por
-                      // `fn_agenda_ocupacao_google_do_dono`, ela não tem id de
-                      // compromisso: o `c.id` daqui é DERIVADO (dono + fatia
-                      // visível), então não há como apontar para o chip por
-                      // fora. O bloco da semana já resolvia isso com a origem;
-                      // o chip do mês não a carregava, e sobrava apontá-lo pelo
-                      // rótulo "Ocupado" — que é justamente o que a spec
-                      // AFIRMA, e um seletor que repete a asserção não prova
-                      // nada.
-                      data-origem={c.origem}
-                      className="flex items-center gap-1 rounded-sm px-1 py-0.5"
-                      style={{ background: fundoDaTrilha(trilha, 14) }}
-                    >
-                      <span
-                        aria-hidden
-                        className="h-1.5 w-1.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: corDaTrilha(trilha) }}
-                      />
-                      <span className="truncate text-[10px] leading-4 text-text">
-                        {rotuloHora(new Date(c.comeca), fuso)} {c.titulo}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+              ))}
+              {bloqueado.map((b) => (
+                <span
+                  key={b.id}
+                  data-testid={`bloqueio-mes-${b.id}`}
+                  data-tipo={b.tipo}
+                  title={textoDoBloqueio(b, t)}
+                  className="block truncate"
+                >
+                  {textoDoBloqueio(b, t)}
+                </span>
+              ))}
+              {quantos > 0 && (
+                <span data-testid={`quantos-mes-${chave}`} className={cn("block truncate", !ehHoje && "text-cta-forte")}>
+                  <b className="font-semibold">{quantos}</b>
+                  <span className="max-md:sr-only"> {t(quantos === 1 ? "horário" : "horários")}</span>
+                </span>
+              )}
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -1374,6 +1317,7 @@ export function GradeDaAgenda({
   fechamentos = [],
   bloqueios = [],
   onAbrirAgendamento,
+  onEscolherDia,
   interacao,
   diasDeAtendimento,
   className,
@@ -1416,6 +1360,8 @@ export function GradeDaAgenda({
    */
   bloqueios?: BloqueioDaGrade[];
   onAbrirAgendamento?: (id: string) => void;
+  /** Na visão de mês, tocar num dia abre a visão Dia nele. */
+  onEscolherDia?: (dia: Date) => void;
   /** Ausente = grade só de leitura, como a vitrine a monta. Ver `InteracaoDaGrade`. */
   interacao?: InteracaoDaGrade;
   /**
@@ -1937,7 +1883,7 @@ export function GradeDaAgenda({
       data-testid="grade-da-agenda"
       data-visao={visao}
       className={cn(
-        "flex min-h-0 flex-col overflow-hidden rounded-lg border border-border bg-surface",
+        "quina flex min-h-0 flex-col overflow-hidden border border-border bg-surface shadow-sm",
         className,
       )}
     >
@@ -1955,7 +1901,7 @@ export function GradeDaAgenda({
           agendamentos={agendamentos}
           fechamentos={fechamentos}
           bloqueios={bloqueios}
-          pessoas={pessoas}
+          onEscolherDia={onEscolherDia}
         />
       ) : (
         // A rolagem mora AQUI dentro, e não na página: `html, body` têm

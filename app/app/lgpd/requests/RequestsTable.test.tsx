@@ -87,11 +87,11 @@ describe("RequestsTable: a coluna Vence de pedido encerrado (#6753)", () => {
     render(<RequestsTable />);
     expect(vence()?.textContent).toBe("—");
     expect(vence()).not.toHaveClass("text-red-600");
-    // ArvisX: o selo de prazo (coluna SLA do protótipo) também some no encerrado.
+    // EasyConnect: o selo de prazo (coluna SLA do protótipo) também some no encerrado.
     expect(screen.queryByText(/em atraso/)).toBeNull();
   });
 
-  // ArvisX: a coluna Vence do protótipo mostra o dia ("08/01"); o atraso mora no
+  // EasyConnect: a coluna Vence do protótipo mostra o dia ("08/01"); o atraso mora no
   // selo da coluna SLA ("N d em atraso"), pintado pela variante de erro.
   it("controle: aberto com o mesmo prazo vencido continua com o dia e o selo de atraso", () => {
     linha.troca = { status: "received", due_at: "2020-01-08T00:00:00.000Z", sla_bucket: "overdue" };

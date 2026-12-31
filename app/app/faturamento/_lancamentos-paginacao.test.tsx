@@ -10,7 +10,7 @@ it("oferece paginação e ordenação sem alterar as ações da linha", () => {
   expect(screen.getByText("Aluguel")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
   expect(pagina).toHaveBeenCalledWith(2);
-  // ArvisX: a coluna de data do financeiro se chama "Vencimento" (protótipo aprovado).
+  // EasyConnect: a coluna de data do financeiro se chama "Vencimento" (protótipo aprovado).
   fireEvent.click(screen.getByRole("button", { name: /Vencimento ↓/ }));
   expect(ordenar).toHaveBeenCalledOnce();
 });

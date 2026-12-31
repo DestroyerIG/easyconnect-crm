@@ -29,7 +29,7 @@ export async function toleranciaDias(): Promise<number> {
 }
 
 /**
- * O modo fiscal da cobrança (ArvisX; Cobrança › Régua), em três estados:
+ * O modo fiscal da cobrança (EasyConnect; Cobrança › Régua), em três estados:
  *   - `desligado` (o padrão): nenhum imposto no pagamento;
  *   - `stripe_tax`: o preço do plano é SEM IVA (`tax_behavior: exclusive`), o
  *     Checkout pede endereço e número fiscal e a Stripe Tax soma o imposto

@@ -15,7 +15,7 @@
  *      `@hello-pangea/dnd`, capturado pelo dublê do pacote, como em
  *      `tests/unit/resposta-rapida-reordenar.test.tsx`) e pelos botões, que
  *      existem para quem não arrasta.
- *   4. **Restaurar padrão** volta a lista de hoje.
+ *   4. **Voltar ao padrão** volta a lista de hoje.
  *   5. **Falha de gravação não mente**: a lateral continua como estava.
  *
  * O que este arquivo NÃO prova, e quem prova: a gravação por pessoa (A não
@@ -41,33 +41,26 @@ const CONVERSA = "cv-1";
 
 /** A lateral de HOJE, escrita à mão: é o controle do "usuário novo". */
 const LATERAL_DE_HOJE = [
-  // A ordem do protótipo aprovado (`contactPanel`): o contato, com a carteira
-  // DENTRO da seção, as tags da conversa e o lead em destaque no alto.
+  // Primeiro o que serve a toda conversa; depois o que nasce recolhido.
   "contato",
   "carteira",
   "tags",
   "leads",
   "demandas",
-  "tarefas",
-  // A agenda do contato (o próximo horário) vem logo depois das tarefas.
   "agenda",
+  "tarefas",
   "followup",
-  "anuncio",
   "memoria",
+  "anotacoes",
+  "anuncio",
   "roteiros",
   "perfil-enriquecido",
   "compras",
-  // Os pedidos moram dentro de "Últimas compras e pedidos".
   "pedidos",
   "atividade",
-  // O bloco de notas da equipe e a estadia (hotelaria, T7: só desenha com a
-  // capacidade ligada) vêm depois da atividade; o acervo fecha a lateral.
-  // As tags do lead vêm antes das anotações e o checklist logo depois.
   "tags-do-lead",
-  "anotacoes",
   "checklist",
   "hospedagem",
-  // As ofertas (propostas do contato) fecham a lista antes do acervo.
   "ofertas",
   "acervo",
 ];
@@ -83,7 +76,17 @@ const LATERAL_DE_HOJE = [
 /** O que o diálogo oferece a uma empresa SEM a capacidade `hotelaria`. */
 const OFERECIDOS_SEM_HOTELARIA = LATERAL_DE_HOJE.filter((id) => id !== "hospedagem");
 
-const DESENHO_NO_DOM = LATERAL_DE_HOJE;
+/** Na tela a ordem vale DENTRO de cada parte: negócio, cliente, a seguir. */
+const EM_PARTES = (ids: readonly string[]) => {
+  const negocio = ["leads", "demandas", "tags-do-lead", "checklist", "acervo"];
+  const seguir = ["agenda", "tarefas", "followup", "hospedagem"];
+  return [
+    ...ids.filter((id) => negocio.includes(id)),
+    ...ids.filter((id) => !negocio.includes(id) && !seguir.includes(id)),
+    ...ids.filter((id) => seguir.includes(id)),
+  ];
+};
+const DESENHO_NO_DOM = EM_PARTES(LATERAL_DE_HOJE);
 
 /**
  * O "servidor" da preferência: o que a action gravou e o que a próxima carga
@@ -244,7 +247,7 @@ const modulosNaTela = () =>
 
 const abrirDialogo = async () => {
   const u = userEvent.setup();
-  await u.click(screen.getByRole("button", { name: "Personalizar lateral" }));
+  await u.click(screen.getByRole("button", { name: "Escolher o que aparece aqui" }));
   const dialogo = await screen.findByRole("dialog");
   return { u, dialogo };
 };
@@ -272,8 +275,8 @@ describe("#3008 — CONTROLE: usuário novo vê a lateral de hoje", () => {
     expect(screen.getByTestId("inbox-atividade")).toBeInTheDocument();
     expect(screen.getByTestId("inbox-bloco-acervo")).toBeInTheDocument();
     // Os títulos que o operador conhece continuam os mesmos.
-    expect(screen.getByText("Demandas abertas")).toBeInTheDocument();
-    expect(screen.getByText("Memória do contato")).toBeInTheDocument();
+    expect(screen.getByText("Próximo passo")).toBeInTheDocument();
+    expect(screen.getByText("O que a IA já sabe")).toBeInTheDocument();
   });
 });
 
@@ -320,14 +323,14 @@ describe("#3008 — desligar um módulo o tira da lateral, e a escolha sobrevive
     expect(modulosNaTela()).toHaveLength(MODULOS_DA_LATERAL.length - 1);
   });
 
-  it("Restaurar padrão devolve a lateral de hoje — todos os módulos, na ordem original", async () => {
+  it("Voltar ao padrão devolve a lateral de hoje — todos os módulos, na ordem original", async () => {
     h.gravado = normalizarModulos([{ id: "acervo", visivel: false }]);
     montar();
     await screen.findByTestId("inbox-contato");
     expect(modulosNaTela()).not.toEqual(LATERAL_DE_HOJE);
 
     const { u, dialogo } = await abrirDialogo();
-    await u.click(within(dialogo).getByRole("button", { name: "Restaurar padrão" }));
+    await u.click(within(dialogo).getByRole("button", { name: "Voltar ao padrão" }));
     await u.click(within(dialogo).getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => expect(h.salvar).toHaveBeenCalledTimes(1));
@@ -348,7 +351,9 @@ describe("#3008 — reordenar persiste", () => {
     montar();
 
     await screen.findByTestId("inbox-contato");
-    expect(modulosNaTela().slice(0, 3)).toEqual(["memoria", "demandas", "leads"]);
+    // A ordem vale dentro de cada parte da ficha.
+    expect(modulosNaTela().slice(0, 2)).toEqual(["demandas", "leads"]);
+    expect(modulosNaTela().indexOf("memoria")).toBeLessThan(modulosNaTela().indexOf("contato"));
     // Nada foi perdido na ida e volta pelo metadata.
     const naTela = modulosNaTela();
     expect(naTela).toHaveLength(MODULOS_DA_LATERAL.length);
@@ -386,7 +391,11 @@ describe("#3008 — reordenar persiste", () => {
     expect(enviado.map((m) => m.id)).not.toEqual(LATERAL_DE_HOJE);
 
     // E a lateral redesenha na nova ordem, sem recarregar a página.
-    await waitFor(() => expect(modulosNaTela()[0]).toBe("atividade"));
+    await waitFor(() => {
+      // "atividade" mora em Cliente: ali ela passa a ser a primeira.
+      const cliente = Array.from(document.querySelectorAll('[data-parte="cliente"] [data-modulo]'));
+      expect(cliente[0]?.getAttribute("data-modulo")).toBe("atividade");
+    });
   });
 
   it("um bloco EMBUTIDO continua dentro de quem o hospeda, mesmo reordenado", async () => {
@@ -468,7 +477,7 @@ describe("#3008 — falha de gravação não mente para quem configurou", () => 
  * `sticky` da lateral já cobriu o X de fechar — `document.elementFromPoint` no
  * centro do X devolvia a faixa, e o toque no X não fechava a gaveta.
  *
- * O topo do painel (identidade, tags do contato, "Personalizar lateral") hoje
+ * O topo do painel (identidade, tags do contato, "Escolher o que aparece aqui") hoje
  * rola com o resto, como no protótipo. O jsdom não calcula empilhamento, então
  * este caso mede a REGRA: o topo não é posicionado (nada de `sticky`/`fixed`)
  * e, se um dia voltar a ser, precisa de `z-index` abaixo do X.

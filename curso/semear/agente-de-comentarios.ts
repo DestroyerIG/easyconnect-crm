@@ -1,7 +1,7 @@
 /**
  * Semente da lição "Agente de comentários" (módulo Agentes do Guia de uso,
  * `content/ajuda-curso/licoes/textos/agentes.json`). Spec:
- * `docs/arvisx/specs/agente-de-comentarios.md`.
+ * `docs/easyconnect/specs/agente-de-comentarios.md`.
  *
  * O Instagram da clínica ligado pela conexão direta com a Meta, com os
  * comentários em "Registrando" (nada é publicado: as respostas ficam

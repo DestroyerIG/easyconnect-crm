@@ -91,7 +91,7 @@ function montar(fuso: string) {
   const agendamentos: Agendamento[] = [];
   return render(
     <AgendaInterativa
-      visao="dia"
+      visao="semana"
       ancora={new Date(2026, 8, 16, 12)}
       agora={new Date("2026-09-16T10:00:00Z")}
       fuso={fuso}

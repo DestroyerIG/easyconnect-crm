@@ -1,5 +1,5 @@
 /**
- * EQUIPE DE IA PRONTA, PELA TELA (ArvisX, migration 9808).
+ * EQUIPE DE IA PRONTA, PELA TELA (EasyConnect, migration 9808).
  *
  * Três jornadas, com a cobrança ligada e planos de verdade no banco:
  *

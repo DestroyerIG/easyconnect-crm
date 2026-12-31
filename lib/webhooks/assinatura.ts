@@ -8,14 +8,14 @@
  * sem explicação — por isso é contrato de fio, não detalhe interno.
  *
  * Por isso a troca de nome é com DUPLA LEITURA: a tela ensina o nome novo
- * (`x-arvisx-signature`) e a rota aceita os dois. O legado
+ * (`x-easyconnect-signature`) e a rota aceita os dois. O legado
  * (`x-deskcomm-signature`, herdado do upstream) segue aceito para quem já
  * integrou; quando os dois vêm, vale o novo.
  *
  * Módulo sem dependência de propósito: ele é importado por um client component,
  * e `lib/webhooks/inbound.ts` (que faz o HMAC) puxa `node:crypto`.
  */
-export const HEADER_ASSINATURA_DE_ENTRADA = "x-arvisx-signature";
+export const HEADER_ASSINATURA_DE_ENTRADA = "x-easyconnect-signature";
 
 /** O nome antigo, aceito para não derrubar integrador já configurado. */
 export const HEADER_ASSINATURA_DE_ENTRADA_LEGADO = "x-deskcomm-signature";

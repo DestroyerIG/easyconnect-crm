@@ -396,6 +396,13 @@ export function formatValorDoNegocio(
   }
 }
 
+/** Uma ou mais somas de negócios, com os centavos só quando existem: "R$ 31.480 + US$ 200,50". */
+export function formatSomaDeNegocios(somas: readonly { cents: number; currency: string }[]): string {
+  return somas
+    .map((s) => formatValorDoNegocio(s.cents, s.currency, { semCentavos: s.cents % 100 === 0 }))
+    .join(" + ");
+}
+
 /**
  * SOMA POR MOEDA — cada moeda no seu balde, nunca uma soma entre elas (#1531).
  *

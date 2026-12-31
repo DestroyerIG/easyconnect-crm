@@ -45,7 +45,7 @@ function openEditor(initial = contact) {
   const user = userEvent.setup();
   return {
     user,
-    phone: screen.getByLabelText("Telefone (DDD + número)"),
+    phone: screen.getByLabelText("Telefone com DDD"),
     save: () => user.click(screen.getByRole("button", { name: "Salvar" })),
     switchTo: (next: Contact) => rerender(dialog(next)),
     onOpenChange,

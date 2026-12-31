@@ -7,7 +7,7 @@ import {
 import { ACOES_DO_AGENTE_DE_COMENTARIOS } from "@/lib/comentarios/agentes/vocabulario";
 
 /**
- * AGENTES DE IA DE COMENTÁRIOS — a fundação de dados (ArvisX, migration 9841).
+ * AGENTES DE IA DE COMENTÁRIOS — a fundação de dados (EasyConnect, migration 9841).
  *
  * Quatro tabelas novas no molde de `social_comments` (9810/9819): leitura pela
  * sessão de GERENTE para cima, na própria organização; escrita só do servidor.

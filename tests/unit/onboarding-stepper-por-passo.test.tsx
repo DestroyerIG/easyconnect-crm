@@ -41,7 +41,7 @@ describe("Stepper em cada passo", () => {
         if (j === i) expect(li).toHaveAttribute("aria-current", "step");
         else expect(li).not.toHaveAttribute("aria-current");
       });
-      // ArvisX: sem o bloco "Etapa N de M" + barra do upstream (o indicador
+      // EasyConnect: sem o bloco "Etapa N de M" + barra do upstream (o indicador
       // segue os passos em linha do protótipo); a atual leva o próprio rótulo.
       expect(itens[i]!).toHaveTextContent(ROTULOS[i]!);
       expect(screen.queryByTestId("progresso-do-onboarding")).toBeNull();
@@ -82,7 +82,7 @@ describe("Stepper em cada passo", () => {
     expect(screen.getAllByText("(Concluída)")).toHaveLength(5);
   });
 
-  // ArvisX: o rótulo acessível mora na lista (`<ol aria-label>`) dentro do `<nav>`.
+  // EasyConnect: o rótulo acessível mora na lista (`<ol aria-label>`) dentro do `<nav>`.
   it("a navegação é única e a lista é única e rotulada", () => {
     montar([], "/onboarding/funil");
     expect(screen.getAllByRole("navigation")).toHaveLength(1);
@@ -90,7 +90,7 @@ describe("Stepper em cada passo", () => {
     expect(screen.getByRole("list", { name: "Etapas da configuração" })).toBeInTheDocument();
   });
 
-  // ArvisX: sem o texto de progresso do upstream (ver acima); fica a tradução
+  // EasyConnect: sem o texto de progresso do upstream (ver acima); fica a tradução
   // do rótulo das etapas, que mora na lista.
   it("em espanhol, o rótulo das etapas é traduzido", () => {
     rota.atual = "/onboarding/welcome";

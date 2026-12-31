@@ -1,7 +1,7 @@
 # Kit dos painéis (`components/painel`)
 
 Peças comuns para transformar uma tela de métricas em painel (dashboard), seguindo os protótipos aprovados em
-`docs/arvisx/prototipo/dashboards/` (o `dash.css` e o `dash.js` de lá viraram estas peças).
+`docs/easyconnect/prototipo/dashboards/` (o `dash.css` e o `dash.js` de lá viraram estas peças).
 
 ```tsx
 import { CartaoDeNumero, CurvaDoPeriodo, GradeDoPainel /* … */ } from "@/components/painel";

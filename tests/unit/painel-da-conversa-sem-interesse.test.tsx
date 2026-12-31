@@ -146,7 +146,7 @@ const leiturasDoResumo = () =>
  */
 async function esperarResumo() {
   if (cenario.resumoFalha) await screen.findAllByText("Não consegui ler estes dados.");
-  else await screen.findByText("Sem negócios.");
+  else await screen.findByText("Nenhum negócio com este cliente.");
 }
 
 beforeEach(() => {

@@ -293,7 +293,7 @@ function secretMatches(provided: string): boolean {
 }
 
 export async function POST(req: NextRequest): Promise<Response> {
-  // ArvisX: desligado por padrão (`ATUALIZACAO_PELA_TELA`), a rota não existe —
+  // EasyConnect: desligado por padrão (`ATUALIZACAO_PELA_TELA`), a rota não existe —
   // nem um agente com o segredo certo grava heartbeat ou recebe ordem.
   if (!atualizacaoPelaTelaLigada()) return fail("not_found", ATUALIZACAO_PELA_TELA_DESLIGADA, 404);
   const auth = req.headers.get("authorization") ?? "";

@@ -33,7 +33,10 @@ export function nomeDaEmpresa(empresa: EmpresaDoQuadro | undefined): string | nu
 }
 
 /** `is_primary` na frente, depois o vínculo mais antigo, `id` como desempate. */
-function porPrincipalDepoisAntigo(a: VinculoDaPessoa, b: VinculoDaPessoa): number {
+export function porPrincipalDepoisAntigo(
+  a: Pick<VinculoDaPessoa, "id" | "is_primary" | "created_at">,
+  b: Pick<VinculoDaPessoa, "id" | "is_primary" | "created_at">,
+): number {
   const pa = a.is_primary ? 0 : 1;
   const pb = b.is_primary ? 0 : 1;
   if (pa !== pb) return pa - pb;

@@ -30,6 +30,7 @@ export function corpoDoContatoDaEmpresa(telefone: z.ZodTypeAny) {
     full_name: z.string().trim().min(1).max(200),
     job_title: z.string().trim().max(200).optional().nullable(),
     is_decision_maker: z.boolean().optional(),
+    buying_role: z.enum(["influencia", "usa"]).optional().nullable(),
     email: z.string().trim().email("E-mail inválido.").optional().nullable().or(z.literal("")),
     phone_number: telefone.optional(),
   });
@@ -39,6 +40,7 @@ export interface ContatoDaEmpresaInput {
   full_name: string;
   job_title?: string | null;
   is_decision_maker?: boolean;
+  buying_role?: "influencia" | "usa" | null;
   email?: string | null;
   phone_number?: string;
 }
@@ -140,6 +142,7 @@ export async function createCompanyContactHandler(
     company_id: companyId,
     job_title: input.job_title || null,
     is_decision_maker: input.is_decision_maker ?? false,
+    buying_role: input.buying_role ?? null,
   });
 
   // Sem telefone nem e-mail não há contato a criar: fica só a pessoa.

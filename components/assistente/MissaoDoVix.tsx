@@ -3,7 +3,7 @@
 /**
  * A CONDUÇÃO DA IMPLANTAÇÃO PELO VIX — trilha, cartão de guia e fechamento.
  *
- * Protótipo aprovado em 07/12/2026 (`docs/arvisx/prototipo/vix-painel/missao-pronto-resumo.html`):
+ * Protótipo aprovado em 07/12/2026 (`docs/easyconnect/prototipo/vix-painel/missao-pronto-resumo.html`):
  *  - TRILHA: no painel, cada passo diz quanto leva e tem dois caminhos, "Me leva até
  *    lá" (o Vix abre a tela e recolhe o painel) e "Faz comigo" (pela conversa). Os
  *    opcionais ficam à parte e não seguram o "pronto";
@@ -12,7 +12,7 @@
  *    em tela estreita (o QR nunca fica coberto);
  *  - PRONTO: uma vez, quando o último passo obrigatório fecha, com os nomes reais.
  *
- * Etapa 3 do onboarding (08/12/2026, `docs/arvisx/prototipo/vix-painel/onboarding-visual.html`):
+ * Etapa 3 do onboarding (08/12/2026, `docs/easyconnect/prototipo/vix-painel/onboarding-visual.html`):
  *  - a trilha vira MAPA de estações, que acendem quando o passo fica pronto (releitura do estado);
  *  - "FAZ PRA MIM" é o terceiro caminho, só nos passos que o Vix consegue fazer: pedido livre ou
  *    sugestão vai para a conversa, e a ação passa pelo cartão de confirmação de sempre;

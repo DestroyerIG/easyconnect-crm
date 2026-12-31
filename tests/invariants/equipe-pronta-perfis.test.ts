@@ -6,7 +6,7 @@ import {
 } from "./cobranca-helpers";
 
 /**
- * O PERFIL DO NEGÓCIO DA EQUIPE DE IA PRONTA (ArvisX, migration 9808).
+ * O PERFIL DO NEGÓCIO DA EQUIPE DE IA PRONTA (EasyConnect, migration 9808).
  *
  * `equipe_pronta_perfis` guarda as respostas do questionário de uma empresa: o
  * que ela faz, como atende, as regras comerciais dela. A LEITURA é de qualquer

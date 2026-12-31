@@ -1,5 +1,6 @@
 "use client";
 
+import { NOME_DO_CAMPO } from "@/components/tela/Campo";
 import { useT } from "@/hooks/i18n/useT";
 import { TETO_ADICIONAIS, TETO_RESPONSAVEIS } from "@/lib/agenda/responsaveis";
 
@@ -29,23 +30,23 @@ export function QuemConduz({
   const livres = pessoas.filter((p) => p.id !== principalId && !adicionais.includes(p.id));
   const cheio = adicionais.length >= TETO_ADICIONAIS;
   const principal = principalId ? nomeDe(principalId) : undefined;
-  const pilula = "inline-flex min-h-11 items-center rounded-full border px-3 py-1 text-xs lg:min-h-0";
+  const pilula = "inline-flex min-h-11 items-center rounded-[3px_14px_3px_14px] border px-3.5 md:min-h-9";
 
   return (
     <fieldset data-testid="quem-conduz">
-      <legend className="block">
-        {t("Quem conduz")} <span className="font-normal opacity-70">({t("opcional")})</span>
+      <legend className={NOME_DO_CAMPO}>
+        {t("Quem mais atende")} ({t("opcional")})
       </legend>
-      <p className="mt-1 text-xs text-text-muted">{t("Quem conduz fica com este horário ocupado.")}</p>
+      <p className="text-sm text-text-muted">{t("Quem atende fica com este horário ocupado.")}</p>
       {aviso ? (
-        <p className="mt-1 text-xs text-text-muted" data-testid="quem-conduz-aviso">
+        <p className="text-sm text-text-muted" data-testid="quem-conduz-aviso">
           {aviso}
         </p>
       ) : null}
       <div className="mt-2 flex flex-wrap items-center gap-2">
         {principal ? (
-          <span data-testid="quem-conduz-principal" className={`${pilula} border-border-strong bg-surface-elevated`}>
-            {principal} · {t("principal")}
+          <span data-testid="quem-conduz-principal" className={`${pilula} border-transparent bg-cta-leve font-semibold`}>
+            {principal}
           </span>
         ) : null}
         {adicionais.map((id) => (
@@ -77,7 +78,7 @@ export function QuemConduz({
             ))}
           </select>
         ) : null}
-        <span data-testid="quem-conduz-contador" className="ml-auto text-xs tabular-nums text-text-muted">
+        <span data-testid="quem-conduz-contador" className="ml-auto text-sm tabular-nums text-text-muted">
           {t("{n} de {teto}")
             .replace("{n}", String(adicionais.length + 1))
             .replace("{teto}", String(TETO_RESPONSAVEIS))}

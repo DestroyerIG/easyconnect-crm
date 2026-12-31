@@ -2,26 +2,15 @@
 
 import Link from "next/link";
 import { useT } from "@/hooks/i18n/useT";
-import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { ChatCircle, Checks, Clock, Paperclip, Sparkle } from "@/lib/ui/icons";
-import { etapasParaMover } from "@/lib/kanban/ordem-das-etapas";
+import { diaSemHora, useDataEscrita } from "@/hooks/i18n/useDataEscrita";
+import { duracaoCurtaDaEspera } from "@/lib/inbox/comando-da-conversa";
+import { rotuloDoMotivoDePerda } from "@/lib/schemas/leads";
 import type { Lead } from "@/lib/types/leads";
-import type { Stage } from "@/lib/kanban/types";
+import { ChatCircle, Checks, Paperclip } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 import { useChatFlutuante } from "./chat-flutuante/contexto";
 
-/**
- * O corpo do cartão do funil como o protótipo desenha (`.deal__meta` e
- * `.deal__foot`): contagens de tarefas, arquivos e conversa sem ler; embaixo, o
- * próximo passo e o botão Mover.
- */
+/** As contagens do cartão com detalhes: tarefas abertas, arquivos e conversa sem ler. */
 export function MetaDoCard({ lead }: { lead: Lead }) {
   const t = useT();
   // Na tela do funil, "sem ler" abre o chat flutuante (mesmo gesto do item
@@ -94,108 +83,63 @@ export function MetaDoCard({ lead }: { lead: Lead }) {
   );
 }
 
-/** "Próximo passo · quando": a tarefa aberta mais próxima ou a sugestão da IA. */
-export function ProximoPasso({ lead }: { lead: Lead }) {
-  const t = useT();
-  const tag = useTagDeIdioma();
-  const proxima = lead.tarefas?.proxima ?? null;
-  const ia = !proxima && lead.next_action ? lead.next_action.label : null;
-  if (!proxima && !ia) return <span className="min-w-0 flex-1" />;
-  const quando = proxima?.due_date
-    ? new Date(proxima.due_date).toLocaleString(tag, {
-        day: "2-digit",
-        month: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : null;
-  const atrasado = proxima?.atrasada === true;
-  const texto = proxima
-    ? [proxima.titulo, quando, atrasado ? t("atrasado") : null].filter(Boolean).join(" · ")
-    : (ia as string);
-  return (
-    <span
-      data-testid="proximo-passo-do-card"
-      title={texto}
-      className={cn(
-        "flex min-w-0 flex-1 items-start gap-1.5 text-xs leading-4",
-        atrasado ? "font-medium text-error-fg" : "text-text-muted",
-      )}
-    >
-      {proxima ? (
-        <Clock size={14} aria-hidden className="mt-px shrink-0" />
-      ) : (
-        <Sparkle size={14} aria-hidden className="mt-px shrink-0" />
-      )}
-      <span className="line-clamp-2 min-w-0">{texto}</span>
-    </span>
-  );
-}
-
 /**
- * O ícone `move` do protótipo (`icons.js`: duas setas opostas). O conjunto da
- * casca (`IconeDoMenu`) ainda não o tem; variante local até ele entrar lá.
+ * A linha do cartão: o que falta fazer neste negócio, uma coisa só. A ordem é a da
+ * urgência: tarefa vencida, cliente esperando, próxima tarefa, negócio parado, a IA
+ * atendendo e, por fim, a data prevista. Em coral quando alguém precisa agir.
  */
-function IconeMover() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width={16}
-      height={16}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M4 8h12M12 4l4 4-4 4" />
-      <path d="M20 16H8M12 12l-4 4 4 4" />
-    </svg>
-  );
-}
-
-/** O botão Mover do cartão: abre a lista das etapas (a mesma do menu ⋯). */
-export function BotaoMover({
-  lead,
-  etapas,
-  onMoverPara,
-}: {
-  lead: Lead;
-  etapas: Stage[];
-  onMoverPara: (lead: Lead, stageId: string) => void;
-}) {
+export function LinhaDoCard({ lead, parado, agora }: { lead: Lead; parado: string | null; agora: Date }) {
   const t = useT();
-  const destinos = etapasParaMover(etapas, lead.stage_id);
-  if (destinos.length === 0) return null;
+  const escrita = useDataEscrita();
+  const proxima = lead.tarefas?.proxima ?? null;
+  const atrasada = proxima?.atrasada === true;
+  const conversa = lead.conversa ?? null;
+  const espera =
+    lead.status === "open" && conversa?.quem && conversa.fita?.some((p) => p.cor === "esperando")
+      ? conversa.esperando_desde
+        ? t("Espera resposta há {tempo}").replace("{tempo}", duracaoCurtaDaEspera(conversa.esperando_desde, agora, t))
+        : t("Espera resposta")
+      : null;
+  const encerrado =
+    lead.status === "won"
+      ? lead.closed_at
+        ? t("Ganho em {data}").replace("{data}", escrita(lead.closed_at))
+        : t("Ganho")
+      : lead.status === "lost"
+        ? lead.lost_reason
+          ? t(rotuloDoMotivoDePerda(lead.lost_reason))
+          : t("Perdido")
+        : null;
+  const quando = proxima?.due_date ? escrita(proxima.due_date, { hora: true, perto: true }) : null;
+
+  const [texto, urgente] = encerrado
+    ? [encerrado, false]
+    : atrasada && proxima
+      ? [proxima.titulo, true]
+      : espera
+        ? [espera, true]
+        : proxima
+          ? [proxima.titulo, false]
+          : parado
+            ? [parado, true]
+            : conversa?.quem === "automatico"
+              ? [t("A IA está atendendo"), false]
+              : lead.expected_close_date
+                ? [t("Fecha em {data}").replace("{data}", escrita(diaSemHora(lead.expected_close_date))), false]
+                : [t("Sem próximo passo"), false];
+
   return (
-    <span className="contents" onClick={(e) => e.stopPropagation()}>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            data-testid="card-mover"
-            aria-label={`${t("Mover")} ${lead.title} ${t("para outra etapa")}`}
-            onClick={(e) => e.stopPropagation()}
-            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-sm text-text-muted hover:bg-surface-elevated hover:text-text"
-          >
-            <IconeMover />
-            <span className="lg:hidden">{t("Mover")}</span>
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-          <DropdownMenuLabel>{t("Mover para…")}</DropdownMenuLabel>
-          {destinos.map((e) => (
-            <DropdownMenuItem
-              key={e.id}
-              className="min-h-11 lg:min-h-0"
-              onSelect={() => onMoverPara(lead, e.id)}
-            >
-              {e.name}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </span>
+    <p
+      data-testid="proximo-passo-do-card"
+      data-urgente={urgente ? "" : undefined}
+      title={proxima && quando ? `${proxima.titulo}, ${quando}` : undefined}
+      className={cn(
+        "mt-[7px] line-clamp-2 text-[13.5px] leading-snug wrap-anywhere",
+        urgente ? "font-semibold text-espera-texto" : "text-text-muted",
+      )}
+    >
+      {texto}
+      {urgente && atrasada && texto === proxima?.titulo ? <span className="sr-only"> ({t("atrasado")})</span> : null}
+    </p>
   );
 }

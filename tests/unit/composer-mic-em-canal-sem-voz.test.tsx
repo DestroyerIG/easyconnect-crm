@@ -96,7 +96,7 @@ describe("Composer — o microfone só onde a nota de voz chega", () => {
 
   it("canal que recusa: digitar habilita o Enviar, como em qualquer canal", () => {
     renderComposer({ recusaNotaDeVoz: true });
-    fireEvent.change(screen.getByLabelText(/mensagem/i), { target: { value: "oi" } });
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "oi" } });
     expect(screen.getByRole("button", { name: /^enviar$/i })).toBeEnabled();
   });
 

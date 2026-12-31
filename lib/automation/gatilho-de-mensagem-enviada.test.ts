@@ -75,7 +75,7 @@ describe("a mensagem enviada é gatilho de automação", () => {
     }
     expect(doBaseline).toEqual(daMigration);
 
-    const doDeploy = readFileSync(join(RAIZ, "deploy", "arvisx", "crm", "migracoes-pos-baseline.txt"), "utf8");
+    const doDeploy = readFileSync(join(RAIZ, "deploy", "easyconnect", "crm", "migracoes-pos-baseline.txt"), "utf8");
     expect(doDeploy).toContain(ultima);
   });
 });

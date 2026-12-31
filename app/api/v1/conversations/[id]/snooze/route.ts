@@ -80,13 +80,14 @@ async function responderSnoozePost(
   if (!parsed.success) {
     return fail("validation_failed", t("Dados inválidos."), 422, {
       requestId,
-      details: parsed.error.flatten().fieldErrors as Record<string, unknown>,
+      details: { issues: parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })) },
     });
   }
-  const { duration_hours } = parsed.data;
 
   const nowIso = new Date().toISOString();
-  const snoozeUntil = new Date(Date.now() + duration_hours * 3600_000).toISOString();
+  const snoozeUntil = new Date(
+    "until" in parsed.data ? parsed.data.until : Date.now() + parsed.data.duration_hours * 3600_000,
+  ).toISOString();
 
   const { data, error } = await supabase
     .from("conversations")
@@ -106,7 +107,7 @@ async function responderSnoozePost(
     resourceType: "conversation",
     resourceId: data.id,
     requestId,
-    metadata: { duration_hours },
+    metadata: { ...parsed.data },
   });
   return ok({ snooze_until: snoozeUntil }, { requestId });
 }

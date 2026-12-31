@@ -23,11 +23,11 @@ describe("metadata de compartilhamento do layout raiz", () => {
   beforeEach(() => marcaDaInstalacao.mockReset());
 
   it("com a marca do produto, declara a imagem com endereço absoluto e o cartão grande", async () => {
-    marcaDaInstalacao.mockResolvedValue({ app_name: "Arvisx CRM" });
+    marcaDaInstalacao.mockResolvedValue({ app_name: "EasyConnect CRM" });
     const meta = await generateMetadata();
     const imagens = meta.openGraph?.images as { url: string; width: number; height: number }[];
     expect(imagens).toHaveLength(1);
-    expect(imagens[0]?.url).toMatch(/^https?:\/\/[^/]+\/og-arvisx\.jpg$/);
+    expect(imagens[0]?.url).toMatch(/^https?:\/\/[^/]+\/og-easyconnect\.jpg$/);
     expect(imagens[0]).toMatchObject({ width: 1200, height: 630 });
     expect(meta.twitter).toMatchObject({ card: "summary_large_image", images: [imagens[0]?.url] });
   });

@@ -1,208 +1,110 @@
 "use client";
 
-import type { Locale } from "date-fns";
+import { Fragment } from "react";
 
-import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
-import { useMemo } from "react";
-import { format, isToday, isYesterday } from "date-fns";
-import { useT } from "@/hooks/i18n/useT";
-import { ChatCircle, Users, Storefront, Robot, Gear } from "@/lib/ui/icons";
-import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+import { LinhaDaLista } from "@/components/tela/QuadroDaTela";
+import { Selo, type TomDoSelo } from "@/components/tela/Selo";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
 import { useTimeline } from "@/hooks/contacts/useTimeline";
-import type { TimelineItemView as TimelineItem } from "@/lib/types/contacts";
-import { activityLabel, actorName, actorShape } from "@/lib/leads/activity-vocabulary";
+import { useDataEscrita } from "@/hooks/i18n/useDataEscrita";
+import { useT } from "@/hooks/i18n/useT";
+import { activityLabel } from "@/lib/leads/activity-vocabulary";
+import type { TimelineItemView } from "@/lib/types/contacts";
 
-interface Props {
-  contactId: string;
-  types?: string[];
-}
-
-const ICON_MAP: Record<string, PhosphorIcon> = {
-  whatsapp: ChatCircle,
-  crm: Users,
-  nuvemshop: Storefront,
-  ai: Robot,
-  system: Gear,
-};
-
-function dayHeader(d: Date, t: (texto: string) => string = (texto) => texto, locale: Locale): string {
-  if (isToday(d)) return t("Hoje");
-  if (isYesterday(d)) return t("Ontem");
-  return format(d, "dd/MM/yyyy", { locale: locale });
-}
-
-/**
- * A data do cabeçalho a partir da chave do grupo, que JÁ é o dia local do item
- * (`format(…, "yyyy-MM-dd")` no agrupamento acima).
- *
- * Lida com `new Date(chave)` — o que este arquivo fazia —, uma string
- * `aaaa-mm-dd` sem hora vira **meia-noite UTC**: em Brasília isso é 21h do dia
- * ANTERIOR, e `dayHeader` passava a rotular o que aconteceu hoje como "Ontem"
- * (issue #2934 — todo fuso a oeste de UTC). Montar a data pelos pedaços do
- * próprio texto devolve meia-noite LOCAL, o mesmo dia que a chave nomeia em
- * qualquer fuso.
- */
-function diaLocalDaChave(chave: string): Date {
-  const [ano = 0, mes = 1, dia = 1] = chave.split("-").map(Number);
-  return new Date(ano, mes - 1, dia);
-}
-
-/**
- * Fallback de corpo quando a linha não tem `reason` (histórico anterior ao
- * barramento). Só devolve texto que uma PESSOA escreveu ou leria — nunca
- * `JSON.stringify` do payload: era isso que colocava três uuids na tela onde
- * devia estar "Movido de Avaliação para Proposta enviada". Sem texto legível,
- * a linha fica só com o rótulo.
- */
-function summarizePayload(p: Record<string, unknown>): string {
-  if (!p) return "";
+/** Só texto que uma pessoa escreveu ou leria; nunca o conteúdo cru da atividade. */
+function textoDaAtividade(p: Record<string, unknown> | null): string {
   for (const campo of ["body", "text", "summary", "reason", "note"]) {
-    const v = p[campo];
+    const v = p?.[campo];
     if (typeof v === "string" && v.trim() !== "") return v.slice(0, 200);
   }
   return "";
 }
 
-export function TimelineView({ contactId, types }: Props) {
-  const localeDaData = useLocaleDeData();
-  const t = useT();
-  const q = useTimeline(contactId, types);
+function quemFez(it: TimelineItemView, t: (texto: string) => string): { tom: TomDoSelo; nome: string } {
+  switch (it.actor_kind) {
+    case "ai":
+      return { tom: "ia", nome: it.actor_agent_name ?? t("IA") };
+    case "user":
+      return { tom: "equipe", nome: it.actor_user_name ?? t("Equipe") };
+    case "contact":
+      return { tom: "neutro", nome: t("Cliente") };
+    case "rule":
+    case "system":
+      return { tom: "neutro", nome: t("Automático") };
+    default:
+      return { tom: "neutro", nome: t("Sem autor") };
+  }
+}
 
-  const grouped = useMemo(() => {
-    const items: TimelineItem[] = q.data?.pages.flatMap((p) => p.data) ?? [];
-    const map = new Map<string, TimelineItem[]>();
-    for (const it of items) {
-      const d = new Date(it.performed_at);
-      const key = format(d, "yyyy-MM-dd");
-      const arr = map.get(key) ?? [];
-      arr.push(it);
-      map.set(key, arr);
-    }
-    return Array.from(map.entries());
-  }, [q.data]);
+/** O histórico do contato: o que houve, quando e quem fez. */
+export function TimelineView({ contactId, types }: { contactId: string; types?: string[] }) {
+  const t = useT();
+  const escrever = useDataEscrita();
+  const q = useTimeline(contactId, types);
+  const itens = q.data?.pages.flatMap((p) => p.data) ?? [];
 
   if (q.isLoading) {
     return (
-      <div className="space-y-3">
+      <div className="grid gap-3 py-2">
         {[1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-16 w-full" />
+          <Skeleton key={i} className="h-12 w-full" />
         ))}
       </div>
     );
   }
-
   if (q.isError) {
     return (
-      <Card className="p-5">
-        <p className="text-sm text-error-fg">{t("Erro ao carregar timeline.")}</p>
-        <Button size="sm" variant="outline" className="mt-2" onClick={() => q.refetch()}>
-          {t("Tentar novamente")}
+      <div className="grid justify-items-start gap-2.5 py-2">
+        <p className="text-error-fg">{t("Não consegui ler o histórico.")}</p>
+        <Button size="sm" variant="outline" onClick={() => void q.refetch()}>
+          {t("Tentar de novo")}
         </Button>
-      </Card>
+      </div>
     );
   }
-
-  if (grouped.length === 0) {
-    return (
-      <Card className="p-6 text-center text-sm text-muted-foreground">
-        {t("Nenhuma atividade registrada ainda.")}
-      </Card>
-    );
-  }
+  if (itens.length === 0) return <p className="py-2 text-text-muted">{t("Nada registrado ainda.")}</p>;
 
   return (
-    <div className="space-y-6">
-      {grouped.map(([key, items]) => {
-        const date = diaLocalDaChave(key);
-        return (
-          <section key={key} className="space-y-2">
-            <h3 className="sticky top-0 z-10 bg-background py-1 text-xs font-semibold text-muted-foreground">
-              {dayHeader(date, t, localeDaData)}
-            </h3>
-            <ul className="space-y-2">
-              {items.map((it) => {
-                const Icon = ICON_MAP[it.source_module] ?? Gear;
-                const label = t(activityLabel(it.type));
-                const reasonTrim = (it.reason ?? "").trim();
-                const corpo = reasonTrim ? t(reasonTrim) : summarizePayload(it.payload);
-                const forma = actorShape(it.actor_kind ?? null);
-                const quem = actorName(
-                  it.actor_kind ?? null,
-                  {
-                    agente: it.actor_agent_name,
-                    usuario: it.actor_user_name,
-                  },
-                  t,
-                );
-                const time = format(new Date(it.performed_at), "HH:mm", { locale: localeDaData });
-                return (
-                  <li
-                    key={it.id}
-                    className="flex items-start gap-3 rounded-md border border-border bg-card p-3"
-                  >
-                    {/* Marcador por ator (BRIEFING §5): preenchido = humano,
-                        anel = agente, quadrado = sistema. Mesma geometria do
-                        OwnerBadge no card — forma, nunca cor. */}
-                    <div
-                      className={cn(
-                        "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center text-accent",
-                        forma === "filled" && "rounded-full bg-accent-soft",
-                        forma === "ring" && "rounded-full border border-accent bg-surface ring-1 ring-inset ring-accent/40",
-                        // Sistema, automação ou autor não registrado: o mesmo
-                        // tracejado do "Sem responsável" no card. Três formas nas
-                        // duas telas — quem distingue "automação" de "não sei
-                        // quem" é o texto ao lado, não um quarto desenho.
-                        forma === "dashed" && "rounded-full border border-dashed border-border-strong",
-                      )}
-                      aria-hidden
-                    >
-                      <Icon size={16} weight="duotone" aria-hidden />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-medium">
-                          {label}
-                          {quem && (
-                            <span className="ml-1.5 text-xs font-normal text-muted-foreground">
-                              · {quem}
-                            </span>
-                          )}
-                        </span>
-                        <span className="text-xs text-muted-foreground">{time}</span>
-                      </div>
-                      {corpo && (
-                        // `title` dá o texto completo em hover/foco — sem ele o
-                        // truncamento de uma linha só cortava nota sem nenhum
-                        // jeito de ler o resto (o valor já vem limitado a 200
-                        // caracteres em `summarizePayload`, então nem é raro).
-                        <p className="mt-1 truncate text-sm text-muted-foreground" title={corpo}>
-                          {corpo}
-                        </p>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        );
-      })}
+    <Fragment>
+      <ul className="m-0 list-none p-0" data-testid="historico-do-contato">
+        {itens.map((it) => {
+          const quem = quemFez(it, t);
+          const motivo = (it.reason ?? "").trim();
+          const texto = motivo ? t(motivo) : textoDaAtividade(it.payload);
+          return (
+            <LinhaDaLista
+              key={it.id}
+              titulo={t(activityLabel(it.type))}
+              detalhe={
+                <>
+                  {texto ? (
+                    <span className="line-clamp-2 text-text" title={texto}>
+                      {texto}
+                    </span>
+                  ) : null}
+                  <time dateTime={it.performed_at}>{escrever(it.performed_at, { hora: true, perto: true })}</time>
+                </>
+              }
+            >
+              <Selo tom={quem.tom} className="max-w-[45%] overflow-hidden">
+                <span className="truncate">{quem.nome}</span>
+              </Selo>
+            </LinhaDaLista>
+          );
+        })}
+      </ul>
       {q.hasNextPage && (
-        <div className="flex justify-center">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => q.fetchNextPage()}
-            disabled={q.isFetchingNextPage}
-          >
-            {q.isFetchingNextPage ? t("Carregando…") : t("Carregar mais")}
-          </Button>
-        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          className="mt-3"
+          onClick={() => void q.fetchNextPage()}
+          disabled={q.isFetchingNextPage}
+        >
+          {q.isFetchingNextPage ? t("Carregando…") : t("Ver mais")}
+        </Button>
       )}
-    </div>
+    </Fragment>
   );
 }

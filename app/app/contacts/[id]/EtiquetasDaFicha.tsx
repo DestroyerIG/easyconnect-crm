@@ -1,29 +1,24 @@
 "use client";
 
 /**
- * As etiquetas no cabeçalho da ficha (protótipo `#/contatos/c1`, rodada de
- * fidelidade de 22/12/2026): cada chip com o "×" de tirar, e "+ Etiqueta", que
- * abre um modal pequeno com o MESMO campo de etiquetas do "Editar contato"
- * (`EtiquetasDoContato`: vocabulário curado, busca no servidor, cor para quem
- * pode escrever no vocabulário).
- *
- * As duas escritas passam pelo MESMO PATCH do contato, com a MESMA normalização
- * (`normalizarTags`), então o que se grava aqui é o que o filtro `?tag=` casa.
- * Quem não pode editar vê só os chips.
+ * As etiquetas da ficha: cada uma com o "×" de tirar, e "Adicionar", que abre o
+ * mesmo campo do "Editar contato". As duas escritas passam pela mesma normalização
+ * do filtro da lista. Quem não pode editar vê só as etiquetas.
  */
 import { useState } from "react";
 
 import { EtiquetasDoContato } from "@/components/contacts/EtiquetasDoContato";
 import { ChipDeEtiqueta } from "@/components/tags/ChipDeEtiqueta";
+import { NOME_DO_CAMPO } from "@/components/tela/Campo";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useContactTagVocabulary } from "@/hooks/contacts/useContactTagVocabulary";
 import { useUpdateContact } from "@/hooks/contacts/useUpdateContact";
@@ -31,7 +26,7 @@ import { useT } from "@/hooks/i18n/useT";
 import { useDefinirCorDaEtiqueta } from "@/hooks/tags/useDefinirCorDaEtiqueta";
 import { roleAtLeast } from "@/lib/auth/types";
 import { normalizarTags } from "@/lib/contacts/tag-normalizada";
-import { Plus, X } from "@/lib/ui/icons";
+import { X } from "@/lib/ui/icons";
 
 interface Props {
   contactId: string;
@@ -76,45 +71,47 @@ export function EtiquetasDaFicha({ contactId, tags, podeEditar, vocabulario, can
   }
 
   return (
-    <>
+    <div className="flex flex-wrap items-center gap-2" data-testid="etiquetas-da-ficha">
+      {tags.length === 0 && !podeEditar && <p className="text-text-muted">{t("Nenhuma etiqueta.")}</p>}
       {tags.map((tag) => (
-        <ChipDeEtiqueta key={tag} tag={tag}>
+        <ChipDeEtiqueta key={tag} tag={tag} className="quina-p min-h-10 gap-1.5 px-3 text-[15px] font-semibold">
           {podeEditar && (
             <button
               type="button"
-              className="-mr-1 grid size-4 place-items-center rounded-sm opacity-70 hover:opacity-100 disabled:opacity-40"
+              className="-mr-2 grid size-7 place-items-center rounded-sm opacity-70 hover:opacity-100 disabled:opacity-40"
               aria-label={`${t("Tirar etiqueta")} ${tag}`}
               disabled={atualizar.isPending}
               onClick={() => tirar(tag)}
             >
-              <X size={12} weight="bold" aria-hidden />
+              <X size={14} weight="bold" aria-hidden />
             </button>
           )}
         </ChipDeEtiqueta>
       ))}
       {podeEditar && (
-        <Button
+        <button
           type="button"
-          variant="ghost"
-          size="sm"
-          className="h-6 px-2 text-xs"
+          className="quina-p min-h-10 border border-dashed border-accent-300 px-3 font-semibold text-cta-forte hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden max-md:min-h-11"
           onClick={abrir}
           data-testid="ficha-adicionar-etiqueta"
         >
-          <Plus size={14} weight="bold" aria-hidden />
-          {t("Etiqueta")}
-        </Button>
+          {t("Adicionar")}
+        </button>
       )}
       {podeEditar && (
         <Dialog open={aberto} onOpenChange={setAberto}>
-          <DialogContent className="sm:max-w-[520px]">
+          <DialogContent>
             <DialogHeader>
-              <DialogTitle>{t("Adicionar etiqueta")}</DialogTitle>
+              <DialogTitle>{t("Etiquetas")}</DialogTitle>
+              <DialogDescription>{t("Ajuda a encontrar e a separar campanhas.")}</DialogDescription>
             </DialogHeader>
-            <div className="grid gap-1.5">
-              <Label htmlFor="ficha-etiquetas">{t("Etiqueta")}</Label>
+            <div>
+              <label htmlFor="ficha-etiquetas" className={NOME_DO_CAMPO}>
+                {t("Etiquetas")}
+              </label>
               <EtiquetasDoContato
                 inputId="ficha-etiquetas"
+                textoVazio=""
                 value={rascunho}
                 onChange={setRascunho}
                 onPendente={setPendente}
@@ -130,19 +127,19 @@ export function EtiquetasDaFicha({ contactId, tags, podeEditar, vocabulario, can
             <DialogFooter>
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 onClick={() => setAberto(false)}
                 disabled={atualizar.isPending}
               >
                 {t("Cancelar")}
               </Button>
               <Button type="button" onClick={() => void salvar()} disabled={atualizar.isPending}>
-                {atualizar.isPending ? t("Salvando…") : t("Adicionar etiqueta")}
+                {atualizar.isPending ? t("Salvando…") : t("Salvar")}
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
       )}
-    </>
+    </div>
   );
 }

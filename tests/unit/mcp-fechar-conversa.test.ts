@@ -496,7 +496,7 @@ describe("as travas desta porta", () => {
 
 describe("⭐ no catálogo: aparece / não aparece conforme o pacote", () => {
   const NOME = "crm_close_conversation";
-  // Atualização 1.145 (ArvisX): os pacotes do upstream (`atender` e `escalar`); no `reter` ela
+  // Atualização 1.145 (EasyConnect): os pacotes do upstream (`atender` e `escalar`); no `reter` ela
   // estourava o teto de 31 e tirava do `atender` o caso "faltam 1 vaga" da e2e.
   const PACOTES_DELA = ["atender", "escalar"];
   const PACOTE = "atender";

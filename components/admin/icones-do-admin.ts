@@ -1,4 +1,4 @@
-/* Gerado de docs/arvisx/prototipo/frontend-novo/assets/icons.js (protótipo aprovado): ícones de linha e de marca usados no admin. */
+/* Gerado de docs/easyconnect/prototipo/frontend-novo/assets/icons.js (protótipo aprovado): ícones de linha e de marca usados no admin. */
 export const ICONES_DO_ADMIN: Record<string, string> = {
  "inbox": "<path d=\"M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.2c-.5.4-1.3 0-1.3-.6V6.5Z\"/><path d=\"M8.5 9h7M8.5 12.5h4.5\"/>",
  "funil": "<rect x=\"3.5\" y=\"4\" width=\"4.5\" height=\"16\" rx=\"1.5\"/><rect x=\"9.75\" y=\"4\" width=\"4.5\" height=\"11\" rx=\"1.5\"/><rect x=\"16\" y=\"4\" width=\"4.5\" height=\"7\" rx=\"1.5\"/>",

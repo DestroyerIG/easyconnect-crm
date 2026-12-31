@@ -7,7 +7,7 @@
  * rotas: a leitura do estado anterior, o audit e a organização vêm de
  * `app/api/v1/tasks/_handler.ts`, não de uma segunda regra.
  *
- * No ArvisX, concluir é a ferramenta própria `crm_complete_task` (o
+ * No EasyConnect, concluir é a ferramenta própria `crm_complete_task` (o
  * `crm_update_task` daqui não recebe `status`): é para ela que a descrição
  * abaixo manda quem só quer encerrar o trabalho.
  *

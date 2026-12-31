@@ -135,27 +135,26 @@ describe("ficha · sem interesse", () => {
     await userEvent.click(screen.getByTestId("marcar-sem-interesse"));
     expect(marcarMutate).not.toHaveBeenCalled();
     const dialogo = await screen.findByRole("alertdialog");
-    expect(within(dialogo).getByText(/Só um administrador desfaz, na seção LGPD/)).toBeInTheDocument();
+    expect(within(dialogo).getByText(/Só um administrador desfaz, em Privacidade/)).toBeInTheDocument();
     await userEvent.click(within(dialogo).getByRole("button", { name: "Marcar sem interesse" }));
     expect(marcarMutate).toHaveBeenCalledTimes(1);
   });
 
-  it("com a recusa gravada: selo no cabeçalho, sem botão, e o desfazer na seção LGPD", async () => {
+  it("com a recusa gravada: selo no cabeçalho, sem botão, e o desfazer em Privacidade", async () => {
     abrirFicha(RECUSA);
     expect(screen.getByText("Sem interesse em ofertas")).toBeInTheDocument();
     await abrirMaisAcoes();
     expect(screen.queryByTestId("marcar-sem-interesse")).toBeNull();
     await userEvent.keyboard("{Escape}");
 
-    // Sem abas (fidelidade ao protótipo): a seção LGPD já está na ficha.
     const cartao = await screen.findByTestId("recusa-de-ofertas");
     expect(cartao).toHaveTextContent("na conversa da prospecção");
-    expect(cartao).toHaveTextContent("14/11/2026");
+    expect(cartao).toHaveTextContent("14 de novembro");
 
     await userEvent.click(within(cartao).getByTestId("desfazer-sem-interesse"));
     expect(desfazerMutate).not.toHaveBeenCalled();
     const dialogo = await screen.findByRole("alertdialog");
-    await userEvent.click(within(dialogo).getByRole("button", { name: "Desfazer recusa" }));
+    await userEvent.click(within(dialogo).getByRole("button", { name: "Voltar a aceitar" }));
     expect(desfazerMutate).toHaveBeenCalledTimes(1);
   });
 
@@ -165,15 +164,16 @@ describe("ficha · sem interesse", () => {
     expect(screen.queryByTestId("marcar-sem-interesse")).toBeNull();
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByText("Sem interesse em ofertas")).toBeNull();
-    // Sem abas (fidelidade ao protótipo): a seção LGPD já está na ficha.
     expect(screen.queryByTestId("recusa-de-ofertas")).toBeNull();
   });
 
-  it("gerente não chega ao desfazer: a seção LGPD é só de administrador", () => {
+  it("gerente não chega ao desfazer: é só de administrador", () => {
     papel.atual = "manager";
     abrirFicha(RECUSA);
     expect(screen.getByText("Sem interesse em ofertas")).toBeInTheDocument();
     expect(screen.queryByTestId("ficha-lgpd")).toBeNull();
+    // O cartão Privacidade não fica vazio para quem não desfaz.
+    expect(screen.getByText("Não quer receber ofertas.")).toBeInTheDocument();
     expect(screen.queryByTestId("desfazer-sem-interesse")).toBeNull();
   });
 
@@ -181,36 +181,31 @@ describe("ficha · sem interesse", () => {
     // As duas telas gravam pela mesma rota, com `origem: "ficha"`: o cartão não pode
     // dizer "pela ficha" para quem marcou no Inbox.
     abrirFicha(consentComSemInteresse({}, { agora: "2026-11-14T12:00:00.000Z", origem: "ficha" })!);
-    // Sem abas (fidelidade ao protótipo): a seção LGPD já está na ficha.
     const cartao = await screen.findByTestId("recusa-de-ofertas");
-    expect(cartao).toHaveTextContent("pela equipe");
+    expect(cartao).toHaveTextContent("A equipe marcou");
     expect(cartao).not.toHaveTextContent("na conversa da prospecção");
   });
 
-  it("com data, o cartão diz quando: \"Recusa registrada em 14/11/2026, pela equipe.\"", async () => {
+  it("com data, o cartão diz quando", async () => {
     abrirFicha(consentComSemInteresse({}, { agora: "2026-11-14T12:00:00.000Z", origem: "ficha" })!);
-    // Sem abas (fidelidade ao protótipo): a seção LGPD já está na ficha.
     const cartao = await screen.findByTestId("recusa-de-ofertas");
-    expect(cartao).toHaveTextContent("Recusa registrada em 14/11/2026, pela equipe.");
+    expect(cartao).toHaveTextContent(/^A equipe marcou em 14 de novembro( de 2026)? que não tem interesse em ofertas\./);
   });
 
-  it("sem data legível, a frase não quebra: \"Recusa registrada pela equipe.\"", async () => {
+  it("sem data legível, a frase não quebra", async () => {
     // `lerRecusaSemInteresse` devolve `declinedAt: null` quando a data gravada não se lê,
     // e `recusaRegistrada` aceita `granted: false` sem data (ex.: PATCH por token de API).
     abrirFicha({ marketing: { granted: false, motivo: "sem_interesse", origem: "ficha" } });
-    // Sem abas (fidelidade ao protótipo): a seção LGPD já está na ficha.
     const cartao = await screen.findByTestId("recusa-de-ofertas");
-    expect(cartao).toHaveTextContent("Recusa registrada pela equipe.");
-    expect(cartao).not.toHaveTextContent("Recusa registrada em");
-    expect(cartao).not.toHaveTextContent(", pela equipe");
+    expect(cartao).toHaveTextContent("A equipe marcou que não tem interesse em ofertas.");
+    expect(cartao).not.toHaveTextContent("{data}");
   });
 
-  it("sem data e vinda da prospecção: \"Recusa registrada na conversa da prospecção.\"", async () => {
+  it("sem data e vinda da prospecção, idem", async () => {
     abrirFicha({ marketing: { granted: false, declined_at: "data ruim", motivo: "sem_interesse", origem: "conversa_de_prospeccao" } });
-    // Sem abas (fidelidade ao protótipo): a seção LGPD já está na ficha.
     const cartao = await screen.findByTestId("recusa-de-ofertas");
-    expect(cartao).toHaveTextContent("Recusa registrada na conversa da prospecção.");
-    expect(cartao).not.toHaveTextContent("Recusa registrada em");
+    expect(cartao).toHaveTextContent("Disse na conversa da prospecção que não tem interesse em ofertas.");
+    expect(cartao).not.toHaveTextContent("{data}");
   });
 
   it("leitor (viewer) não vê o botão", async () => {

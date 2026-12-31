@@ -14,7 +14,7 @@ export function AjudaConteudo({
   atualizacaoPelaTela = false,
 }: {
   /**
-   * ArvisX: `ATUALIZACAO_PELA_TELA=on` no servidor (lido em `page.tsx`).
+   * EasyConnect: `ATUALIZACAO_PELA_TELA=on` no servidor (lido em `page.tsx`).
    * Desligado (padrão), o atalho do instalador não aparece: a tela dá 404.
    */
   atualizacaoPelaTela?: boolean;
@@ -33,7 +33,7 @@ export function AjudaConteudo({
   // A leitura de Atualização aceita plataforma também em suporte; não é o
   // bypass de papel dos atalhos regulares (settings/atualizacao/page.tsx).
   const blocos = blocosVisiveis(user.is_platform_admin && atualizacaoPelaTela, destinos);
-  // ArvisX: o treinamento do cliente segue a mesma régua (é item do catálogo).
+  // EasyConnect: o treinamento do cliente segue a mesma régua (é item do catálogo).
   const treinamento = destinos.find((d) => d.href === "/app/ajuda/treinamento");
 
   // Desenho do protótipo (`#/ajuda`): título "Ajuda e treinamento", o Guia de

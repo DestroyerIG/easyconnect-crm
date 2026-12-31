@@ -174,8 +174,8 @@ const INVENTARIO: readonly Declarada[] = [
   { funcao: "telefonesDaFichaParaIa", origem: "lib/mcp/tools/contacts.ts", classe: "admin" },
   { funcao: "todosOsDetalhes", origem: "lib/catalogo/servicos-supabase.ts", classe: "dual" },
   { funcao: "updateLeadHandler", origem: "app/api/v1/leads/_handler.ts", classe: "dual" },
-  // Integração ArvisX (sync deskcomm): superfície que as ferramentas MCP do
-  // ArvisX já passavam o cliente admin, agora medida por esta cerca. Classe medida.
+  // Integração EasyConnect (sync deskcomm): superfície que as ferramentas MCP do
+  // EasyConnect já passavam o cliente admin, agora medida por esta cerca. Classe medida.
   { funcao: "agentePodeEnviarAProposta", origem: "lib/propostas/envio-pelo-agente.ts", classe: "dual" },
   { funcao: "camposDeArquivoDoNegocio", origem: "lib/leads/anexos-do-negocio.ts", classe: "dual" },
   { funcao: "criarContatoDoComentario", origem: "lib/comentarios/acoes.ts", classe: "dual" },

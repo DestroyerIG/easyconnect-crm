@@ -23,6 +23,8 @@ export interface Exclusao {
   reason: string | null;
   source: string;
   created_at: string;
+  /** A ficha de quem foi incluído, quando o número é de um contato. */
+  contato?: { id: string; name: string | null; display_name: string | null; avatar_updated_at: string | null } | null;
 }
 
 export function useConfiguracaoDeCampanhas() {
@@ -57,8 +59,10 @@ export function useTextosSalvos() {
 export function useSalvarTexto() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (corpo: { name: string; body: string }) =>
-      await apiClient.post("/api/v1/campaign-templates", corpo),
+    mutationFn: async ({ id, ...corpo }: { id?: string; name: string; body: string }) =>
+      id
+        ? await apiClient.patch(`/api/v1/campaign-templates/${id}`, corpo)
+        : await apiClient.post("/api/v1/campaign-templates", corpo),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["campanhas-textos"] }),
     onError: (err) => showApiError(err),
   });
@@ -84,7 +88,7 @@ export function useExclusoes() {
 export function useExcluirNumero() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (corpo: { address: string; reason?: string | null }) =>
+    mutationFn: async (corpo: { address: string; reason?: string | null; contact_id?: string | null }) =>
       await apiClient.post("/api/v1/campaign-suppressions", corpo),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["campanhas-exclusoes"] }),
     onError: (err) => showApiError(err),

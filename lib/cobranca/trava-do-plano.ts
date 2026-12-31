@@ -1,5 +1,5 @@
 /**
- * A TRAVA DE API das telas do plano (ArvisX, migration 9802).
+ * A TRAVA DE API das telas do plano (EasyConnect, migration 9802).
  *
  * Chamada pelos portões que toda rota de `/api/v1` já atravessa — `requireRole`,
  * `orgAtivaDaApi` e o ramo de token de `resolveAuthDual` —, e não rota por rota.

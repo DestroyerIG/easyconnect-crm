@@ -120,6 +120,12 @@ export function normalizePhoneBR(raw: unknown): string | null {
  * número brasileiro canônico (12 ou 13 dígitos começando por 55); qualquer outro
  * volta como `phoneForDisplay` devolveria, sem inventar agrupamento.
  */
+export function telefoneCurto(raw: string | null | undefined): string {
+  const legivel = telefoneLegivel(raw);
+  const br = /^\+55 (\d{2}) (.+)$/.exec(legivel);
+  return br ? `(${br[1]}) ${br[2]}` : legivel;
+}
+
 export function telefoneLegivel(raw: string | null | undefined): string {
   const canonico = phoneForDisplay(raw);
   const d = canonico.replace(/\D/g, "");

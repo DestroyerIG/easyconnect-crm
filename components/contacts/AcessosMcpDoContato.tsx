@@ -11,7 +11,7 @@ import { toast } from "sonner";
 
 import { listarAcessosMcpDoContato, revogarAcessoMcpDoContato } from "@/app/actions/agents/acessosMcpDoContato";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { QuadroDaTela } from "@/components/tela/QuadroDaTela";
 import { useT } from "@/hooks/i18n/useT";
 import type { AcessoDoContato } from "@/lib/mcp/servidor-externo/do-agente/credencial";
 
@@ -57,13 +57,11 @@ export function AcessosMcpDoContato({ contactId }: { contactId: string }) {
 
   if (!visivel) return null;
   return (
-    <Card className="space-y-3 p-5" data-testid="acessos-mcp-do-contato">
-      <div>
-        <h2 className="text-base font-semibold">{t("Acessos a sistemas externos")}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t("Contas de outros sistemas que este cliente autorizou o agente a acessar pela conversa.")}
-        </p>
-      </div>
+    <QuadroDaTela
+      titulo={t("Acessos a outros sistemas")}
+      frase={t("Contas que este cliente autorizou a IA a usar pela conversa.")}
+      data-testid="acessos-mcp-do-contato"
+    >
       {acessos === null ? <p className="text-sm text-muted-foreground">{t("Carregando…")}</p> : null}
       {acessos !== null && acessos.length === 0 ? (
         <p className="text-sm text-muted-foreground" data-testid="sem-acessos-mcp">
@@ -78,8 +76,8 @@ export function AcessosMcpDoContato({ contactId }: { contactId: string }) {
                 <p className="font-medium">{a.servidorNome}</p>
                 <p className="text-xs text-muted-foreground">
                   {t("Desde")} {format(new Date(a.desde), "dd/MM/yyyy HH:mm")}
-                  {a.ultimoUso ? ` · ${t("último uso")} ${format(new Date(a.ultimoUso), "dd/MM/yyyy HH:mm")}` : ""}
-                  {a.revogarApos ? ` · ${t("revogação agendada")} ${format(new Date(a.revogarApos), "dd/MM/yyyy HH:mm")}` : ""}
+                  {a.ultimoUso ? `, ${t("último uso")} ${format(new Date(a.ultimoUso), "dd/MM/yyyy HH:mm")}` : ""}
+                  {a.revogarApos ? `, ${t("revogação agendada")} ${format(new Date(a.revogarApos), "dd/MM/yyyy HH:mm")}` : ""}
                 </p>
                 {a.escopos.length > 0 ? (
                   <p className="text-xs text-muted-foreground">
@@ -94,6 +92,6 @@ export function AcessosMcpDoContato({ contactId }: { contactId: string }) {
           ))}
         </ul>
       ) : null}
-    </Card>
+    </QuadroDaTela>
   );
 }

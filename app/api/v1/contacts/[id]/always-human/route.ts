@@ -44,7 +44,7 @@ type Context = { params: Promise<{ id: string }> };
  *
  * Só limpa `ai_opt_out`. Ele NÃO devolve o atendimento: a conversa continua com
  * a trava de handoff de quem a pôs, e devolvê-la é o gesto explícito do botão
- * "Devolver ao automático" (`lib/escalacao/retomada.ts`). Desmarcar devolvendo
+ * "Devolver para a IA" (`lib/escalacao/retomada.ts`). Desmarcar devolvendo
  * o comando esconderia uma decisão atrás de outra.
  *
  * ## Por que `manager`

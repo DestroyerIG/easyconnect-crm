@@ -1,5 +1,5 @@
 /**
- * As caixas de seleção da lista de Contatos seguem o MESMO portão da barra de
+ * A escolha de vários contatos segue o MESMO portão da barra de
  * lote (#2484, F3). Medido na prova pela tela do #2913: o viewer via 25 caixas
  * de linha e o "selecionar todas", marcava, e nenhuma barra aparecia — um
  * controle que não leva a nada.
@@ -19,6 +19,7 @@ let duasPaginas = false;
 
 vi.mock("@/hooks/auth/AuthProvider", () => ({
   useActiveOrg: () => ({ orgId: "org-1", role: "viewer", cliente_pela_agenda: clientePelaAgenda }),
+  useUser: () => ({ id: "u-1" }),
   usePermission: () => podeEditar,
 }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (s: string) => s }));
@@ -32,7 +33,7 @@ vi.mock("@/components/channels/SeletorDeCanalParaConversa", () => ({
 }));
 vi.mock("@/components/contacts/EditContactDialog", () => ({ EditContactDialog: () => null }));
 vi.mock("@/components/contacts/NewContactDialog", () => ({ NewContactDialog: () => null }));
-vi.mock("@/components/contacts/ImportContactsDialog", () => ({ ImportContactsDialog: () => null }));
+vi.mock("@/hooks/contacts/useResumoDosContatos", () => ({ useResumoDosContatos: () => ({ data: undefined }) }));
 vi.mock("@/hooks/contacts/useContactDuplicates", () => ({
   useContactDuplicates: () => ({ data: undefined }),
 }));
@@ -111,83 +112,79 @@ beforeEach(() => {
   duasPaginas = false;
 });
 
-describe("caixas de seleção da lista de contatos", () => {
-  it("quem pode editar vê uma caixa por linha mais o 'selecionar todas'", () => {
+const escolherVarios = () => userEvent.click(screen.getByRole("button", { name: "Selecionar vários" }));
+const marcarTodos = () => userEvent.click(screen.getByRole("button", { name: "Marcar todos desta página" }));
+const marcadas = () => caixas().filter((c) => c.getAttribute("aria-checked") === "true");
+const abrirFiltros = () => userEvent.click(screen.getByTestId("mais-filtros-de-contatos"));
+
+describe("vários contatos de uma vez", () => {
+  it("a lista comum não tem caixas; 'Selecionar vários' traz uma por linha", async () => {
     renderLista();
-    // Controle positivo: a consulta acha as caixas quando elas existem, então
-    // o zero do caso de baixo é ausência, e não sonda cega.
-    expect(caixas()).toHaveLength(3);
+    expect(caixas()).toHaveLength(0);
+    await escolherVarios();
+    expect(caixas()).toHaveLength(2);
   });
 
-  it("sem contact.update (viewer), nenhuma caixa — nem de linha, nem 'todas'", () => {
+  it("sem contact.update (viewer), a porta para escolher vários não existe", () => {
     podeEditar = false;
     renderLista();
     expect(screen.getByText("Joana Prado")).toBeInTheDocument();
-    expect(caixas()).toHaveLength(0);
-    expect(
-      screen.queryByRole("button", { name: "Selecionar todos os contatos visíveis" }),
-    ).toBeNull();
+    expect(screen.queryByTestId("selecionar-varios")).toBeNull();
   });
 
-  // Abaixo de `md` o cabeçalho da tabela some (lista em cartão), e com ele a
-  // caixa "selecionar todas": o botão é a porta que a substitui.
-  it("o botão 'Selecionar todos' do celular marca todas as linhas", async () => {
-    const user = userEvent.setup();
-    renderLista();
-    await user.click(screen.getByRole("button", { name: "Selecionar todos os contatos visíveis" }));
-    expect(caixas()).toHaveLength(3);
-    for (const caixa of caixas()) expect(caixa).toHaveAttribute("aria-checked", "true");
-  });
-  it("mantém os contatos selecionados ao navegar e seleciona só os visíveis", async () => {
+  it("mantém os contatos marcados ao trocar de página e marca só os visíveis", async () => {
     duasPaginas = true;
-    const user = userEvent.setup();
     renderLista();
-    await user.click(screen.getByRole("button", { name: "Selecionar todos os contatos visíveis" }));
-    expect(screen.getByText("2 contatos selecionados")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Próxima página" }));
+    await escolherVarios();
+    await marcarTodos();
+    expect(marcadas()).toHaveLength(2);
+    expect(screen.getByText("2 selecionados")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Próxima página" }));
     expect(screen.queryByText("Joana Prado")).toBeNull();
     expect(screen.getByText("Ana Silva")).toBeInTheDocument();
-    expect(screen.getByText("2 contatos selecionados")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Selecionar todos os contatos visíveis" }));
-    expect(screen.getByText("3 contatos selecionados")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Página anterior" }));
-    expect(screen.getByText("Joana Prado")).toBeInTheDocument();
-    expect(screen.getByText("3 contatos selecionados")).toBeInTheDocument();
+    expect(screen.getByText("2 selecionados")).toBeInTheDocument();
+    await marcarTodos();
+    expect(screen.getByText("3 selecionados")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Página anterior" }));
+    expect(marcadas()).toHaveLength(2);
+    expect(screen.getByText("3 selecionados")).toBeInTheDocument();
+  });
+
+  it("voltar para a lista esquece o que estava marcado", async () => {
+    renderLista();
+    await escolherVarios();
+    await marcarTodos();
+    await userEvent.click(screen.getByRole("button", { name: "Contatos" }));
+    await escolherVarios();
+    expect(marcadas()).toHaveLength(0);
   });
 });
 
-it("can combine mutually exclusive contact tags and switch from AND to OR", async () => {
-  const user = userEvent.setup();
+it("combina etiquetas que ninguém tem juntas e troca de todas para qualquer uma", async () => {
   renderLista();
-  await user.click(screen.getByRole("button", { name: "Tag: todas" }));
-  expect(screen.getByRole("menuitemcheckbox", { name: "green" })).toBeInTheDocument();
-  await user.click(screen.getByRole("menuitemcheckbox", { name: "blue" }));
+  await abrirFiltros();
+  await userEvent.click(screen.getByRole("button", { name: "blue" }));
   expect(screen.queryByText("Rui Lima")).toBeNull();
-  await user.click(screen.getByRole("menuitemcheckbox", { name: "green" }));
+  // Com "blue" ligada a página só traz a Joana; "green" continua na lista de opções.
+  await userEvent.click(screen.getByRole("button", { name: "green" }));
   expect(screen.queryByText("Joana Prado")).toBeNull();
-  // Fidelidade: o "Combinar" (E/OU) fica à vista, fora do menu das etiquetas.
-  await user.keyboard("{Escape}");
-  await user.click(screen.getByRole("button", { name: "Combinar etiquetas" }));
-  await user.click(screen.getByRole("menuitemradio", { name: "Qualquer uma (OU)" }));
+  await userEvent.click(screen.getByRole("button", { name: "Qualquer uma" }));
   expect(screen.getByText("Joana Prado")).toBeInTheDocument();
   expect(screen.getByText("Rui Lima")).toBeInTheDocument();
 
-  await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
-  // A Origem mora no "⋯" do cabeçalho (fidelidade ao protótipo).
-  await user.click(screen.getByRole("button", { name: "Mais ações de contatos" }));
-  await user.click(screen.getByRole("menuitemradio", { name: "Manual" }));
-  await user.click(screen.getByRole("button", { name: "Tag: todas" }));
-  expect(screen.queryByRole("menuitemcheckbox", { name: "green" })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+  await userEvent.selectOptions(screen.getByLabelText("De onde veio"), "manual");
+  expect(screen.queryByText("Rui Lima")).toBeNull();
+  expect(screen.queryByRole("button", { name: "green" })).toBeNull();
 });
 
-it("keeps the automatic customer suggestion tied to its setting while editing tags", async () => {
-  const user = userEvent.setup();
+it("a etiqueta automática de cliente só é oferecida com a regra ligada", async () => {
   clientePelaAgenda = true;
   renderLista();
-  await user.click(screen.getByRole("button", { name: "Tag: todas" }));
-  expect(screen.getByRole("menuitemcheckbox", { name: "cliente" })).toBeInTheDocument();
-  await user.click(screen.getByRole("menuitemcheckbox", { name: "blue" }));
+  await abrirFiltros();
+  expect(screen.getByRole("button", { name: "cliente" })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "blue" }));
   clientePelaAgenda = false;
-  await user.click(screen.getByRole("menuitemcheckbox", { name: "green" }));
-  expect(screen.queryByRole("menuitemcheckbox", { name: "cliente" })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "green" }));
+  expect(screen.queryByRole("button", { name: "cliente" })).toBeNull();
 });

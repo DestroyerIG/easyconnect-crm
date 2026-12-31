@@ -15,18 +15,18 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { MaisOpcoes } from "@/components/tela/Campo";
+import { SecaoDaTela } from "@/components/tela/SecaoDaTela";
+import { Selo, type TomDoSelo } from "@/components/tela/Selo";
+import { TabelaDaTela } from "@/components/tela/TabelaDaTela";
+import { useDataEscrita } from "@/hooks/i18n/useDataEscrita";
 import { useT } from "@/hooks/i18n/useT";
-import { copyToClipboard } from "@/lib/clipboard";
-import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { apiClient } from "@/lib/api/client";
 import { comOCabecalho, HEADER_SEGREDO_DA_HOTELARIA } from "@/lib/hotelaria/cabecalho";
 
-import { QuadroDoSegredo } from "./QuadroDoSegredo";
+import { ParaCopiar, QuadroDoSegredo } from "./QuadroDoSegredo";
 import { mensagemDoErro, nomeDoAdaptador, URL_DOS_HOTEIS, type HotelDetalhado, type Recebimento } from "./tipos";
 
-import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 /** Uma reserva no contrato, para o exemplo de `curl` (o "mapeamento vazio" aceita assim). */
 const CORPO_DE_EXEMPLO = {
   id_externo: "R-1001",
@@ -35,6 +35,13 @@ const CORPO_DE_EXEMPLO = {
   saida: "2026-12-23",
   hospede: { nome: "Maria Souza", telefone: "+5511999990000" },
   quarto: "204",
+};
+
+const TOM_DO_ESTADO: Record<Recebimento["estado"], TomDoSelo> = {
+  processado: "ok",
+  repetido: "neutro",
+  desatualizado: "neutro",
+  recusado: "espera",
 };
 
 function useRotulos() {
@@ -54,10 +61,10 @@ function useRotulos() {
   return { estado, origem };
 }
 
-/** Aba Conexão: como o sistema do hotel fala com o CRM, e o que chegou. */
+/** Reservas: como o sistema do hotel fala com o CRM, e o que chegou. */
 export function AbaConexao({ hotel }: { hotel: HotelDetalhado }) {
   const t = useT();
-  const idioma = useTagDeIdioma();
+  const data = useDataEscrita();
   const rotulos = useRotulos();
   const [segredo, setSegredo] = useState<string | null>(null);
   const [girando, setGirando] = useState(false);
@@ -68,11 +75,6 @@ export function AbaConexao({ hotel }: { hotel: HotelDetalhado }) {
     `  -H "${HEADER_SEGREDO_DA_HOTELARIA}: <segredo>" \\`,
     `  -d '${JSON.stringify(CORPO_DE_EXEMPLO)}'`,
   ].join("\n");
-
-  async function copiar(texto: string) {
-    if (await copyToClipboard(texto)) toast.success(t("Copiado."));
-    else toast.error(t("Não consegui copiar. Selecione o texto e copie à mão."));
-  }
 
   async function girar() {
     setGirando(true);
@@ -87,26 +89,18 @@ export function AbaConexao({ hotel }: { hotel: HotelDetalhado }) {
   }
 
   return (
-    <div className="space-y-6">
-      <Card className="space-y-4 p-6">
-        <p>
-          <span className="text-text-muted">{t("Adaptador:")}</span> {nomeDoAdaptador(hotel.adaptador, t)}
-        </p>
-        <div className="space-y-1">
-          <p className="text-sm font-medium">{t("Endereço que o sistema do hotel chama")}</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <code className="break-all rounded-md bg-surface px-2 py-1 text-sm">{url}</code>
-            <Button type="button" variant="outline" size="sm" onClick={() => void copiar(url)}>
-              {t("Copiar")}
-            </Button>
-          </div>
+    <div className="grid gap-5">
+      <SecaoDaTela titulo={t("Reservas")} frase={t("Como o sistema do hotel manda as reservas para cá.")}>
+        <div>
+          <p className="mb-1 font-semibold">{t("Endereço que o sistema do hotel chama")}</p>
+          <ParaCopiar texto={url} />
         </div>
         {segredo ? (
           <QuadroDoSegredo segredo={segredo} />
         ) : (
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button type="button" variant="outline" disabled={girando}>
+              <Button type="button" variant="outline" className="w-fit" disabled={girando}>
                 {t("Gerar novo segredo")}
               </Button>
             </AlertDialogTrigger>
@@ -124,43 +118,41 @@ export function AbaConexao({ hotel }: { hotel: HotelDetalhado }) {
             </AlertDialogContent>
           </AlertDialog>
         )}
-        <div className="space-y-1">
-          <p className="text-sm font-medium">{t("Exemplo de envio")}</p>
-          <pre className="overflow-x-auto rounded-md bg-surface p-3 text-xs">{curl}</pre>
-          <p className="text-sm text-text-muted">
-            {comOCabecalho(t("No n8n ou no Make: nó HTTP Request, método POST, cabeçalho {cabecalho} com o segredo e o corpo em JSON. O sistema do hotel manda no formato dele; o Tradutor converte."))}
+        <MaisOpcoes nome={t("Para quem vai configurar")}>
+          <p>
+            {t("Tipo de conexão:")} {nomeDoAdaptador(hotel.adaptador, t)}
           </p>
-        </div>
-      </Card>
-      <Card className="space-y-2 p-6">
-        <p className="font-medium">{t("Últimos recebimentos")}</p>
+          <p className="text-text-muted">
+            {comOCabecalho(
+              t("No n8n ou no Make: nó HTTP Request, método POST, cabeçalho {cabecalho} com o segredo e o corpo em JSON. O sistema do hotel manda no formato dele, e o Tradutor converte."),
+            )}
+          </p>
+          <pre className="quina-p overflow-x-auto bg-accent-50 p-3 text-sm dark:bg-accent-soft">{curl}</pre>
+        </MaisOpcoes>
+      </SecaoDaTela>
+
+      <section className="grid gap-3">
+        <h2 className="font-display text-[23px] leading-[1.15] font-semibold">{t("Últimos recebimentos")}</h2>
         {hotel.recebimentos.length === 0 ? (
-          <p className="text-sm text-text-muted">{t("Nada recebido ainda.")}</p>
+          <p className="text-text-muted">{t("Nada recebido ainda.")}</p>
         ) : (
-          <Table className={TABELA_LISTA_NO_CELULAR}>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("Quando")}</TableHead>
-                <TableHead>{t("Origem")}</TableHead>
-                <TableHead>{t("Estado")}</TableHead>
-                <TableHead>{t("Erro")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {hotel.recebimentos.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell>{new Date(r.recebido_em).toLocaleString(idioma)}</TableCell>
-                  <TableCell>{rotulos.origem[r.origem] ?? r.origem}</TableCell>
-                  <TableCell>{rotulos.estado[r.estado] ?? r.estado}</TableCell>
-                  <TableCell className="max-w-xs truncate" title={r.erro ?? undefined}>
-                    {r.erro ?? "—"}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <TabelaDaTela
+            rotulo={t("Últimos recebimentos")}
+            linhas={hotel.recebimentos}
+            chave={(r) => r.id}
+            colunas={[
+              { nome: t("Quando"), celula: (r) => data(r.recebido_em, { hora: true, perto: true }) },
+              {
+                nome: t("Situação"),
+                celula: (r) => <Selo tom={TOM_DO_ESTADO[r.estado]}>{rotulos.estado[r.estado] ?? r.estado}</Selo>,
+              },
+              { nome: t("Reserva"), celula: (r) => <span className="wrap-anywhere">{r.external_id ?? ""}</span> },
+              { nome: t("Origem"), celula: (r) => rotulos.origem[r.origem] ?? r.origem },
+              { nome: t("Motivo"), celula: (r) => (r.erro ? <span className="wrap-anywhere">{r.erro}</span> : "") },
+            ]}
+          />
         )}
-      </Card>
+      </section>
     </div>
   );
 }

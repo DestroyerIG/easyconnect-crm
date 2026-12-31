@@ -85,7 +85,7 @@ describe("ImportWhatsAppLabelsDialog", () => {
     );
     montar();
 
-    await userEvent.click(screen.getByRole("button", { name: /Importar etiquetas$/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Trazer etiquetas$/ }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     const [url, init] = fetchMock.mock.calls[0]!;

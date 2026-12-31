@@ -160,13 +160,13 @@ export function DialogoDeConvite({ conversationId, aberto, onAbertoChange }: Pro
           <DialogTitle>{t("Convidar colega")}</DialogTitle>
           <DialogDescription>
             {t(
-              "O convidado passa a ver esta conversa e as mensagens dela, e pode responder junto. O responsável pela conversa continua o mesmo.",
+              "A pessoa vê a conversa e responde junto. Você continua responsável.",
             )}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-1.5">
-          <Label htmlFor="convite-participante">{t("Convidar para atender junto")}</Label>
+          <Label htmlFor="convite-participante">{t("Quem")}</Label>
           <Select value={alvo} onValueChange={setAlvo}>
             <SelectTrigger id="convite-participante" className="w-full" data-testid="select-colega">
               <SelectValue
@@ -200,7 +200,7 @@ export function DialogoDeConvite({ conversationId, aberto, onAbertoChange }: Pro
         </div>
 
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onAbertoChange(false)}>
+          <Button variant="outline" onClick={() => onAbertoChange(false)}>
             {t("Cancelar")}
           </Button>
           <Button

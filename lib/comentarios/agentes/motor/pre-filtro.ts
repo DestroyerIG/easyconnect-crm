@@ -1,6 +1,6 @@
 /**
  * O PRÉ-FILTRO do turno de comentário — a etapa 1 da seção 5.2 da spec
- * (`docs/arvisx/specs/agente-de-comentarios.md`). Sem modelo, custo zero.
+ * (`docs/easyconnect/specs/agente-de-comentarios.md`). Sem modelo, custo zero.
  *
  * Na ordem da spec; o primeiro que casa decide e encerra o turno:
  *

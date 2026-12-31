@@ -16,7 +16,7 @@ vi.mock("next/font/local", () => ({
   default: () => ({ variable: "fonte-da-vitrine", className: "", style: {} }),
 }));
 vi.mock("@/lib/branding/saida", () => ({
-  marcaDaSaida: async () => ({ nome: "Arvisx CRM" }),
+  marcaDaSaida: async () => ({ nome: "EasyConnect CRM" }),
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
@@ -40,7 +40,7 @@ async function montar() {
 }
 
 /**
- * Os três planos ofertados, como o dono os cadastra (docs/arvisx/PLANOS.md): o
+ * Os três planos ofertados, como o dono os cadastra (docs/easyconnect/PLANOS.md): o
  * cenário usa os nomes antigos de propósito (a página não escreve nome de plano,
  * só mostra o do cadastro). Os anuais, quando o cenário os pede, são o mesmo
  * plano cobrado por ano: mesmos limites, 10× o preço.
@@ -79,7 +79,7 @@ describe("/ — landing v2", () => {
     expect(info.textContent).toBe("7 dias de teste grátis" + "Sem cartão de crédito.");
   });
 
-  it("⭐ hero de 26/12/2026: eyebrow, dois botões, o iPhone com as cenas Venda e Suporte e a faixa de prova", async () => {
+  it("⭐ hero de 26/12/2026: eyebrow, dois botões, o iPhone com as cenas Venda e Suporte, sem números de prova", async () => {
     const { container } = await montar();
     const hero = container.querySelector(".hero") as HTMLElement;
     expect(hero.querySelector(".eyebrow")!.textContent).toBe("IA no WhatsApp · atendimento, vendas e suporte · 24 h");
@@ -93,18 +93,13 @@ describe("/ — landing v2", () => {
     // A primeira cena começa com o cartão à vista e nenhuma mensagem: a conversa entra animada.
     expect(hero.querySelector(".hz-cartao.vis .hz-tag")!.textContent).toBe("Venda");
     expect(hero.querySelectorAll(".hz-msg.on")).toHaveLength(0);
-    expect([...hero.querySelectorAll(".hz-prova li")].map((li) => li.textContent)).toEqual([
-      "84%dos contatos atendidos sem ninguém da equipe",
-      "53 spara responder, de dia, de noite e no fim de semana",
-      "60reuniões marcadas pela IA em 11 semanas",
-    ]);
-    expect(hero.querySelector(".hz-nota")!.textContent).toBe(
-      "Resultados reais do Arvisx CRM na nossa própria operação, de outubro a dezembro de 2026.",
-    );
+    // A EasyConnect ainda não tem resultado próprio medido: nenhum número de prova na página.
+    expect(container.querySelector(".hz-prova, .hz-nota")).toBeNull();
+    expect(container.textContent).not.toMatch(/Resultados reais|222 clientes/);
     expect(hero.querySelector(".faixa-recursos")).toBeNull();
   });
 
-  it("⭐ a jornada da IA e 'Veja o Arvisx CRM funcionando no seu setor' (3 setores × 6 passos, fotos .webp locais)", async () => {
+  it("⭐ a jornada da IA e 'Veja o EasyConnect CRM funcionando no seu setor' (3 setores × 6 passos, fotos .webp locais)", async () => {
     const { container } = await montar();
     const jornada = container.querySelector("#operacao-real") as HTMLElement;
     expect(jornada.querySelector("h2")!.textContent).toBe("Do primeiro “olá” à reunião de fechamento.");
@@ -113,7 +108,7 @@ describe("/ — landing v2", () => {
     ]);
     expect(jornada.querySelector("h3")!.textContent).toBe("Não sabe a resposta? Ela não inventa: aciona a sua equipe.");
     const setor = container.querySelector("#no-seu-setor") as HTMLElement;
-    expect(setor.querySelector("h2")!.textContent).toBe("Veja o Arvisx CRM funcionando no seu setor.");
+    expect(setor.querySelector("h2")!.textContent).toBe("Veja o EasyConnect CRM funcionando no seu setor.");
     expect([...setor.querySelectorAll("[data-nicho]")].map((b) => b.textContent)).toEqual([
       "Clínica de estética", "Imobiliária", "Advocacia",
     ]);
@@ -124,9 +119,7 @@ describe("/ — landing v2", () => {
   it("⭐ a ordem das seções é a do protótipo v2", async () => {
     const { container } = await montar();
     const ids = [...container.querySelectorAll("main > section")].map((s) => s.id || s.className.split(" ")[0]);
-    expect(ids).toEqual(["hero", "faixa", "crm", "ia", "modelos", "operacao-real", "no-seu-setor", "plano", "faq", "agentes"]);
-    // A faixa logo abaixo da hero é a das empresas do grupo.
-    expect(container.querySelector("main > section.hz-grupo")).toBe(container.querySelectorAll("main > section")[1]);
+    expect(ids).toEqual(["hero", "crm", "ia", "modelos", "operacao-real", "no-seu-setor", "plano", "faq", "agentes"]);
     // O CRM, o carrossel e as chamadas numa faixa só; a IA e as chaves numa outra.
     expect(container.querySelector("#crm #por-dentro #chamadas")).toBeTruthy();
     expect(container.querySelector("#ia #suas-chaves")).toBeTruthy();
@@ -162,7 +155,7 @@ describe("/ — landing v2", () => {
     }
     const paraAReuniao = [...container.querySelectorAll(`a[href="${LINKS.agendar}"]`)];
     expect(paraAReuniao.map((a) => a.textContent)).toEqual([
-      "Falar com a Arvisx", "Fale com a gente.", "Agendar reunião com o time Arvisx",
+      "Falar com a EasyConnect", "Fale com a gente.", "Agendar reunião com o time EasyConnect",
     ]);
     for (const a of paraAReuniao) expect(a.closest("[data-plano]")).toBeNull();
   });
@@ -288,20 +281,20 @@ describe("/ — landing v2", () => {
     expect(container.querySelector("#modelos")!.textContent).toMatch(/Um modelo pronto monta funis, etapas e agentes para o seu tipo de negócio\./);
   });
 
-  it("⭐ a faixa dos Agentes Arvisx começa pela reunião, sem botão de cadastro e sem preço", async () => {
+  it("⭐ a faixa dos Agentes EasyConnect começa pela reunião, sem botão de cadastro e sem preço", async () => {
     const { container } = await montar();
     const secao = container.querySelector("#agentes") as HTMLElement;
-    expect(within(secao).getByText("Agentes Arvisx · Soluções sob medida")).toBeTruthy();
+    expect(within(secao).getByText("Agentes EasyConnect · Soluções sob medida")).toBeTruthy();
     expect(within(secao).getByRole("heading", { level: 2 })).toHaveTextContent(
       "Quer ir além do CRM? Agentes de IA feitos para a sua operação.",
     );
-    expect(within(secao).getByRole("link", { name: "Agendar reunião com o time Arvisx" })).toHaveAttribute("href", LINKS.agendar);
+    expect(within(secao).getByRole("link", { name: "Agendar reunião com o time EasyConnect" })).toHaveAttribute("href", LINKS.agendar);
     expect(secao.querySelector(`a[href="${LINKS.cadastro}"]`)).toBeNull();
-    expect(secao.textContent).toMatch(/Agentes Arvisx\s+são projetados do zero para o seu processo e podem trabalhar fora do CRM/);
+    expect(secao.textContent).toMatch(/Agentes EasyConnect\s+são projetados do zero para o seu processo e podem trabalhar fora do CRM/);
     expect(secao.textContent).not.toMatch(/€|\d+ agentes|assinatura/);
     // O que a seção dizia antes (a reunião, o escopo, o nome do assistente) foi para a pergunta.
     const faq = container.querySelector("#faq")!.textContent!;
-    expect(faq).toMatch(/Tudo começa com uma reunião de 30 minutos com o time Arvisx\./);
+    expect(faq).toMatch(/Tudo começa com uma reunião de 30 minutos com o time EasyConnect\./);
     expect(faq).toMatch(/O escopo, o prazo e o valor são combinados na proposta\./);
     expect(faq).toMatch(/O nome do assistente é o que\s+você quiser, e o agente se apresenta como assistente virtual\./);
   });
@@ -320,7 +313,7 @@ describe("/ — landing v2", () => {
         /com as credenciais da sua empresa/,
         /a partir do (plano )?Standard/,
         /começa no Standard/,
-        /O consumo é cobrado pelo seu provedor de IA, nunca pela Arvisx/,
+        /O consumo é cobrado pelo seu provedor de IA, nunca pela EasyConnect/,
         /Sua IA, suas chaves/,
         /Do CRM, você paga só o plano/,
       ]) {
@@ -347,7 +340,7 @@ describe("/ — landing v2", () => {
       "Escolha pelo tamanho da sua operação.",
       "Um CRM que se adapta ao seu setor.",
       "Do primeiro “olá” à reunião de fechamento.",
-      "Veja o Arvisx CRM funcionando no seu setor.",
+      "Veja o EasyConnect CRM funcionando no seu setor.",
       "Configuramos para você",
       "Atenda às 22h sem contratar mais ninguém.",
       "Conversas com IA por mês",
@@ -369,20 +362,20 @@ describe("/ — landing v2", () => {
       expect(tudo).not.toMatch(proibida);
     }
     expect(String(metadata.description)).toMatch(/Três planos, do atendimento à operação inteira com IA/);
-    expect(String(metadata.description)).toMatch(/Agentes de IA sob medida são um serviço à parte, os Agentes Arvisx\./);
+    expect(String(metadata.description)).toMatch(/Agentes de IA sob medida são um serviço à parte, os Agentes EasyConnect\./);
     expect(container.querySelector("#ia")!.textContent).toMatch(/A gestão e a configuração dos agentes são suas\./);
     const faq = container.querySelector("#faq")!.textContent!;
-    expect(faq).toMatch(/Os Agentes Arvisx são um serviço à parte, orçado na\s+reunião; nos planos, você configura e gerencia os seus agentes\./);
-    expect(faq).toMatch(/conectados à sua operação, no Arvisx CRM ou em outros sistemas\. É um\s+serviço contratado à parte, por reunião e proposta, e não depende de plano\./);
+    expect(faq).toMatch(/Os Agentes EasyConnect são um serviço à parte, orçado na\s+reunião; nos planos, você configura e gerencia os seus agentes\./);
+    expect(faq).toMatch(/conectados à sua operação, no EasyConnect CRM ou em outros sistemas\. É um\s+serviço contratado à parte, por reunião e proposta, e não depende de plano\./);
     expect(faq).toMatch(/Não é a Equipe pronta: ela traz quatro agentes padrão/);
     expect(tudo).not.toMatch(/integrad[oa]s ao (seu )?CRM|integramos ao seu CRM|vale para qualquer plano|Funciona com qualquer/);
   });
 
-  it("os links para a seção dos Agentes Arvisx existem e a âncora #agentes continua no lugar", async () => {
+  it("os links para a seção dos Agentes EasyConnect existem e a âncora #agentes continua no lugar", async () => {
     const { container } = await montar();
     expect(container.querySelector("section#agentes")).toBeTruthy();
     const para = [...container.querySelectorAll('a[href="#agentes"]')].map((a) => a.textContent);
-    expect(para).toEqual(["Conheça os Agentes Arvisx.", "Agentes Arvisx"]);
+    expect(para).toEqual(["Conheça os Agentes EasyConnect.", "Agentes EasyConnect"]);
     expect(within(screen.getByRole("navigation", { name: "Rodapé" })).getByRole("link", { name: "Para quem é" })).toHaveAttribute("href", "#modelos");
   });
 
@@ -447,16 +440,9 @@ describe("/ — landing v2", () => {
     expect(setor.querySelector(".v2-setor-demo")).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("⭐ as empresas do grupo com o selo de cada uma (imagens locais otimizadas), na faixa logo abaixo da hero", async () => {
+  it("⭐ nenhuma empresa de terceiro aparece como cliente: sem faixa de logos", async () => {
     const { container } = await montar();
-    expect(container.querySelector(".hz-grupo .v2-selo-grupo")!.textContent).toBe(
-      "Usado todos os dias nas empresas do Grupo Arvisx",
-    );
-    const empresas = [...container.querySelectorAll(".hz-grupo .v2-empresas li")] as HTMLElement[];
-    expect(empresas.map((li) => li.querySelector("b")!.textContent)).toEqual([
-      "Você na Europa", "Vem de Visto", "Perrotti Sociedade de Advogados",
-    ]);
-    for (const li of empresas) expect(li.querySelector("img")!.getAttribute("src")).toMatch(/^\/img\/landing\/grupo\/.+\.webp$/);
+    expect(container.querySelector(".hz-grupo, .v2-empresas")).toBeNull();
   });
 
   it("os ícones são <svg> do Phosphor do app (nada de fonte de ícone por CDN)", async () => {

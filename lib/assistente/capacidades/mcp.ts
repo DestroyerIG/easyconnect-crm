@@ -19,7 +19,7 @@
  * `tests/invariants/assistente-leituras-isolamento.test.ts` (duas empresas
  * reais, PostgREST real, JWT de uma pessoa). O que não está aqui o Vix não lê.
  * A lista do que ficou de fora, e por quê, está em
- * `docs/arvisx/vix/CAPACIDADES-VIX-FASE-1.md`.
+ * `docs/easyconnect/vix/CAPACIDADES-VIX-FASE-1.md`.
  */
 import { z } from "zod";
 
@@ -102,7 +102,7 @@ const ONDA_1: readonly LeituraMcp[] = [
   // Retornos e catálogo. `crm_get_proposal` NÃO entra: para saber se propostas
   // estão ligadas ela consulta o módulo da instalação em `platform_config`,
   // que só a chave de serviço lê; com o cliente de sessão a resposta é
-  // "propostas desligadas". Ver `docs/arvisx/vix/CAPACIDADES-VIX-FASE-1.md`.
+  // "propostas desligadas". Ver `docs/easyconnect/vix/CAPACIDADES-VIX-FASE-1.md`.
   { ferramenta: "crm_list_followups", papelMinimo: "agent", rota: "/api/v1/ai/followups" },
   { ferramenta: "crm_search_products", papelMinimo: "agent", rota: "/api/v1/products" },
   // Organização.

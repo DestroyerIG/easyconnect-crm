@@ -439,7 +439,7 @@ function arrayDeTags(tags: readonly string[]): string {
  * como se ele não tivesse a tag.
  *
  * LIMITE: caixa misturada fora dessas formas ("viP") só casa se pedida igual.
- * Está na descrição da ferramenta e em `docs/arvisx/SUPERFICIE-DE-AGENTE.md`.
+ * Está na descrição da ferramenta e em `docs/easyconnect/SUPERFICIE-DE-AGENTE.md`.
  */
 function formasDaTag(tag: string): string[] {
   const pedida = tag.trim();

@@ -665,7 +665,7 @@ function identidadeNoFio(
 }
 
 /**
- * Os DOIS conjuntos de nomes — `X-Arvisx-*` e o legado `X-Deskcomm-*` — saem
+ * Os DOIS conjuntos de nomes — `X-EasyConnect-*` e o legado `X-Deskcomm-*` — saem
  * com os mesmos valores. Conferir só um deixaria o outro mudar calado, e o
  * servidor externo que filtra pelo outro nome passaria a não achar a identidade.
  */
@@ -768,16 +768,16 @@ describe("uso durante o atendimento: opção do agente + identidade do contato (
       "X-Deskcomm-Contato-Telefone": "5599000000000",
       "x-deskcomm-contato-id": OUTRA_ORG,
       "X-DESKCOMM-CANAL": "sms",
-      "X-Arvisx-Contato-Telefone": "5599000000000",
-      "x-arvisx-contato-id": OUTRA_ORG,
-      "X-ARVISX-CANAL": "sms",
+      "X-EasyConnect-Contato-Telefone": "5599000000000",
+      "x-easyconnect-contato-id": OUTRA_ORG,
+      "X-EASYCONNECT-CANAL": "sms",
       headers: {
         "X-Deskcomm-Contato-Telefone": "5599000000000",
         "x-deskcomm-contato-id": OUTRA_ORG,
         "X-Deskcomm-Extra": "1",
-        "X-Arvisx-Contato-Telefone": "5599000000000",
-        "x-arvisx-contato-id": OUTRA_ORG,
-        "X-Arvisx-Extra": "1",
+        "X-EasyConnect-Contato-Telefone": "5599000000000",
+        "x-easyconnect-contato-id": OUTRA_ORG,
+        "X-EasyConnect-Extra": "1",
         Authorization: "Bearer outra",
       },
     };
@@ -792,7 +792,7 @@ describe("uso durante o atendimento: opção do agente + identidade do contato (
       const doBanco = { id: CONTATO, telefone: "5511987654321", canal: "whatsapp" };
       expect(identidadesNoFio(r.cabecalhos)).toEqual([doBanco, doBanco]);
       expect(r.cabecalhos["x-deskcomm-extra"], "argumento acrescentou cabeçalho").toBeUndefined();
-      expect(r.cabecalhos["x-arvisx-extra"], "argumento acrescentou cabeçalho").toBeUndefined();
+      expect(r.cabecalhos["x-easyconnect-extra"], "argumento acrescentou cabeçalho").toBeUndefined();
       expect(r.cabecalhos.authorization).toBe(`Bearer ${CHAVE}`);
     }
     // O que o modelo escreveu chega ao servidor como ARGUMENTO, no corpo — que

@@ -28,7 +28,7 @@ beforeEach(() => {
             {
               id: "44444444-4444-4444-8444-444444444444",
               row_number: 1,
-              status: "ok",
+              status: "success",
               error: null,
               company_id: "55555555-5555-4555-8555-555555555555",
               person_id: "66666666-6666-4666-8666-666666666666",
@@ -54,19 +54,18 @@ async function titulos(locale: "pt-BR" | "es") {
     </IdiomaProvider>,
   );
   await screen.findByText("clientes.csv");
-  // As colunas ordenáveis trazem a seta da ordem (↑ ↓ ↕); o que se mede aqui é o título.
   return screen
     .getAllByRole("columnheader")
-    .map((th) => (th.textContent ?? "").replace(/[↑↓↕]/g, "").trim());
+    .map((th) => (th.textContent ?? "").trim());
 }
 
 describe("detalhe da importação", () => {
-  // Protótipo `#/importacoes/i1`: Linha · Empresa · Status · Erro · De quem é.
+  // Protótipo `#/importacoes/i1`: Linha, Problema, Valor na planilha, Como resolver.
   it("em português: as colunas do protótipo", async () => {
-    expect(await titulos("pt-BR")).toEqual(["Linha", "Empresa", "Status", "Erro", "De quem é"]);
+    expect(await titulos("pt-BR")).toEqual(["Linha", "Problema", "Valor na planilha", "Como resolver"]);
   });
 
   it("em espanhol: as colunas traduzidas", async () => {
-    expect(await titulos("es")).toEqual(["Fila", "Empresa", "Estado", "Error", "De quién es"]);
+    expect(await titulos("es")).toEqual(["Fila", "Problema", "Valor en la planilla", "Cómo resolver"]);
   });
 });

@@ -33,7 +33,7 @@ async function openPair(status: "open" | "finalized") {
     </QueryClientProvider>,
   );
 
-  // ArvisX: a lista segue o protótipo `#/comandas` — chips de situação (abre em
+  // EasyConnect: a lista segue o protótipo `#/comandas` — chips de situação (abre em
   // "Abertas") e a comanda numa gaveta com o número em quatro dígitos.
   if (status === "finalized") {
     fireEvent.click(await screen.findByRole("button", { name: /Finalizadas/ }));

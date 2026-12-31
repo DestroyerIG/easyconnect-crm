@@ -52,7 +52,7 @@ const atkinson = localFont({
   variable: "--font-atkinson",
 });
 
-// ArvisX: Manrope no texto, Archivo (eixo de largura) nos títulos, JetBrains Mono
+// EasyConnect: Manrope no texto, Archivo (eixo de largura) nos títulos, JetBrains Mono
 // em números e etiquetas. A Atkinson continua carregada para quem ainda a cita.
 const manrope = localFont({
   src: "./fonts/manrope-200-800-latin.woff2",
@@ -85,28 +85,25 @@ const hanken = localFont({
   variable: "--font-hanken",
 });
 
-// Design "Órbita" (protótipo frontend-novo aprovado em 12/2026): Onest no texto,
-// Familjen Grotesk nos títulos e números, IBM Plex Mono em horas e rótulos.
-// Hanken, Manrope e Archivo continuam carregadas porque landing, agendamento e a
-// fachada do login ainda as citam pela custom property.
-const onest = localFont({
-  src: [
-    { path: "./fonts/onest-100-900-latin.woff2", style: "normal" },
-    { path: "./fonts/onest-100-900-latin-ext.woff2", style: "normal" },
-  ],
-  weight: "100 900",
+// EasyConnect: Figtree no texto; Blinker nos títulos, botões e números; IBM Plex Mono
+// em código. Hanken, Manrope e Archivo continuam carregadas porque landing,
+// agendamento e a fachada do login ainda as citam pela custom property.
+const figtree = localFont({
+  src: "./fonts/figtree-300-900-latin.woff2",
+  weight: "300 900",
+  style: "normal",
   display: "swap",
-  variable: "--font-onest",
+  variable: "--font-figtree",
 });
 
-const familjen = localFont({
+const blinker = localFont({
   src: [
-    { path: "./fonts/familjen-grotesk-400-700-latin.woff2", style: "normal" },
-    { path: "./fonts/familjen-grotesk-400-700-latin-ext.woff2", style: "normal" },
+    { path: "./fonts/blinker-400-latin.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/blinker-600-latin.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/blinker-700-latin.woff2", weight: "700", style: "normal" },
   ],
-  weight: "400 700",
   display: "swap",
-  variable: "--font-familjen",
+  variable: "--font-blinker",
 });
 
 const plexMono = localFont({
@@ -142,7 +139,7 @@ async function marcaResolvida(): Promise<{
 
 /**
  * As tags de compartilhamento (Open Graph e Twitter) com a arte de
- * `public/og-arvisx.jpg`. O endereço da imagem é absoluto porque quem a busca é
+ * `public/og-easyconnect.jpg`. O endereço da imagem é absoluto porque quem a busca é
  * o servidor do WhatsApp ou da rede social, que não resolve caminho relativo.
  */
 function cartaoDeCompartilhamento(
@@ -150,7 +147,7 @@ function cartaoDeCompartilhamento(
   titulo: string,
   descricao: string,
 ): Pick<Metadata, "openGraph" | "twitter"> {
-  const imagem = new URL("/og-arvisx.jpg", env.NEXT_PUBLIC_APP_URL).toString();
+  const imagem = new URL("/og-easyconnect.jpg", env.NEXT_PUBLIC_APP_URL).toString();
   return {
     openGraph: {
       type: "website",
@@ -436,8 +433,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       suppressHydrationWarning
       // As famílias da tela Aparência (upstream) só DECLARAM custom properties aqui
       // (`preload: false`): o arquivo baixa quando uma organização as usa. As da
-      // marca ArvisX (Hanken, Manrope, Archivo) seguem carregadas como antes.
-      className={`${atkinson.variable} ${onest.variable} ${familjen.variable} ${hanken.variable} ${manrope.variable} ${archivo.variable} ${plexMono.variable} ${VARIAVEIS_DAS_FONTES_DA_APARENCIA}`}
+      // marca EasyConnect (Hanken, Manrope, Archivo) seguem carregadas como antes.
+      className={`${atkinson.variable} ${figtree.variable} ${blinker.variable} ${hanken.variable} ${manrope.variable} ${archivo.variable} ${plexMono.variable} ${VARIAVEIS_DAS_FONTES_DA_APARENCIA}`}
     >
       <head>
         {/* Primeiro de tudo: a cor da instalação, antes do CSS e do script de tema. */}

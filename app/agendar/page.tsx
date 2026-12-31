@@ -14,25 +14,25 @@ import { createClient } from "@/lib/supabase/server";
 import "./agendar.css";
 
 /**
- * /agendar: reunião de 30 minutos com o time Arvisx para quem quer os Agentes
- * Arvisx, o serviço à parte em que a Arvisx desenvolve agentes de IA sob medida
+ * /agendar: reunião de 30 minutos com o time EasyConnect para quem quer os Agentes
+ * EasyConnect, o serviço à parte em que a EasyConnect desenvolve agentes de IA sob medida
  * (decisão de 12/11/2026: o plano Equipe Completa saiu da oferta). Na reunião a
  * equipe entende a operação e prepara a proposta; o serviço não depende do
- * Arvisx CRM nem de plano (os agentes se conectam à operação do cliente, no CRM
+ * EasyConnect CRM nem de plano (os agentes se conectam à operação do cliente, no CRM
  * ou em outros sistemas) e não tem preço público. Página pública de marketing, aberta pela
- * landing (`app/page.tsx`): o "Agendar reunião com o time Arvisx" da seção
+ * landing (`app/page.tsx`): o "Agendar reunião com o time EasyConnect" da seção
  * `#agentes`. Assinar um plano do CRM não passa por aqui.
  * Visual do protótipo aprovado
- * (docs/arvisx/prototipo/landing/agendar.html); o portão e a agenda do Google
+ * (docs/easyconnect/prototipo/landing/agendar.html); o portão e a agenda do Google
  * ficam em `CartaoDaAgenda`, o endereço da agenda em `lib/landing/links.ts`.
  *
  * Quem tem sessão também pode abrir: é página de venda, não do produto.
  */
 export const metadata: Metadata = {
-  title: "Arvisx CRM | Agentes Arvisx: reunião com o time Arvisx",
+  title: "EasyConnect CRM | Agentes EasyConnect: reunião com o time EasyConnect",
   description:
-    "Reunião de 30 minutos com o time Arvisx sobre os Agentes Arvisx: agentes de IA sob medida, contratados à parte do plano. Entendemos a sua operação e preparamos a proposta.",
-  alternates: { canonical: "https://crm.arvisx.com.br/agendar" },
+    "Reunião de 30 minutos com o time EasyConnect sobre os Agentes EasyConnect: agentes de IA sob medida, contratados à parte do plano. Entendemos a sua operação e preparamos a proposta.",
+  alternates: { canonical: "https://crm.easyconnectcg.com.br/agendar" },
 };
 
 export default async function AgendarPage() {
@@ -56,10 +56,10 @@ export default async function AgendarPage() {
       <header className="topo">
         <Link className="marca" href="/" aria-label={`${marca.nome}, ${t("voltar ao início")}`}>
           <Image
-            src="/marca/arvisx-crm-escuro.png"
+            src="/marca/easyconnect-crm-escuro.png"
             alt={marca.nome}
-            width={715}
-            height={85}
+            width={736}
+            height={130}
             priority
           />
         </Link>
@@ -71,10 +71,10 @@ export default async function AgendarPage() {
       <main className="pagina">
         <div className="miolo">
           <section className="intro" aria-labelledby="titulo">
-            <span className="eyebrow">{t("Agentes Arvisx · Reunião com o time Arvisx")}</span>
+            <span className="eyebrow">{t("Agentes EasyConnect · Reunião com o time EasyConnect")}</span>
             <h1 id="titulo">{t("Quer agentes de IA feitos para a sua operação?")}</h1>
             <p className="lead">
-              {t("Os Agentes Arvisx são um serviço sob medida, contratado à parte do plano, e ele começa por esta conversa de 30 minutos: entendemos a sua operação e preparamos a proposta. Vale para quem já usa o Arvisx CRM, em qualquer plano, e para quem usa outras ferramentas.")}
+              {t("Os Agentes EasyConnect são um serviço sob medida, contratado à parte do plano, e ele começa por esta conversa de 30 minutos: entendemos a sua operação e preparamos a proposta. Vale para quem já usa o EasyConnect CRM, em qualquer plano, e para quem usa outras ferramentas.")}
             </p>
             <div className="fio" aria-hidden="true" />
 
@@ -98,7 +98,7 @@ export default async function AgendarPage() {
                 </h2>
                 <ul>
                   <li>
-                    <b>{t("Quem quer os Agentes Arvisx (serviço sob medida):")}</b>{" "}{t("agentes de IA desenvolvidos pela nossa equipe")}
+                    <b>{t("Quem quer os Agentes EasyConnect (serviço sob medida):")}</b>{" "}{t("agentes de IA desenvolvidos pela nossa equipe")}
                   </li>
                   <li>
                     <b>{t("Entender a sua operação")}</b>{" "}{t("antes de qualquer desenvolvimento")}
@@ -138,7 +138,7 @@ export default async function AgendarPage() {
                   </li>
                   <li>
                     <b>{t("Suporte e dúvidas de uso:")}</b>{" "}{t("escreva para")}{" "}
-                    <a href={LINKS.suporte}>suporte@arvisx.com.br</a>.
+                    <a href={LINKS.suporte}>suporte@easyconnectcg.com.br</a>.
                   </li>
                 </ul>
               </div>
@@ -165,7 +165,7 @@ export default async function AgendarPage() {
 
       <footer className="rodape">
         <div className="linha">
-          <span>{t("© 2026 Arvisx. Todos os direitos reservados.")}</span>
+          <span>{t("© 2026 EasyConnect. Todos os direitos reservados.")}</span>
           <nav aria-label={t("Legal")}>
             <Link href={LINKS.termos}>{t("Termos de Serviço")}</Link>
             <Link href={LINKS.privacidade}>{t("Política de Privacidade")}</Link>

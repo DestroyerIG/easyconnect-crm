@@ -2,7 +2,7 @@
 
 /**
  * A fila de aprovação do agente de comentários (PR 5 da spec
- * `docs/arvisx/specs/agente-de-comentarios.md`, seção 9.2).
+ * `docs/easyconnect/specs/agente-de-comentarios.md`, seção 9.2).
  *
  *   modo "aprovar"  sub-tela `/app/inbox/comentarios/aprovar`: as sugestões
  *                   abertas, da mais antiga, com o prazo da privada em destaque;

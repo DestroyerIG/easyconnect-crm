@@ -60,7 +60,7 @@ describe("enviar uma proposta e o valor do negócio", () => {
   });
 
   it("o envio grava pelo helper e só registra proposal_value_changed quando o valor mudou", () => {
-    // ArvisX: a rota de envio delega a sequência a `lib/propostas/enviar-proposta.ts`
+    // EasyConnect: a rota de envio delega a sequência a `lib/propostas/enviar-proposta.ts`
     // (a mesma do envio pelo agente); é lá que o valor do negócio é gravado.
     const rota = readFileSync("lib/propostas/enviar-proposta.ts", "utf8");
     expect(rota).toContain("gravarValorDaPropostaNoNegocio(");

@@ -502,7 +502,7 @@ describe("crm_send_proposal: no catálogo", () => {
       );
     }
     // Aparece no pacote dela para ser marcada à mão.
-    // Atualização 1.145 (ArvisX): saiu do `reter` (teto de 31) para o `vender`, a jornada da venda.
+    // Atualização 1.145 (EasyConnect): saiu do `reter` (teto de 31) para o `vender`, a jornada da venda.
     expect(capacidadesCriticasDoPacote(catalogo as never, "vender")).toContain("crm_send_proposal");
   });
 

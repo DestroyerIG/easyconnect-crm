@@ -11,6 +11,8 @@ Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateli
 Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)
 Copyright 2021 The Onest Project Authors (https://github.com/simpals/onest)
 Copyright 2022 The Familjen Grotesk Project Authors (https://github.com/Familjen-Sans/Familjen-Grotesk)
+Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
+Copyright 2019 The Blinker Project Authors (https://github.com/supertype-de/Blinker)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

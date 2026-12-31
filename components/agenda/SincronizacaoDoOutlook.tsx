@@ -21,11 +21,11 @@ export function SincronizacaoDoOutlook({ sync }: { sync: SincronizacaoNoOutlook 
   const t = useT();
   const locale = useTagDeIdioma();
   return (
-    <section className="space-y-2 rounded-md border p-3" aria-label={t("Sincronização Outlook")}>
-      <h3 className="text-sm font-medium">{t("Sincronização Outlook")}</h3>
-      <p className="text-sm">{t(FRASE[sync.estado])}</p>
+    <section className="quina-p grid justify-items-start gap-2.5 bg-accent-50 p-4 dark:bg-accent-soft" aria-label={t("Sincronização Outlook")}>
+      <h3 className="font-display text-lg leading-tight font-semibold">{t("Sincronização Outlook")}</h3>
+      <p>{t(FRASE[sync.estado])}</p>
       {sync.synced_at && sync.estado === "publicado" && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[15px] text-text-muted">
           {t("Última sincronização")}:{" "}
           {new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" }).format(
             new Date(sync.synced_at),
@@ -33,11 +33,11 @@ export function SincronizacaoDoOutlook({ sync }: { sync: SincronizacaoNoOutlook 
         </p>
       )}
       {sync.error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-error-fg">
           {sync.error}
         </p>
       )}
-      <Link href="/app/settings/tenant/agenda" className="block text-xs underline">
+      <Link href="/app/settings/tenant/agenda" className="font-semibold text-cta-forte underline-offset-4 hover:underline">
         {t("Configurar suas agendas")}
       </Link>
     </section>

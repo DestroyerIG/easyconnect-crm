@@ -1,6 +1,7 @@
 "use client";
 import { Droppable } from "@hello-pangea/dnd";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { TOM_DA_FITA, type CorDaFita } from "@/components/marca/Fita";
 import { useT } from "@/hooks/i18n/useT";
 import { cn } from "@/lib/utils";
 import type { Lead } from "@/lib/types/leads";
@@ -13,6 +14,7 @@ import { formatSomaPorMoeda, formatValorDoNegocio, MOEDA_PADRAO, somaPorMoeda } 
 const semCentavos = (centavos: number, moeda: string) =>
   formatValorDoNegocio(centavos, moeda, { semCentavos: true });
 import type { GestoDeSelecao } from "./KanbanCard";
+import { CaixaDeEscolha } from "./CaixaDeEscolha";
 import { CardsDaColuna } from "./CardsDaColuna";
 import { bordaDaColuna, fundoDaColuna } from "@/lib/kanban/cor-da-coluna";
 
@@ -53,8 +55,14 @@ interface StageColumnProps {
    */
   soltoId?: string | null;
   abertoId?: string | null;
-  /** Densidade dos cards (issue #3461, item 2) — atravessa como `pulses`. */
-  denso?: boolean;
+  /** "Mostrar detalhes no cartão": atravessa como `pulses`. */
+  detalhes?: boolean;
+  /** A cor do pedaço da fita desta etapa (`lib/kanban/tom-da-etapa.ts`). */
+  tom?: CorDaFita;
+  /** A posição na fita: a primeira e a última têm a ponta arredondada. */
+  coluna?: number;
+  primeira?: boolean;
+  ultima?: boolean;
   /**
    * Quadro de um funil ARQUIVADO (#1298): abre para OLHAR, e nada aqui grava.
    * Sem arraste, sem menu de ações de card, sem seleção (a barra em lote é
@@ -63,7 +71,7 @@ interface StageColumnProps {
   somenteLeitura?: boolean;
   /**
    * A cor da etapa pinta a COLUNA em tom pastel (preferência de quem olha, no
-   * navegador). Desligado, a cor fica só na bolinha do cabeçalho, como sempre foi.
+   * navegador). Desligado, a etapa só tem a cor da fita.
    */
   corNaColuna?: boolean;
   /**
@@ -95,7 +103,11 @@ export function StageColumn({
   onRenomear,
   soltoId = null,
   abertoId = null,
-  denso = false,
+  detalhes = false,
+  tom = "vazio",
+  coluna,
+  primeira: ehPrimeira = false,
+  ultima: ehUltima = false,
   somenteLeitura = false,
   corNaColuna = false,
   noCelular,
@@ -198,139 +210,74 @@ export function StageColumn({
     ancora.current = null;
     onSelectMany?.(idsVisiveis, !todosSelecionados);
   };
-  const accentStyle: CSSProperties | undefined = stage.color
-    ? { backgroundColor: stage.color }
-    : undefined;
+  const escolhendo = emSelecao || (selectedLeadIds?.size ?? 0) > 0;
 
   return (
     <div
-      /*
-        `w-[85vw] max-w-80 snap-center md:w-80` — a coluna cabe na tela do
-        celular, e uma por vez.
-
-        Com `w-80` fixo (320px) numa tela de 360px a coluna ocupava 89% da
-        largura útil e a de ao lado aparecia como uma fatia de poucos pixels: um
-        quadro que parece CORTADO em vez de rolável, sem pista de que há mais
-        etapa adiante. 85vw deixa uma sobra, que é onde a coluna seguinte se
-        anuncia — e `snap-center` faz a rolagem parar nela em vez de deixar o
-        dedo no meio de duas.
-
-        `max-w-80` segura o crescimento no tablet: 85% de 1023px seriam 870px, e
-        coluna de etapa não vira painel. De `md` para cima volta o `w-80` de
-        sempre, onde a graça é justamente ver várias etapas ao mesmo tempo.
-        De `lg` para cima, 262px: a largura da `.col` do protótipo (areas.css).
-      */
-      // Design "Órbita": a coluna do protótipo (`.col`) — fundo `surface-2`
-      // opaco, sem contorno próprio, cantos largos.
       className={
         noCelular
           ? cn("w-full flex-col", noCelular === "oculta" ? "hidden" : "flex")
-          : "flex min-h-full w-[85vw] max-w-80 shrink-0 snap-center flex-col rounded-lg border border-transparent bg-surface-elevated md:w-80 lg:w-[262px]"
+          : "row-start-1 flex min-w-0 flex-col"
       }
-      // Com `corNaColuna`, a cor da etapa pinta a coluna em tom pastel e a bolinha aparece.
-      style={corNaColuna && !noCelular ? { ...fundoDaColuna(stage.color), ...bordaDaColuna(stage.color) } : undefined}
+      style={!noCelular && coluna ? { gridColumnStart: coluna } : undefined}
       data-etapa-do-quadro={stage.id}
     >
-      {/* Cabeçalho e total PRESOS no alto do quadro enquanto os cards rolam: com
-          uma etapa comprida, é o que diz em que etapa se está olhando. O fundo
-          opaco (`bg-background`) é o que impede os cards de aparecerem por baixo;
-          por dentro, a mesma camada translúcida da coluna, para o tom não mudar.
-
-          A BORDA DE CIMA É DO CABEÇALHO, não da coluna (#3030): a coluna tem
-          `border` e o cabeçalho `sticky top-0`, então ao rolar a borda da coluna
-          saía da tela e o cabeçalho ficava solto, sem contorno em cima. Com
-          `border-x border-t` aqui e `-mx-px -mt-px` (1px para cima e para os
-          lados), o contorno de cima cobre exatamente a borda da coluna e viaja
-          junto com o cabeçalho preso. */}
-      <div
-        hidden={noCelular !== undefined}
-        className="sticky top-0 z-10 -mx-px -mt-px rounded-t-lg border-x border-t border-transparent bg-surface-elevated"
-        style={corNaColuna ? bordaDaColuna(stage.color) : undefined}
-        data-cabecalho-da-etapa
-      >
-        <div className="bg-surface-elevated/40 rounded-t-lg" style={corNaColuna ? fundoDaColuna(stage.color) : undefined}>
-          <div className="group/etapa flex items-center gap-2 px-3 pt-3 pb-1.5">
-            {/* "Selecionar a etapa inteira" é o gesto que faz a ação em lote valer a
-            pena: sem ele, mover trinta cards deixa de ser trinta arrastes e vira
-            trinta cliques com modificador. Fica no cabeçalho porque é ali que a
-            etapa é um objeto — o mesmo lugar onde já se lê a contagem dela.
-            Indeterminado quando a seleção é parcial: "alguns" e "nenhum" não
-            podem ter a mesma aparência num controle que o próximo clique
-            inverte. */}
-            {!somenteLeitura && (
-              <input
-                type="checkbox"
-                checked={todosSelecionados}
-                ref={(el) => {
-                  if (el) el.indeterminate = selecionadosAqui > 0 && !todosSelecionados;
-                }}
-                disabled={idsVisiveis.length === 0}
-                onChange={alternarEtapa}
-                aria-label={
-                  todosSelecionados
-                    ? `${t("Desmarcar todos em")} ${stage.name}`
-                    : `${t("Selecionar todos em")} ${stage.name}`
-                }
-                className={cn(
-                  "h-4 w-4 shrink-0 cursor-pointer accent-accent transition-opacity",
-                  "focus:opacity-100 disabled:cursor-default",
-                  // `pointer-coarse:opacity-100` pelo mesmo motivo da caixa do
-                  // card (ver `components/kanban/KanbanCard.tsx`): no toque o
-                  // hover nunca acontece, e "selecionar a etapa inteira" é o gesto
-                  // que faz a ação em lote valer a pena. Sem ele, mover trinta
-                  // cards no celular eram trinta arrastes.
-                  selecionadosAqui > 0
-                    ? "opacity-100"
-                    : "opacity-0 group-hover/etapa:opacity-100 pointer-coarse:opacity-100",
-                )}
-              />
-            )}
-            {/* Protótipo: a cor da etapa só aparece com "Cor na coluna" ligada
-                (decisão do dono, 22/12); fora dela a coluna não tem bolinha. */}
-            {corNaColuna && (
-              <span
-                className={cn("h-2 w-2 rounded-full", !stage.color && "bg-text-muted/40")}
-                style={accentStyle}
-                aria-hidden
-              />
-            )}
-            {podeRenomear && onRenomear ? (
-              // `key` pelo nome: remonta (e descarta o rascunho) quando o nome
-              // GRAVADO muda — mesmo contrato de `NomeDaEtapa` em Configurações,
-              // para uma edição feita em outra aba não ficar escondida atrás de
-              // um rascunho velho aqui.
-              // Dentro do <h2>: a coluna segue sendo título para quem navega
-              // por leitor de tela, com ou sem permissão de renomear.
-              <h2 className="flex min-w-0 flex-1">
+      {/* O PEDAÇO DA FITA é o cabeçalho da coluna, e fica preso no alto enquanto os
+          cartões rolam: com uma etapa comprida, é o que diz em que etapa se está
+          olhando. O fundo por trás é a faixa branca do `KanbanBoard`. */}
+      <div hidden={noCelular !== undefined} className="sticky top-0 z-10" data-cabecalho-da-etapa>
+        <div
+          data-cor={tom}
+          data-ponta={ehPrimeira && ehUltima ? "unica" : ehPrimeira ? "inicio" : ehUltima ? "fim" : undefined}
+          className={cn("pedaco-da-etapa group/etapa", TOM_DA_FITA[tom])}
+        >
+          <div className="flex min-w-0 items-baseline font-display text-[19px] leading-none font-semibold">
+            {/* Dentro do <h2>: a coluna segue sendo título para quem navega por
+                leitor de tela, com ou sem permissão de renomear. */}
+            <h2 className="min-w-0">
+              {podeRenomear && onRenomear ? (
+                // `key` pelo nome: remonta (e descarta o rascunho) quando o nome GRAVADO
+                // muda, para uma edição feita em outra aba não ficar escondida aqui.
                 <NomeDaEtapaNoQuadro key={stage.name} nome={stage.name} onConfirmar={onRenomear} />
-              </h2>
-            ) : (
-              <h2 className="flex-1 truncate font-display text-[15px] leading-tight font-semibold text-text">{stage.name}</h2>
-            )}
-            <span className="font-mono text-[11px] font-semibold text-text-muted tabular-nums">
-              {selecionadosAqui > 0 ? `${selecionadosAqui}/${leads.length}` : leads.length}
+              ) : (
+                <span className="truncate py-0.5">{stage.name}</span>
+              )}
+            </h2>
+            <span className="shrink-0 whitespace-pre tabular-nums" data-testid="quantos-na-etapa">
+              <span aria-hidden>, </span>
+              {selecionadosAqui > 0
+                ? t("{a} de {b}").replace("{a}", String(selecionadosAqui)).replace("{b}", String(leads.length))
+                : leads.length}
             </span>
           </div>
-
           {temTotal && (
-            <div
-              className={cn(
-                "px-3 pb-2 text-xs tabular-nums",
-                // Sobre o fundo colorido, o cinza de apoio cai abaixo de 4,5:1 no tema
-                // escuro (2,77 na etapa amarela, medido na prova do #4976): o total
-                // usa a cor de texto principal, como o nome da etapa.
-                corNaColuna && stage.color ? "text-text" : "text-text-muted",
-              )}
-            >
-              {/* `.col__sum` do protótipo: total sem centavos; o ponderado
-                  numa linha menor embaixo. */}
+            <p className="truncate text-[15px] leading-none font-medium tabular-nums opacity-95" data-testid="total-da-etapa">
               {formatSomaPorMoeda(totais, semCentavos, { primeira })}
-              {ponderados !== null && (
-                <small className="block text-[11px]">
-                  {t("ponderado")} {formatSomaPorMoeda(ponderados, semCentavos, { primeira })}
+              {ponderados !== null && !stage.is_won && !stage.is_lost && (
+                <small className="ml-2 text-[13px]">
+                  {t("provável")} {formatSomaPorMoeda(ponderados, semCentavos, { primeira })}
                 </small>
               )}
-            </div>
+            </p>
+          )}
+          {/* "Selecionar a etapa inteira": sem ele, mover trinta negócios seriam trinta
+              cliques. Meio marcada quando só alguns estão marcados. */}
+          {!somenteLeitura && idsVisiveis.length > 0 && (
+            <span
+              className={cn(
+                "absolute top-1/2 right-9 -translate-y-1/2 transition-opacity",
+                !escolhendo &&
+                  "opacity-0 group-hover/etapa:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100",
+              )}
+            >
+              <CaixaDeEscolha
+                noAzul
+                marcada={todosSelecionados}
+                parcial={selecionadosAqui > 0 && !todosSelecionados}
+                rotulo={`${todosSelecionados ? t("Desmarcar todos em") : t("Selecionar todos em")} ${stage.name}`}
+                aoClicar={alternarEtapa}
+              />
+            </span>
           )}
         </div>
       </div>
@@ -341,10 +288,13 @@ export function StageColumn({
             ref={provided.innerRef}
             {...provided.droppableProps}
             className={cn(
-              "flex flex-1 flex-col gap-2 transition-colors",
-              noCelular ? "px-0 pt-1 pb-2" : "p-2",
-              snapshot.isDraggingOver && "bg-accent/5",
+              "flex flex-1 flex-col transition-colors",
+              noCelular ? "pb-2" : "pt-[18px] pb-6",
+              corNaColuna && !noCelular && "-mx-1.5 rounded-b-lg border-x border-b border-transparent px-1.5",
+              snapshot.isDraggingOver && "rounded-b-lg bg-cta/5",
             )}
+            // Com `corNaColuna`, a cor que a equipe escolheu para a etapa pinta a coluna.
+            style={corNaColuna && !noCelular ? { ...fundoDaColuna(stage.color), ...bordaDaColuna(stage.color) } : undefined}
           >
             {/* Lista memoizada (#4788): mudar `isDraggingOver` não redesenha os
                 cards; só os `mostrados` são desenhados. */}
@@ -362,7 +312,7 @@ export function StageColumn({
               onOpen={somenteLeitura ? undefined : onOpen}
               etapas={etapas}
               onMoverPara={onMoverPara}
-              denso={denso}
+              detalhes={detalhes}
               somenteLeitura={somenteLeitura}
               celular={noCelular !== undefined}
               emSelecao={emSelecao}
@@ -372,33 +322,17 @@ export function StageColumn({
               <button
                 type="button"
                 onClick={() => setLimite((n) => n + passo)}
-                className={
-                  noCelular
-                    ? "mx-auto my-3 inline-flex min-h-10 items-center rounded-md border border-border-control bg-surface px-4 text-sm font-semibold text-text"
-                    : "rounded-md border border-dashed border-border py-1.5 text-xs font-medium text-text-muted hover:bg-surface hover:text-text"
-                }
+                className="quina-p mx-auto my-1 inline-flex min-h-11 items-center px-4 text-[15px] font-semibold text-cta-forte hover:bg-cta-leve focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
                 data-testid="mostrar-mais-da-coluna"
                 title={`${mostrados.length} / ${leads.length}`}
               >
                 {t("Mostrar mais")} {Math.min(passo, escondidos)}
               </button>
             )}
-            {leads.length === 0 && noCelular && (
-              // No celular não se arrasta: o vazio é o `emptyBox` do protótipo.
-              <div className="grid justify-items-center gap-1 rounded-[12px] border border-dashed border-border px-6 py-8 text-center">
-                <b className="text-[15px] font-semibold text-text">
-                  {t("Nenhum lead em")} {stage.name}
-                </b>
-                <p className="text-[13px] text-text-subtle">
-                  {t("Quando um lead chegar a esta etapa, ele aparece aqui.")}
-                </p>
-              </div>
-            )}
-            {leads.length === 0 && !snapshot.isDraggingOver && !noCelular && (
-              // O `.deal--ghost` do protótipo: um cartão tracejado com o convite.
-              <div className="grid h-20 place-items-center rounded-md border border-dashed border-border text-[13px] text-text-muted">
-                {t("Arraste um lead para cá")}
-              </div>
+            {leads.length === 0 && !snapshot.isDraggingOver && (
+              <p className="quina border border-dashed border-border-strong px-4 py-5 text-center text-sm text-text-muted">
+                {noCelular || somenteLeitura ? t("Nenhum negócio nesta etapa") : t("Arraste um negócio para cá")}
+              </p>
             )}
           </div>
         )}
@@ -457,7 +391,7 @@ function NomeDaEtapaNoQuadro({
           e.currentTarget.blur();
         }
       }}
-      className="min-w-0 flex-1 truncate rounded-sm bg-transparent px-1 py-0.5 text-sm font-semibold text-text outline-hidden hover:bg-surface focus:bg-surface"
+      className="-ml-1 -mr-1 field-sizing-content max-w-[calc(100%+8px)] min-w-6 truncate rounded-sm bg-transparent px-1 py-0.5 font-[inherit] text-inherit outline-hidden hover:bg-white/20 focus:bg-surface focus:text-text"
     />
   );
 }

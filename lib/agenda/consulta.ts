@@ -803,6 +803,8 @@ export interface AgendamentoListado {
    * É o que deixa a tela mostrar quem mais está no compromisso — e o que
    * explica por que ele aparece na agenda de quem não é o dono.
    */
+  /** A IA marcou (`created_by_kind = 'ai'`): a grade pinta de ciano. */
+  marcadoPelaIa?: boolean;
   convidadosDaEquipe?: string[];
   /** Responsáveis ADICIONAIS (#3067): conduzem junto com o dono e ocupam a agenda. */
   responsaveis?: string[];
@@ -1126,7 +1128,7 @@ export async function listaAgendamentos(
   // o que ela atende como dona ou convidada, outra para o que ela conduz como
   // adicional (embed com apelido `meu`, `!inner`). Sem lista de ids na URL.
   const COLUNAS =
-    "id, authority, external_status, external_connection_id, title, starts_at, ends_at, time_zone, status, revision, meeting_state, meeting_url, owner_user_id, contact_id, location_kind, location_details, calendar_event_types(id, name, slug), contacts(name, display_name), service_occurrence_id, participant_name, service_booking_mode, service_capacity_limit, service_party_size, service_publication_mode, google_event_id, google_local_revision, google_synced_local_revision, google_conflict, google_sync_error, team_guest_user_ids, service_space_id, calendar_resources!calendar_appointments_service_space_fk(name), calendar_appointment_responsibles(user_id)";
+    "id, authority, external_status, external_connection_id, title, starts_at, ends_at, time_zone, status, revision, meeting_state, meeting_url, owner_user_id, contact_id, location_kind, location_details, calendar_event_types(id, name, slug), contacts(name, display_name), service_occurrence_id, participant_name, service_booking_mode, service_capacity_limit, service_party_size, service_publication_mode, google_event_id, google_local_revision, google_synced_local_revision, google_conflict, google_sync_error, team_guest_user_ids, service_space_id, calendar_resources!calendar_appointments_service_space_fk(name), calendar_appointment_responsibles(user_id), created_by_kind";
   const montar = async (comoAdicional: boolean) => {
   let q = supabase
     .from("calendar_appointments")
@@ -1324,6 +1326,7 @@ export async function listaAgendamentos(
         tipo: tipo ? { id: String(tipo.id), slug: texto(tipo.slug) ?? "", nome: texto(tipo.name) ?? "" } : null,
         local: { tipo: texto(l.location_kind), descricao: texto(l.location_details) },
         leadIds: vinculosPorAlvo?.get(String(l.id)) ?? [],
+        ...(l.created_by_kind === "ai" ? { marcadoPelaIa: true } : {}),
         convidadosDaEquipe: Array.isArray(l.team_guest_user_ids)
           ? (l.team_guest_user_ids as unknown[]).map(String)
           : [],

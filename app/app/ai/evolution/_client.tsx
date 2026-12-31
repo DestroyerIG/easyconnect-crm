@@ -29,7 +29,7 @@ import { useT } from "@/hooks/i18n/useT";
  * O painel responde UMA pergunta do dono do negócio: "o que meu agente aprendeu
  * este mês, e o que melhorou?".
  *
- * Desde o painel aprovado (protótipo `docs/arvisx/prototipo/dashboards/evolucao-ia.html`)
+ * Desde o painel aprovado (protótipo `docs/easyconnect/prototipo/dashboards/evolucao-ia.html`)
  * a ordem é RESULTADO primeiro: o que mudou no resultado (5 números, negócios
  * fechados em destaque) → o que ele fez (3 linhas lado a lado + rankings) → o que
  * aprendeu → o que ainda trava. Nenhum número, texto ou link saiu; só mudaram de

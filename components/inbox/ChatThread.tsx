@@ -1,12 +1,9 @@
 "use client";
 
-import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 
-import type { Locale } from "date-fns";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useT } from "@/hooks/i18n/useT";
-import { format, isToday, isYesterday } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MessageBubble } from "./MessageBubble";
@@ -60,6 +57,13 @@ interface Props {
   contatoRecusaEnvio?: boolean;
   /** O fio mora numa página que rola: acompanhar o fim não pode arrastar a página. */
   soNaCaixa?: boolean;
+  /** Primeiro nome do cliente, em cima de cada fala dele. */
+  nomeDoContato?: string | null;
+  /** Qual ocorrência da busca está em foco: 1 é a mais antiga. */
+  ocorrencia?: number;
+  onOcorrencias?: (total: number) => void;
+  /** O nome do agente que falou por último, para a fita e o rodapé. */
+  onNomeDaIa?: (nome: string | null) => void;
 }
 
 /**
@@ -92,11 +96,6 @@ export function mergeThreadItems(
   return items;
 }
 
-function dayLabel(d: Date, t: (texto: string) => string = (texto) => texto, locale: Locale): string {
-  if (isToday(d)) return t("Hoje");
-  if (isYesterday(d)) return t("Ontem");
-  return format(d, "dd/MM/yyyy", { locale: locale });
-}
 
 /**
  * #4575 — quanto tempo o "achei" fica aceso, e até onde se carrega o histórico
@@ -124,9 +123,12 @@ export function ChatThread({
   contatoRecusaEnvio = false,
   searchTerm = "",
   soNaCaixa = false,
+  nomeDoContato = null,
+  ocorrencia,
+  onOcorrencias,
+  onNomeDaIa,
   agora,
 }: Props) {
-  const localeDaData = useLocaleDeData();
   const t = useT();
   const currentUser = useUser();
   // O fio nomeia o autor e reconhece o próprio balão otimista (#4325 item 5).
@@ -217,6 +219,26 @@ export function ChatThread({
     [falas, notes, cartoes],
   );
 
+  const ordemDosResultados = useMemo(
+    () => items.flatMap((i) => (i.kind === "message" && resultados.has(i.data.id) ? [i.data.id] : [])),
+    [items, resultados],
+  );
+  const emFoco = ordemDosResultados[(ocorrencia ?? ordemDosResultados.length) - 1] ?? null;
+  useEffect(() => {
+    onOcorrencias?.(ordemDosResultados.length);
+  }, [ordemDosResultados.length, onOcorrencias]);
+  const nomeDaIa = useMemo(() => {
+    for (let i = messages.length - 1, melhor: Message | null = null; i >= -1; i -= 1) {
+      if (i < 0) return melhor ? String(melhor.metadata?.ai_actor_name).trim() : null;
+      const m = messages[i]!;
+      if (typeof m.metadata?.ai_actor_name !== "string" || !m.metadata.ai_actor_name.trim()) continue;
+      if (!melhor || m.sent_at > melhor.sent_at) melhor = m;
+    }
+    return null;
+  }, [messages]);
+  useEffect(() => {
+    onNomeDaIa?.(nomeDaIa);
+  }, [nomeDaIa, onNomeDaIa]);
   const lastItem = items[items.length - 1];
   const lastMessage = [...items].reverse().find((item) => item.kind === "message");
   const latest = lastMessage?.kind === "message" ? lastMessage.data : null;
@@ -307,11 +329,9 @@ export function ChatThread({
   // Só o TERMO leva à ocorrência. Depender do conjunto de resultados faria cada
   // mensagem nova do tempo real arrancar quem lê de volta à primeira ocorrência.
   useEffect(() => {
-    if (termo)
-      scrollerRef.current
-        ?.querySelector('[data-search-match="true"]')
-        ?.scrollIntoView({ block: "nearest" });
-  }, [termo, scrollerRef]);
+    if (emFoco)
+      scrollerRef.current?.querySelector(`[data-message-id="${emFoco}"]`)?.scrollIntoView({ block: "center" });
+  }, [emFoco, scrollerRef]);
 
   /**
    * O ESTADO DO CANAL DESTE THREAD, PUBLICADO SEMPRE — inclusive quando não há
@@ -385,23 +405,8 @@ export function ChatThread({
     );
   }
 
-  // Group by day for separators (usa o timestamp do item — sent_at pra mensagem, created_at pra nota).
-  const groups: { key: string; date: Date; items: ThreadItem[] }[] = [];
-  for (const item of items) {
-    const d = new Date(item.ts);
-    const key = format(d, "yyyy-MM-dd");
-    const last = groups[groups.length - 1];
-    if (last && last.key === key) last.items.push(item);
-    else groups.push({ key, date: d, items: [item] });
-  }
-
   return (
     <div {...sinalDoCanal} className="relative flex h-full min-h-0 min-w-0 flex-col">
-      {termo && (
-        <div className="px-4 py-1 text-xs text-muted-foreground" role="status">
-          {t("Resultados nas mensagens carregadas")}: {resultados.size}
-        </div>
-      )}
       <div ref={scrollerRef} role="region" aria-label={t("Mensagens da conversa")} tabIndex={0}
         data-paginas-do-historico={q.data?.pages.length ?? 0}
         onScroll={scroll.onScroll} onWheel={scroll.onWheel} onTouchMove={scroll.onTouchMove}
@@ -409,32 +414,23 @@ export function ChatThread({
         // Design "Órbita": o `.chat__thread` do protótipo — 16px de respiro em
         // volta (24px em cima/embaixo a partir do `lg`); as laterais (16/32px)
         // e o vão de 10px entre itens moram em cada item do fio.
-        className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain py-3 lg:py-5">
-        <div ref={contentRef}>
+        className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain bg-linear-to-b from-[#fbfcff] to-[#f4f8ff] dark:bg-none dark:bg-[#0f183d]">
+        <div ref={contentRef} className="flex flex-col gap-[11px] px-[22px] py-[22px] max-md:px-3.5 max-md:py-4">
         {q.hasNextPage && (
           <div className="flex justify-center py-2">
             <Button
               size="sm"
+              className="text-[15px] text-cta-forte"
               variant="ghost"
               onClick={() => { scroll.beforeLoadOlder(); q.fetchNextPage(); }}
               disabled={q.isFetchingNextPage}
             >
-              {q.isFetchingNextPage ? t("Carregando…") : t("Carregar mais antigas")}
+              {q.isFetchingNextPage ? t("Carregando…") : t("Ver mensagens anteriores")}
             </Button>
           </div>
         )}
 
-        {groups.map((g) => (
-          <div key={g.key}>
-            {/* O separador de dia é o `.day-sep` do protótipo: pílula em fonte
-                mono, caixa alta, sobre a superfície elevada. Continua grudado no
-                topo enquanto o dia rola. */}
-            <div className="sticky top-0 z-10 flex justify-center py-[5px]">
-              <span className="rounded-full bg-surface-elevated px-2.5 py-1.5 font-mono text-[11px] leading-none font-semibold tracking-[0.06em] text-text-subtle uppercase">
-                {dayLabel(g.date, t, localeDaData)}
-              </span>
-            </div>
-            {g.items.map((item) =>
+        {items.map((item) =>
               item.kind === "passagem" ? (
                 <PassagemCard
                   key={`passagem-${item.data.id}`}
@@ -470,8 +466,9 @@ export function ChatThread({
                   message={item.data}
                   agora={agora}
                   searchMatch={resultados.has(item.data.id)}
+                  nomeDoContato={nomeDoContato}
                   debugCitations={debugCitations}
-                  destacada={citadaDestacada === item.data.id}
+                  destacada={citadaDestacada === item.data.id || emFoco === item.data.id}
                   onIrParaCitada={irParaCitada}
                   onResponder={onResponder}
                   onEncaminhar={onEncaminhar}
@@ -508,9 +505,7 @@ export function ChatThread({
                   podeReenviarDeOutros={canManage}
                 />
               ),
-            )}
-          </div>
-        ))}
+        )}
 
         <div ref={bottomRef} />
         </div>

@@ -35,7 +35,7 @@ function guarda(evento: string, payload: unknown, repo = REPO, ator = "melgarafa
       // Herda o ambiente (ProcessEnv exige NODE_ENV) e SOBRESCREVE as quatro que a
       // guarda lê — no CI elas existem e descreveriam o job de verdade (num PR do
       // dependabot, GITHUB_ACTOR já viria `dependabot[bot]`).
-      // ArvisX: a guarda lê uma QUINTA, `DESKCOMM_REPO_ESPERADO`, e o executor
+      // EasyConnect: a guarda lê uma QUINTA, `DESKCOMM_REPO_ESPERADO`, e o executor
       // próprio a grava no `.env` do runner (é como ele aceita o fork). Herdada,
       // ela trocaria o repositório esperado pelo do fork e a guarda recusaria os
       // casos "de dentro"; apagada, vale o padrão que este arquivo mede.

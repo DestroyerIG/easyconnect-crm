@@ -1,6 +1,6 @@
 /**
  * Os GUARDRAILS da resposta a comentário — seção 5.5 da spec
- * (`docs/arvisx/specs/agente-de-comentarios.md`), antes de gravar ou executar.
+ * (`docs/easyconnect/specs/agente-de-comentarios.md`), antes de gravar ou executar.
  *
  * Cada texto passa, na ordem; o primeiro veto derruba as AÇÕES DE TEXTO
  * (`responder_publico` e `chamar_no_privado`) e a decisão vai para a equipe

@@ -11,8 +11,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { EscolherArquivo } from "@/components/tela/EscolherArquivo";
+import { Liga } from "@/components/tela/SecaoDaTela";
 import { ProgressoDosLotes } from "@/components/importacao/ProgressoDosLotes";
 import { ErrosDaImportacao } from "@/components/importacao/ErrosDaImportacao";
 import { useImportContacts } from "@/hooks/contacts/useImportContacts";
@@ -77,7 +77,6 @@ const RESUMO_VAZIO: Resumo = { total_linhas: 0, imported: 0, skipped_duplicates:
 export function ImportContactsDialog({ open, onOpenChange, etiquetaDaLeva, aoImportar }: Props) {
   const t = useT();
   const { enviarLote, aoTerminar } = useImportContacts();
-  const inputRef = useRef<HTMLInputElement>(null);
   const cancelarRef = useRef(false);
   const [file, setFile] = useState<File | null>(null);
   const [planilha, setPlanilha] = useState<PlanilhaEmLotes | null>(null);
@@ -212,19 +211,17 @@ export function ImportContactsDialog({ open, onOpenChange, etiquetaDaLeva, aoImp
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t("Importar contatos de planilha")}</DialogTitle>
+          <DialogTitle>{t("Trazer contatos de uma planilha")}</DialogTitle>
           <DialogDescription>
             {t(
-              "Envie um arquivo .csv com cabeçalho — colunas reconhecidas: nome, telefone, email, cpf, nascimento, tags. Excel: use “Salvar como” → “CSV UTF-8”. Planilhas grandes são enviadas em lotes de 500 linhas, automaticamente.",
+              "Arquivo CSV, com uma linha por pessoa. Colunas: nome, telefone, email, cpf, nascimento e tags. No Excel, use “Salvar como CSV UTF-8”.",
             )}
           </DialogDescription>
           {etiquetaDaLeva && (
-            <p className="text-sm text-muted-foreground" data-testid="etiqueta-da-leva">
+            <p className="text-text-muted" data-testid="etiqueta-da-leva">
               {t("Todos os contatos desta planilha entram com a etiqueta")}{" "}
-              <code className="rounded-sm bg-surface px-1 py-0.5 font-mono text-xs">
-                {etiquetaDaLeva}
-              </code>
-              {t(" — é por ela que a campanha acha esta lista.")}
+              <b className="font-semibold text-text">{etiquetaDaLeva}</b>.{" "}
+              {t("É por ela que a campanha acha esta lista.")}
             </p>
           )}
         </DialogHeader>
@@ -232,43 +229,25 @@ export function ImportContactsDialog({ open, onOpenChange, etiquetaDaLeva, aoImp
         <form onSubmit={onSubmit} className="space-y-4">
           {!resumo && !enviando && (
             <>
-              <div className="space-y-2">
-                <Label htmlFor="csv-file">{t("Arquivo CSV")}</Label>
-                <Input
-                  id="csv-file"
-                  ref={inputRef}
-                  type="file"
-                  accept=".csv,text/csv"
-                  onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                />
-                {file && (
-                  <p className="text-xs text-muted-foreground">
-                    {file.name} · {(file.size / 1024).toFixed(1)} KB
-                  </p>
-                )}
-              </div>
+              <EscolherArquivo
+                id="csv-file"
+                nome={t("Arquivo CSV")}
+                aceita=".csv,text/csv"
+                arquivo={file}
+                aoEscolher={setFile}
+              />
               {/* #5296 (saída 2) — opção explícita, DESMARCADA por padrão. */}
-              <label className="flex items-start gap-2 rounded-md border border-border p-3 text-sm">
-                <input
-                  type="checkbox"
-                  className="mt-0.5 h-4 w-4"
-                  checked={acrescentarEtiquetas}
-                  onChange={(e) => setAcrescentarEtiquetas(e.target.checked)}
-                  data-testid="acrescentar-etiquetas"
-                />
-                <span>
-                  <span className="font-medium">
-                    {t("Acrescentar etiquetas aos contatos que já existem")}
-                  </span>
-                  <span className="block text-xs text-muted-foreground">
-                    {t(
-                      "Em vez de pular o contato que já está na base, as etiquetas da planilha somam às que ele já tem — nenhuma é removida.",
-                    )}
-                  </span>
-                </span>
-              </label>
+              <Liga
+                id="acrescentar-etiquetas"
+                testId="acrescentar-etiquetas"
+                nome={t("Somar as etiquetas novas a quem já está no CRM")}
+                marcado={acrescentarEtiquetas}
+                aoMudar={setAcrescentarEtiquetas}
+              >
+                {t("As etiquetas atuais continuam.")}
+              </Liga>
               <DialogFooter>
-                <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+                <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                   {t("Cancelar")}
                 </Button>
                 <Button type="submit" disabled={!file}>
@@ -289,26 +268,26 @@ export function ImportContactsDialog({ open, onOpenChange, etiquetaDaLeva, aoImp
 
           {resumo && (
             <div className="space-y-3">
-              <div className="flex flex-wrap gap-2 text-sm" data-testid="resumo-dos-contatos">
-                <span className="rounded-md bg-surface px-2 py-1">
+              <div className="grid gap-1.5" data-testid="resumo-dos-contatos">
+                <span>
                   {resumo.total_linhas} {t("linha(s) lidas")}
                 </span>
-                <span className="rounded-md px-2 py-1 font-medium">
+                <span className="font-semibold">
                   {resumo.imported} {t("importado(s)")}
                 </span>
                 {resumo.skipped_duplicates > 0 && (
-                  <span className="rounded-md bg-surface px-2 py-1">
+                  <span>
                     {resumo.skipped_duplicates} {t("já existente(s)")}
                   </span>
                 )}
                 {resumo.tagged_existing ? (
-                  <span className="rounded-md bg-surface px-2 py-1" data-testid="resumo-etiquetas">
+                  <span data-testid="resumo-etiquetas">
                     {resumo.tagged_existing} {t("já existente(s) com etiqueta acrescentada")}
-                    {resumo.tags_added ? ` · ${resumo.tags_added} ${t("etiqueta(s) acrescentada(s)")}` : null}
+                    {resumo.tags_added ? `, ${resumo.tags_added} ${t("etiqueta(s) acrescentada(s)")}` : null}
                   </span>
                 ) : null}
                 {resumo.errors.length > 0 && (
-                  <span className="rounded-md px-2 py-1 font-medium">
+                  <span className="font-semibold">
                     {resumo.errors.length} {t("com erro")}
                   </span>
                 )}
@@ -317,7 +296,7 @@ export function ImportContactsDialog({ open, onOpenChange, etiquetaDaLeva, aoImp
               {parada && !enviando && (
                 <p
                   role="alert"
-                  className="rounded-md bg-destructive/10 p-2 text-xs font-medium text-destructive"
+                  className="text-error-fg"
                 >
                   {parada.recusado ? (
                     <>
@@ -340,7 +319,7 @@ export function ImportContactsDialog({ open, onOpenChange, etiquetaDaLeva, aoImp
               )}
 
               {resultadoIncerto && (
-                <p role="status" className="text-sm">
+                <p role="status">
                   {t(
                     "Um lote ficou sem confirmação. Os totais de importados e já existentes podem não refletir o que foi gravado antes da falha. Confira os contatos antes de continuar.",
                   )}
@@ -355,7 +334,7 @@ export function ImportContactsDialog({ open, onOpenChange, etiquetaDaLeva, aoImp
                       {t("Continuar de onde parou")}
                     </Button>
                   ) : null}
-                  <Button type="button" variant="ghost" onClick={reset}>
+                  <Button type="button" variant="outline" onClick={reset}>
                     {t("Importar outro arquivo")}
                   </Button>
                   <Button type="button" onClick={() => onOpenChange(false)}>
@@ -370,7 +349,7 @@ export function ImportContactsDialog({ open, onOpenChange, etiquetaDaLeva, aoImp
             <DialogFooter>
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 onClick={() => {
                   cancelarRef.current = true;
                 }}

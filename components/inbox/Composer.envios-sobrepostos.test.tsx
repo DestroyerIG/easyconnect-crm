@@ -173,7 +173,7 @@ async function falhar(indice: number) {
 async function prepararDoisEnviosComRascunho(modo: "reply" | "note") {
   renderComposer();
   if (modo === "note") {
-    fireEvent.click(screen.getByRole("button", { name: "Nota interna" }));
+    fireEvent.click(screen.getByRole("button", { name: "Nota para a equipe" }));
   }
   await enviar("A", 1);
   await enviar("B", 2);
@@ -237,7 +237,7 @@ describe.each([
   it("CONTROLE: só A é enviado e falha → A volta antes de C", async () => {
     renderComposer();
     if (modo === "note") {
-      fireEvent.click(screen.getByRole("button", { name: "Nota interna" }));
+      fireEvent.click(screen.getByRole("button", { name: "Nota para a equipe" }));
     }
     await enviar("A", 1);
     await digitar("C");

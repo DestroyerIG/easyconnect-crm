@@ -340,7 +340,7 @@ describe("ProposalEditorClient — o que realmente sai no PATCH", () => {
       .mockResolvedValue({ data: { id: "p1", revision: 3, total_cents: 510000 } } as never);
     const post = vi.mocked(apiClient.post).mockResolvedValue({ data: {} } as never);
 
-    // ArvisX: só gerente ou administrador envia (podeRevisar).
+    // EasyConnect: só gerente ou administrador envia (podeRevisar).
     render(<ProposalEditorClient id="p1" podeEditar podeRevisar />);
     fireEvent.click(await screen.findByRole("button", { name: "Salvar" }));
     expect(patch).toHaveBeenCalledTimes(1);

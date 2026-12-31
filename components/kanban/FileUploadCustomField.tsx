@@ -3,23 +3,17 @@
 import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
 import { useT } from "@/hooks/i18n/useT";
-import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  FileText,
-  Image as ImageIcon,
-  Upload,
-  Trash2,
-  ExternalLink,
-  Loader2,
-  Eye,
-  Download,
-} from "lucide-react";
+import { NOME_DO_CAMPO } from "@/components/tela/Campo";
+import { Button } from "@/components/ui/button";
+import { FileText, Loader2, Trash2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import type { LeadAttachment } from "@/app/api/v1/leads/[id]/attachments/route";
 
 interface Props {
@@ -124,8 +118,8 @@ export function FileUploadCustomField({
 
       toast.success(
         selectedFiles.length === 1
-          ? t("Arquivo anexado com sucesso!")
-          : t("{n} arquivos anexados com sucesso!").replace("{n}", String(selectedFiles.length)),
+          ? t("Arquivo anexado.")
+          : t("{n} arquivos anexados.").replace("{n}", () => String(selectedFiles.length)),
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : t("Erro desconhecido");
@@ -192,219 +186,143 @@ export function FileUploadCustomField({
     }
   }
 
+  const enderecoDe = (file: LeadAttachment) =>
+    file.url || (leadId ? `/api/v1/leads/${leadId}/attachments/${file.id}/media` : "");
+  const idDoCampo = `arquivo-${fieldKey}`;
+
   return (
     <div
       onDragOver={handleDragOver}
       onDragEnter={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`space-y-2 md:col-span-2 rounded-md border p-3 transition-colors ${
-        isDragging
-          ? "border-primary bg-primary/10 ring-2 ring-primary/20"
-          : "border-border bg-card/40"
-      }`}
+      className="grid min-w-0 gap-2 md:col-span-2"
     >
-      <div className="flex items-center justify-between">
-        <Label className="text-xs font-semibold text-text">
+      {label && (
+        <p className={cn(NOME_DO_CAMPO, "mb-0")}>
           {label}
-          {required && <span className="ml-1 text-error-fg">*</span>}
-        </Label>
-        <span className="text-[11px] text-text-muted">
-          {files.length} {files.length === 1 ? t("arquivo") : t("arquivos")}
-        </span>
-      </div>
+          {!required && ` (${t("opcional")})`}
+        </p>
+      )}
 
-      {/* Lista de Arquivos Anexados */}
       {files.length > 0 && (
-        <div className="space-y-1.5 pt-1">
+        <ul>
           {files.map((file) => {
-            const isImage = file.type?.startsWith("image/");
-            const isPdf = file.type === "application/pdf";
-            const fileUrl =
-              file.url ||
-              (leadId ? `/api/v1/leads/${leadId}/attachments/${file.id}/media` : "");
-
+            const fileUrl = enderecoDe(file);
+            const daParaVer = file.type?.startsWith("image/") || file.type === "application/pdf";
             return (
-              <div
+              <li
                 key={file.id}
-                className="flex items-center justify-between gap-2 rounded-md border border-border/80 bg-background/80 px-2.5 py-1.5 text-xs shadow-sm"
+                className="flex min-h-[56px] flex-wrap items-center gap-x-3 gap-y-1 border-b border-border py-2 last:border-b-0"
               >
-                <div className="flex items-center gap-2 min-w-0">
-                  {isImage ? (
-                    <ImageIcon className="h-4 w-4 shrink-0 text-sky-500" />
-                  ) : (
-                    <FileText className="h-4 w-4 shrink-0 text-amber-500" />
-                  )}
-                  <span className="truncate font-medium text-text" title={file.name}>
-                    {file.name}
-                  </span>
-                  <span className="shrink-0 text-[10px] text-text-muted">
-                    ({formatBytes(file.size)})
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-1 shrink-0">
-                  {/* Botão de Visualização / Preview em Modal (Prioridade 2) */}
-                  {(isPdf || isImage) && fileUrl && (
-                    <button
+                <span className="min-w-0 flex-1 basis-40">
+                  <span className="block font-semibold wrap-anywhere">{file.name}</span>
+                  <span className="block text-sm text-text-muted">{formatBytes(file.size)}</span>
+                </span>
+                <span className="flex flex-none items-center gap-1">
+                  {daParaVer && fileUrl && (
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="max-md:min-h-11"
                       onClick={() => setPreviewAttachment({ ...file, url: fileUrl })}
-                      className="inline-flex items-center gap-1 rounded-md p-1 text-text-muted hover:text-primary hover:bg-muted"
-                      title={t("Visualizar documento")}
                     >
-                      <Eye className="h-3.5 w-3.5" />
-                    </button>
+                      {t("Ver")}
+                    </Button>
                   )}
-
-                  {/* Link Externo / Download Direto */}
                   {fileUrl && (
-                    <a
-                      href={fileUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-md p-1 text-text-muted hover:text-text hover:bg-muted"
-                      title={t("Abrir em nova aba / Baixar")}
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
+                    <Button asChild variant="ghost" size="sm" className="max-md:min-h-11">
+                      <a href={fileUrl} target="_blank" rel="noopener noreferrer">
+                        {t("Abrir")}
+                      </a>
+                    </Button>
                   )}
-
                   {!disabled && (
                     <button
                       type="button"
                       onClick={() => handleRemove(file.id)}
-                      className="rounded-md p-1 text-error-fg hover:bg-error-fg/10"
+                      className="grid size-9 place-items-center rounded-sm text-error-fg hover:bg-error-bg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden max-md:size-11"
+                      aria-label={t("Remover arquivo")}
                       title={t("Remover arquivo")}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="size-4" aria-hidden />
                     </button>
                   )}
-                </div>
-              </div>
+                </span>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
 
-      {/* Área de Drop & Botão de Upload */}
       {!disabled && (
-        <div className="pt-1">
+        <div>
           <input
+            id={idDoCampo}
             ref={fileInputRef}
             type="file"
             multiple
             accept="application/pdf,image/png,image/jpeg,image/webp,image/jpg"
-            className="hidden"
+            className="peer sr-only"
+            aria-label={label || t("Arquivos")}
             onChange={handleFileSelected}
-            disabled={isUploading || disabled}
+            disabled={isUploading}
           />
-
-          <div
-            onClick={() => !isUploading && fileInputRef.current?.click()}
-            className={`flex flex-col items-center justify-center gap-1.5 rounded-md border border-dashed py-3 px-4 text-center cursor-pointer transition-colors ${
-              isDragging
-                ? "border-primary bg-primary/15 text-primary"
-                : "border-border/80 hover:border-primary/50 hover:bg-muted/40 text-text-muted"
-            } ${isUploading ? "opacity-60 cursor-not-allowed" : ""}`}
-          >
-            {isUploading ? (
-              <div className="flex items-center gap-2 text-xs font-medium text-primary">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span>{t("Enviando arquivo(s)…")}</span>
-              </div>
-            ) : isDragging ? (
-              <div className="flex items-center gap-2 text-xs font-semibold text-primary">
-                <Upload className="h-4 w-4 animate-bounce" />
-                <span>{t("Solte os arquivos aqui para enviar")}</span>
-              </div>
-            ) : (
-              <div className="flex flex-col items-center gap-1">
-                <div className="flex items-center gap-1.5 text-xs font-medium text-text">
-                  <Upload className="h-3.5 w-3.5 text-text-muted" />
-                  <span>{t("Arraste arquivos aqui ou clique para selecionar")}</span>
-                </div>
-                <span className="text-[10px] text-text-muted">
-                  {t("PDF, PNG, JPG ou WebP (até 50 MB)")}
-                </span>
-              </div>
+          <label
+            htmlFor={idDoCampo}
+            className={cn(
+              "quina grid min-h-[92px] cursor-pointer place-content-center justify-items-center border-2 border-dashed border-accent-300 bg-accent-50 px-4 py-4 text-center peer-focus-visible:ring-2 peer-focus-visible:ring-ring hover:bg-cta-leve dark:border-border-control dark:bg-accent-soft",
+              isDragging && "border-cta bg-cta-leve",
+              isUploading && "cursor-wait opacity-60",
             )}
-          </div>
+          >
+            <b className="flex items-center gap-2 font-display text-lg leading-tight font-semibold text-cta-forte">
+              {isUploading && <Loader2 className="size-4 animate-spin" aria-hidden />}
+              {isUploading
+                ? t("Enviando…")
+                : isDragging
+                  ? t("Solte aqui")
+                  : files.length > 0
+                    ? t("Escolher mais arquivos")
+                    : t("Escolher arquivos")}
+            </b>
+            <small className="text-sm text-text-muted">{t("Ou arraste até aqui. PDF ou imagem, até 50 MB.")}</small>
+          </label>
         </div>
       )}
 
-      {/* Modal de Pré-Visualização de Documentos (PDF / Imagem) */}
-      <Dialog
-        open={!!previewAttachment}
-        onOpenChange={(aberto) => !aberto && setPreviewAttachment(null)}
-      >
-        <DialogContent className="max-w-4xl w-[95vw] max-h-[92vh] flex flex-col p-4 rounded-md">
-          <DialogHeader className="flex flex-row items-center justify-between pb-2 border-b border-border/80">
-            <div className="flex items-center gap-2 min-w-0 pr-4">
-              {previewAttachment?.type?.startsWith("image/") ? (
-                <ImageIcon className="h-4 w-4 shrink-0 text-sky-500" />
-              ) : (
-                <FileText className="h-4 w-4 shrink-0 text-amber-500" />
-              )}
-              <DialogTitle className="text-sm font-semibold truncate text-text">
-                {previewAttachment?.name}
-              </DialogTitle>
-              {previewAttachment?.size ? (
-                <span className="shrink-0 text-xs text-text-muted font-normal">
-                  ({formatBytes(previewAttachment.size)})
-                </span>
-              ) : null}
-            </div>
-
-            {previewAttachment?.url && (
-              <a
-                href={previewAttachment.url}
-                download={previewAttachment.name}
-                className="inline-flex items-center gap-1.5 text-xs font-medium rounded-md px-2.5 py-1.5 bg-muted hover:bg-muted/80 text-text transition-colors mr-6"
-                title={t("Baixar arquivo")}
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>{t("Baixar")}</span>
-              </a>
-            )}
+      <Dialog open={!!previewAttachment} onOpenChange={(aberto) => !aberto && setPreviewAttachment(null)}>
+        <DialogContent className="flex max-h-[92dvh] max-w-4xl flex-col" aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>{previewAttachment?.name}</DialogTitle>
           </DialogHeader>
-
-          <div className="flex-1 w-full overflow-hidden flex items-center justify-center min-h-[50vh] pt-2">
+          <div className="flex min-h-[50vh] w-full flex-1 items-center justify-center overflow-auto">
             {previewAttachment?.type?.startsWith("image/") ? (
-              <div className="flex items-center justify-center w-full h-full p-2 bg-muted/20 rounded-md overflow-auto">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={previewAttachment.url}
-                  alt={previewAttachment.name}
-                  className="max-h-[75vh] w-auto max-w-full object-contain rounded-md shadow-sm"
-                />
-              </div>
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={previewAttachment.url}
+                alt={previewAttachment.name}
+                className="max-h-[70vh] w-auto max-w-full object-contain"
+              />
             ) : previewAttachment?.type === "application/pdf" ? (
-              <div className="w-full h-[75vh] rounded-md overflow-hidden border border-border bg-muted/10">
-                <iframe
-                  src={previewAttachment.url}
-                  title={previewAttachment.name}
-                  className="w-full h-full border-0 rounded-md"
-                />
-              </div>
+              <iframe src={previewAttachment.url} title={previewAttachment.name} className="h-[70vh] w-full border-0" />
             ) : (
-              <div className="flex flex-col items-center justify-center gap-3 p-8 text-center text-text-muted">
-                <FileText className="h-12 w-12 text-muted-foreground" />
-                <p className="text-sm">
-                  {t("Pré-visualização indisponível para este formato.")}
-                </p>
-                {previewAttachment?.url && (
-                  <a
-                    href={previewAttachment.url}
-                    download={previewAttachment.name}
-                    className="inline-flex items-center gap-1.5 rounded-md px-3 py-2 bg-primary text-primary-foreground text-xs font-medium shadow-sm hover:bg-primary/90"
-                  >
-                    <Download className="h-4 w-4" />
-                    <span>{t("Baixar arquivo para visualizar")}</span>
-                  </a>
-                )}
-              </div>
+              <p className="flex items-center gap-2 text-text-muted">
+                <FileText className="size-5" aria-hidden />
+                {t("Não dá para ver este tipo de arquivo aqui. Baixe para abrir.")}
+              </p>
             )}
           </div>
+          {previewAttachment?.url && (
+            <DialogFooter>
+              <Button asChild variant="outline">
+                <a href={previewAttachment.url} download={previewAttachment.name}>
+                  {t("Baixar")}
+                </a>
+              </Button>
+            </DialogFooter>
+          )}
         </DialogContent>
       </Dialog>
     </div>

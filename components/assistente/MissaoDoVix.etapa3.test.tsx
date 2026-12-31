@@ -1,5 +1,5 @@
 /**
- * A ETAPA 3 DO ONBOARDING (protótipo `docs/arvisx/prototipo/vix-painel/onboarding-visual.html`):
+ * A ETAPA 3 DO ONBOARDING (protótipo `docs/easyconnect/prototipo/vix-painel/onboarding-visual.html`):
  * o mapa de estações que acende, o "Faz pra mim" só onde o Vix consegue fazer, o
  * balão ao lado do botão aceso sem cobri-lo, o cartão do funil em lista e o
  * fechamento com o funil e a primeira resposta da IA.

@@ -68,7 +68,7 @@ describe("consentimento de telemetria no primeiro install", () => {
     expect(template).toContain("# SENTRY_DSN=");
   });
 
-  // ArvisX: o caso "VPS" do upstream saiu. O install.sh da ArvisX não oferece
+  // EasyConnect: o caso "VPS" do upstream saiu. O install.sh da EasyConnect não oferece
   // Sentry da comunidade — pede só o DSN do próprio operador ("Relatórios de
   // erro (opcional)"), sem a pergunta "Enviar relatórios de erro anonimizados?".
   // O texto sobre a gravação mascarada só faz sentido no instalador local, que
@@ -89,7 +89,7 @@ describe("consentimento de telemetria no primeiro install", () => {
   it("o instalador grava o token do 'sim' e nunca a chave vazia", () => {
     expect(install).toContain('if [ -z "${SENTRY_DSN+x}" ]; then');
     expect(install).toContain('SENTRY_DSN="off"');
-    // ArvisX CRM: não há Sentry da comunidade — a pergunta só aceita o DSN do
+    // EasyConnect CRM: não há Sentry da comunidade — a pergunta só aceita o DSN do
     // próprio operador, e Enter grava `off` explícito.
     expect(install).toContain('SENTRY_DSN="$_tel"');
     expect(install).not.toContain('SENTRY_DSN=""');
@@ -99,7 +99,7 @@ describe("consentimento de telemetria no primeiro install", () => {
   it("a documentação do template explica as três escolhas persistentes", () => {
     expect(template).toContain("O install.sh pergunta na primeira instalação");
     expect(template).toContain("SENTRY_DSN=off");
-    // ArvisX CRM: vazio também é desligado (lib/sentry/dsn.ts), e o template diz isso.
+    // EasyConnect CRM: vazio também é desligado (lib/sentry/dsn.ts), e o template diz isso.
     expect(template).toContain("SENTRY_DSN=             → também desligado");
     expect(template).not.toContain("Sentry da comunidade (erros");
     expect(template).toContain("SENTRY_DSN=<seu-dsn>");

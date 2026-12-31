@@ -1,7 +1,7 @@
 /**
  * DSN do Sentry com opt-in em runtime.
  *
- * No ArvisX CRM o padrão é DESLIGADO: sem `SENTRY_DSN`, nada é enviado. O upstream
+ * No EasyConnect CRM o padrão é DESLIGADO: sem `SENTRY_DSN`, nada é enviado. O upstream
  * (DeskcommCRM) mandava, por padrão, os erros para o Sentry da comunidade DELE —
  * stack trace, URL e contexto de um CRM com dados de clientes saindo para um
  * terceiro sem ninguém ter decidido (risco LGPD). Quem hospeda liga pelo `.env`,
@@ -11,7 +11,7 @@
  *   SENTRY_DSN=off               → desligado (forma explícita, continua valendo)
  *   SENTRY_DSN=<seu-dsn>         → manda os erros pro SEU Sentry
  *   SENTRY_DSN=comunidade        → desligado TAMBÉM (o token do upstream #4936 resolve
- *                                  para `DEFAULT_SENTRY_DSN`, que no ArvisX não existe)
+ *                                  para `DEFAULT_SENTRY_DSN`, que no EasyConnect não existe)
  *
  * Do upstream (#4936) fica a regra de que o vazio DESLIGA e o token `comunidade`
  * como única porta para o DSN do projeto. Como aqui não há DSN do projeto, o
@@ -23,7 +23,7 @@
  */
 
 /**
- * DSN do "Sentry da comunidade". No ArvisX NÃO existe um: fica `undefined`, e
+ * DSN do "Sentry da comunidade". No EasyConnect NÃO existe um: fica `undefined`, e
  * por isso `isCommunityDsn` nunca é verdadeiro e `resolveSentryDsn` nunca cai
  * nele. O nome continua exportado porque `sentry.server.config.ts` e o worker o
  * comparam para escolher a linha de boot; com `undefined` esse ramo não é
@@ -56,7 +56,7 @@ export function resolveSentryDsn(value: string | undefined | null): string | und
  * porque aí o dado não sai da infraestrutura de quem é dono dele.
  */
 export function isCommunityDsn(dsn: string | undefined): boolean {
-  // Sem DSN da comunidade (ArvisX), ninguém é "comunidade": quem configura
+  // Sem DSN da comunidade (EasyConnect), ninguém é "comunidade": quem configura
   // `SENTRY_DSN` aponta para o próprio Sentry e recebe tudo.
   return DEFAULT_SENTRY_DSN !== undefined && dsn === DEFAULT_SENTRY_DSN;
 }

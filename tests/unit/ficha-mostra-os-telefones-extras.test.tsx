@@ -1,20 +1,18 @@
 /**
  * A FICHA MOSTRA OS TELEFONES EXTRAS (Spec 31, B1, item 3; tela de B2, item 7).
  *
- * O cartão "Telefones" lista o principal e cada extra com tipo, WhatsApp, rótulo
- * e, quando veio de uma junção de fichas, a origem; a linha "Telefones" da
- * Visão geral resume os números. Quem tem papel `agent` ou acima vê as ações
- * (no "⋯" de cada número, como no protótipo); quem só lê, não.
+ * O cartão "Telefones" da aba Dados lista o principal e cada extra com tipo,
+ * WhatsApp, rótulo e, quando veio de uma junção de fichas, a origem. Quem tem
+ * papel `agent` ou acima toca no número para editar; quem só lê, não.
  *
  * Mesmo molde de `ficha-mostra-a-origem-da-campanha.test.tsx`: a ficha renderiza
  * com um contato controlado pelo teste, e o controle de vacuidade garante que o
  * título apareceu antes de se afirmar a ausência de qualquer coisa.
  *
  * ─── SABOTAGEM (o que faz este arquivo ficar vermelho) ─────────────────────
- * - Tirar o `BlocoDeTelefones` (a ficha volta a mostrar só o principal): o caso
+ * - Tirar os extras de `TelefonesDaFicha`: o caso
  *   "mostra o extra" cai.
  * - Trocar o rótulo de origem `fusao` por nada: o caso "veio da junção" cai.
- * - Editar o bloco (B2): os casos de papel e de "Tornar principal" abaixo caem.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, within } from "@testing-library/react";
@@ -88,7 +86,7 @@ function abrirFicha(extra: Partial<Contact>) {
   contato = { ...BASE, ...extra };
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const comQuery = (ui: ReactNode) => <QueryClientProvider client={qc}>{ui}</QueryClientProvider>;
-  render(comQuery(<ContactDetailClient contactId="c-1" />));
+  render(comQuery(<ContactDetailClient contactId="c-1" abaInicial="dados" />));
   // Controle de vacuidade: a ficha renderizou.
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Joana");
 }
@@ -101,14 +99,10 @@ function digitosDoTextoDe(elemento: HTMLElement): string {
 /** O cartão "Telefones" (protótipo `#/contatos/c1`). */
 const cartao = () => screen.getByTestId("telefones-da-ficha");
 
-/** A linha "Telefones" da Visão geral. */
-const resumo = () => screen.getByText("Telefones", { selector: "dt" }).parentElement as HTMLElement;
-
-/** Abre o "⋯" do N-ésimo número do cartão (0 = principal) e devolve o menu. */
-function abrirAcoes(indice: number): HTMLElement {
-  const gatilho = within(cartao()).getAllByRole("button", { name: "Ações do telefone" })[indice]!;
-  fireEvent.pointerDown(gatilho, { button: 0, ctrlKey: false, pointerType: "mouse" });
-  return screen.getByRole("menu");
+/** Abre a janela do telefone da linha pedida (`principal` ou o id do extra). */
+function abrirTelefone(chave: string): HTMLElement {
+  fireEvent.click(within(screen.getByTestId(`telefone-${chave}`)).getByRole("button"));
+  return screen.getByRole("dialog");
 }
 
 describe("a ficha do contato mostra os telefones extras", () => {
@@ -128,15 +122,12 @@ describe("a ficha do contato mostra os telefones extras", () => {
     });
 
     const bloco = cartao();
-    expect(digitosDoTextoDe(bloco)).toContain("5511999998888");
-    expect(digitosDoTextoDe(bloco)).toContain("5521977776666");
+    expect(digitosDoTextoDe(bloco)).toContain("11999998888");
+    expect(digitosDoTextoDe(bloco)).toContain("21977776666");
     expect(bloco).toHaveTextContent("Principal");
     expect(bloco).toHaveTextContent("Trabalho");
     expect(bloco).toHaveTextContent("WhatsApp: não sabemos");
     expect(bloco).toHaveTextContent("Veio da junção de fichas");
-    // A Visão geral resume os dois números.
-    expect(digitosDoTextoDe(resumo())).toContain("5511999998888");
-    expect(digitosDoTextoDe(resumo())).toContain("5521977776666");
   });
 
   it("o rótulo do extra promovido aparece no principal (#4242, item 2)", () => {
@@ -148,13 +139,11 @@ describe("a ficha do contato mostra os telefones extras", () => {
     expect(cartao()).toHaveTextContent("Casa");
   });
 
-  it("sem extra: o número aparece com o tipo, no cartão e na Visão geral", () => {
+  it("sem extra: o número aparece com o tipo, no cartão", () => {
     abrirFicha({ additional_phones: [] });
 
-    expect(digitosDoTextoDe(cartao())).toContain("5511999998888");
+    expect(digitosDoTextoDe(cartao())).toContain("11999998888");
     expect(cartao()).toHaveTextContent("Celular");
-    expect(digitosDoTextoDe(resumo())).toContain("5511999998888");
-    expect(resumo()).toHaveTextContent("Celular");
   });
 });
 
@@ -174,26 +163,26 @@ describe("a ficha editável por papel (Spec 31, B2, item 7)", () => {
     ORG.role = papelOriginal;
   });
 
-  it("agent ou acima: o extra tem 'Tornar principal' e o principal não tem", () => {
+  it("agent ou acima: o extra pode virar principal e o principal não oferece isso", () => {
     ORG.role = "agent";
     abrirFicha({ additional_phones: [extraBase] });
 
     expect(within(cartao()).getByRole("button", { name: "Adicionar telefone" })).toBeInTheDocument();
-    // Sabotagem: mostrar "Tornar principal" também no principal faz este caso cair.
-    expect(within(abrirAcoes(0)).queryByRole("menuitem", { name: "Tornar principal" })).toBeNull();
-    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
-    expect(within(abrirAcoes(1)).getByRole("menuitem", { name: "Tornar principal" })).toBeInTheDocument();
+    // Sabotagem: mostrar "Usar como principal" também no principal faz este caso cair.
+    const janela = abrirTelefone("principal");
+    expect(within(janela).queryByRole("switch")).toBeNull();
+    fireEvent.click(within(janela).getByRole("button", { name: "Cancelar" }));
+    expect(within(abrirTelefone("ex-1")).getByRole("switch", { name: /Usar como principal/ })).toBeInTheDocument();
   });
 
-  it("remover o principal com extra existente: item desabilitado, com a dica", () => {
+  it("remover o principal com extra existente: não oferece remover, e diz por quê", () => {
     ORG.role = "agent";
     abrirFicha({ additional_phones: [extraBase] });
 
-    const menu = abrirAcoes(0);
-    const remover = within(menu).getByRole("menuitem", { name: /Remover/ });
-    // Sabotagem: tirar o `disabled` do item do principal faz este caso cair.
-    expect(remover).toHaveAttribute("aria-disabled", "true");
-    expect(remover).toHaveTextContent("Torne outro número principal antes de remover este.");
+    const janela = abrirTelefone("principal");
+    // Sabotagem: oferecer "Remover" no principal faz este caso cair.
+    expect(within(janela).queryByRole("button", { name: "Remover" })).toBeNull();
+    expect(janela).toHaveTextContent("Para remover este, torne outro número principal antes.");
   });
 
   it("só leitura (viewer): nenhuma ação de editar aparece", () => {
@@ -202,8 +191,7 @@ describe("a ficha editável por papel (Spec 31, B2, item 7)", () => {
 
     const bloco = cartao();
     // Sabotagem: deixar de checar o papel na ficha faz este caso encontrar botões.
-    expect(within(bloco).queryByRole("button", { name: "Ações do telefone" })).toBeNull();
-    expect(within(bloco).queryByRole("button", { name: "Adicionar telefone" })).toBeNull();
+    expect(within(bloco).queryAllByRole("button")).toHaveLength(0);
     expect(bloco).toHaveTextContent("Trabalho");
   });
 });

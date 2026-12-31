@@ -17,7 +17,7 @@ import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 export const dynamic = "force-dynamic";
 
 /**
- * IA › EQUIPE PRONTA (ArvisX, migration 9808) — os quatro agentes prontos do
+ * IA › EQUIPE PRONTA (EasyConnect, migration 9808) — os quatro agentes prontos do
  * plano que libera esta tela.
  *
  * A página lê, no servidor, o estado da equipe e o que a empresa já tem para

@@ -58,7 +58,7 @@ describe("traço do turno — recusa da ferramenta não é ok (#4342)", () => {
     expect(devolvido).toMatchObject({ erro: "sem_destino" });
   });
 
-  // Integração ArvisX: o traço do ArvisX separa a RECUSA DE NEGÓCIO (`recusado`)
+  // Integração EasyConnect: o traço do EasyConnect separa a RECUSA DE NEGÓCIO (`recusado`)
   // da falha (`falhou`), e `{ permitido: false, motivo }` é recusa de negócio
   // (`lib/agent-engine/agent/traco-do-turno.test.ts`, "escopo recusado"). O que
   // este teste prende continua valendo: NÃO é `ok`, e o código vai no traço.

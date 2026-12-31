@@ -2,7 +2,6 @@
 import type React from "react";
 import { useTransition } from "react";
 import { useUser, useAuth, useActiveOrg } from "@/hooks/auth/AuthProvider";
-import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,30 +40,21 @@ function initials(name: string | null, email: string): string {
 }
 
 /**
- * `lugar`: "topo" é o cabeçalho do celular; "menu" é o rodapé da coluna do menu
- * no computador (protótipo "Órbita": avatar, nome e organização numa linha, e o
- * menu da conta abre para cima); "trilho" é o menu recolhido de 64px, em coluna.
- * Idioma e tema continuam a um clique, ao lado do avatar, nos três lugares — no
- * menu e no trilho o botão da conta vem primeiro (`order-first`).
+ * `lugar`: "topo" é o cabeçalho do celular, com idioma e tema ao lado do avatar;
+ * "barra" é a barra do topo no computador: só o avatar, e o resto dentro do menu.
  */
-export function UserMenu({ lugar = "topo" }: { lugar?: "topo" | "menu" | "trilho" }) {
+export function UserMenu({ lugar = "topo" }: { lugar?: "topo" | "barra" }) {
   const t = useT();
   const user = useUser();
-  const org = useActiveOrg();
   const { signOut } = useAuth();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const convite = useConviteDeInstalacao();
 
-  if (lugar === "menu") return <ContaNoMenu />;
+  if (lugar === "barra") return <ContaNaBarra />;
 
   return (
-    <div
-      className={cn(
-        "flex items-center gap-2",
-        lugar === "trilho" && "flex-col gap-1",
-      )}
-    >
+    <div className="flex items-center gap-2">
       <SeletorDeIdioma />
       {/*
         ABAIXO DE 360px O TEMA SAI DO TOPO, E ISSO É O QUE LIBERTA A BUSCA.
@@ -82,14 +72,14 @@ export function UserMenu({ lugar = "topo" }: { lugar?: "topo" | "menu" | "trilho
         em `prefers-color-scheme` e a preferência salva vale; em 360px ou mais
         o botão segue na tela.
       */}
-      <ThemeToggle className={lugar === "topo" ? "max-[359px]:hidden" : undefined} />
+      <ThemeToggle className="max-[359px]:hidden" />
       <DropdownMenu>
         {
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
               size="icon"
-              className={cn("rounded-full", lugar === "trilho" && "order-first")}
+              className="rounded-full"
               aria-label={`${t("Menu do usuário")}: ${initials(user.full_name, user.email)}`}
             >
               <Avatar className="h-8 w-8">
@@ -100,8 +90,7 @@ export function UserMenu({ lugar = "topo" }: { lugar?: "topo" | "menu" | "trilho
           </DropdownMenuTrigger>
         }
         <DropdownMenuContent
-          align={lugar === "topo" ? "end" : "start"}
-          side={lugar === "topo" ? undefined : "right"}
+          align="end"
           className="min-w-[220px]"
         >
           <DropdownMenuLabel>
@@ -217,13 +206,10 @@ export function UserMenu({ lugar = "topo" }: { lugar?: "topo" | "menu" | "trilho
 }
 
 /**
- * O cartão da conta no pé do menu, como no protótipo (`.nav__me`): avatar com o
- * ponto de "online", nome e empresa, e o botão "…" que abre o menu da conta com
- * Meu perfil, Notificações, Trocar de empresa, Alternar tema, Idioma, Modo
- * administrador, Ajuda, Admin da plataforma e Sair. Idioma e tema, que antes
- * eram botões ao lado do avatar, moram dentro deste menu (rodada de fidelidade).
+ * A conta na barra do topo do computador: o avatar abre o menu com perfil,
+ * notificações, empresa, tema, idioma, administração, ajuda e sair.
  */
-function ContaNoMenu() {
+function ContaNaBarra() {
   const t = useT();
   const user = useUser();
   const org = useActiveOrg();
@@ -235,6 +221,8 @@ function ContaNoMenu() {
   const idioma = useIdioma();
   const emVigor = idiomaVisivelPorCodigo(idioma);
   const aplicar = useAplicarIdioma();
+  // A mesma condição do `TenantSwitcher`: sem outra empresa, o item não teria o que abrir.
+  const podeTrocarDeEmpresa = user.organizations.length > 1 || user.is_platform_admin;
   const alternarTema = () => setTheme(theme === "dark" ? "light" : "dark");
   // O mesmo atalho do botão de tema (Cmd/Ctrl+Shift+L), agora que o botão mora no menu.
   useHotkeys("mod+shift+l", alternarTema, { preventDefault: true }, [theme]);
@@ -261,20 +249,6 @@ function ContaNoMenu() {
   const item = "flex min-h-[38px] items-center gap-2.5 px-2.5 text-sm text-text [&>svg]:text-text-subtle";
 
   return (
-    <div className="flex w-full min-w-0 items-center gap-2.5 px-2 py-2.5">
-      <span className="relative shrink-0">
-        <Avatar className="h-7 w-7">
-          {user.avatar_url && <AvatarImage src={user.avatar_url} alt="" />}
-          <AvatarFallback className="font-display text-[10.5px]">{initials(user.full_name, user.email)}</AvatarFallback>
-        </Avatar>
-        <span aria-hidden className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full bg-success ring-2 ring-sidebar" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="text-[13px] leading-[1.2] font-semibold text-sidebar-active-foreground">
-          {user.full_name ?? user.email}
-        </div>
-        {org?.name ? <div className="text-xs text-sidebar-muted">{org.name}</div> : null}
-      </div>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
@@ -282,12 +256,22 @@ function ContaNoMenu() {
             aria-label={t("Menu do usuário")}
             title={t("Menu do usuário")}
             data-testid="menu-da-conta"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-text hover:bg-surface-elevated"
+            className="ml-1 grid size-10 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-white/15"
           >
-            <IconeDoMenu nome="more" pequeno />
+            <Avatar className="size-8">
+              {user.avatar_url && <AvatarImage src={user.avatar_url} alt="" />}
+              <AvatarFallback className="bg-white font-display text-xs font-semibold text-accent-900">
+                {initials(user.full_name, user.email)}
+              </AvatarFallback>
+            </Avatar>
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent side="top" align="start" className="min-w-[220px]">
+        <DropdownMenuContent align="end" className="min-w-[240px]">
+          <DropdownMenuLabel>
+            <span className="block text-sm font-semibold">{user.full_name ?? user.email}</span>
+            {org?.name ? <span className="block text-xs font-normal text-text-muted">{org.name}</span> : null}
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
           <DropdownMenuItem asChild className={item}>
             <Link href="/app/settings/profile" onClick={irPara("/app/settings/profile")}>
               <IconeDoMenu nome="user" />
@@ -300,6 +284,7 @@ function ContaNoMenu() {
               {t("Notificações")}
             </Link>
           </DropdownMenuItem>
+          {podeTrocarDeEmpresa ? (
           <DropdownMenuItem
             className={item}
             onSelect={() => {
@@ -312,6 +297,7 @@ function ContaNoMenu() {
             <IconeDoMenu nome="building" />
             {t("Trocar de empresa")}
           </DropdownMenuItem>
+          ) : null}
           <DropdownMenuItem className={item} onSelect={alternarTema} data-testid="alternar-tema" suppressHydrationWarning>
             <IconeDoMenu nome="moon" />
             {t("Alternar tema")}
@@ -385,6 +371,5 @@ function ContaNoMenu() {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-    </div>
   );
 }

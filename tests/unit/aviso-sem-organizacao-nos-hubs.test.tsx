@@ -50,7 +50,7 @@ const HUBS = {
 const PORTA = /Configurar minha organização/i;
 
 describe("hub aberto por conta sem organização mostra a porta para /get-started (#6449)", () => {
-  // ArvisX: os hubs da IA e de Configurações seguem o protótipo com variantes
+  // EasyConnect: os hubs da IA e de Configurações seguem o protótipo com variantes
   // próprias (`HubDaIa`, que monta o NavHub por dentro, e `HubDasConfiguracoes`),
   // então a cerca conta também essas. O caminho sai com `/` em qualquer sistema.
   it("a lista de hubs testados é a de páginas que renderizam o NavHub", () => {

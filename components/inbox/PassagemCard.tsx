@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useId } from "react";
-import { format } from "date-fns";
+import { cn } from "@/lib/utils";
+import { dataDaFala } from "@/lib/inbox/data-da-fala";
 
 import { Button } from "@/components/ui/button";
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import type { CartaoDaPassagem } from "@/lib/escalacao/cartao-da-passagem";
-import { Check, HandPalm, Warning } from "@/lib/ui/icons";
+import { Check, Warning } from "@/lib/ui/icons";
 
 interface Props {
   cartao: CartaoDaPassagem;
@@ -67,66 +68,45 @@ export function PassagemCard({ cartao, contatoId, onAssumir, assumindo }: Props)
   const t = useT();
   const localeDaData = useLocaleDeData();
   const tituloId = useId();
-  const hora = format(new Date(cartao.criadoEm), "dd/MM HH:mm", { locale: localeDaData });
-
-  if (cartao.recolhido) {
-    return (
-      <div className="flex w-full px-4 py-[5px] lg:px-8">
-        <details
-          className="w-full rounded-[10px] border border-border bg-surface-elevated px-3.5 py-2.5 text-[13px]"
-          data-testid="cartao-passagem"
-          data-passagem-recolhido="true"
-        >
-          <summary className="cursor-pointer text-xs text-muted-foreground">
-            {t(cartao.motivo)}
-            {cartao.percebidoPeloJev && <> {t("(percebido pelo Jev)")}</>} · {hora}
-          </summary>
-          <div className="mt-2">
-            <Corpo cartao={cartao} tituloId={tituloId} />
-          </div>
-        </details>
-      </div>
-    );
-  }
-
-  const emAberto = cartao.estado === "aberta";
 
   return (
-    // Design "Órbita": o `.handoff` do protótipo — cartão de ouro na largura do
-    // fio, raio 10, 14px de respiro, cabeçalho com a hora à direita.
-    <div className="flex w-full px-4 py-[5px] lg:px-8">
+    <details
+      className="group/passagem my-2 w-full text-sm text-text-muted"
+      data-testid="cartao-passagem"
+      data-passagem-estado={cartao.estado}
+      data-passagem-recolhido={cartao.recolhido ? "true" : undefined}
+    >
+      <summary
+        id={tituloId}
+        className="flex min-h-8 cursor-pointer list-none items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-2 max-md:px-3 [&::-webkit-details-marker]:hidden"
+      >
+        <i aria-hidden className={cn(TIRA, "bg-[#38bdfb]")} />
+        <span className="max-w-[70%] text-center max-md:max-w-none max-md:text-left">
+          {t("A IA chamou a equipe")}: {t(cartao.motivo).replace(/^./, (l) => l.toLocaleLowerCase())}
+          {cartao.percebidoPeloJev && <> {t("(percebido pelo Jev)")}</>}{" "}
+          <span className="font-semibold whitespace-nowrap text-cta-forte">
+            <span className="group-open/passagem:hidden">{t("Ver resumo")}</span>
+            <span className="hidden group-open/passagem:inline">{t("Fechar resumo")}</span>
+          </span>
+        </span>
+        <i aria-hidden className={cn(TIRA, "bg-cta")} />
+      </summary>
       <article
         aria-labelledby={tituloId}
-        data-testid="cartao-passagem"
-        data-passagem-estado={cartao.estado}
-        className={
-          emAberto
-            ? // Design "Órbita": a passagem em aberto é o cartão de ouro do protótipo.
-              "w-full rounded-[10px] border border-ouro-linha bg-ouro-fundo p-3.5 text-[13px]"
-            : "w-full rounded-[10px] border border-border bg-surface-elevated p-3.5 text-[13px]"
-        }
+        className="quina mt-3 border border-border bg-surface px-5 py-4 text-[15px] text-text"
       >
-        <div className="flex items-center gap-2 text-ouro-texto">
-          {/* O `hand` do `.handoff__h` do protótipo. */}
-          <HandPalm size={18} aria-hidden className="shrink-0" />
-          <h3 id={tituloId} className="min-w-0 flex-1 text-sm font-semibold text-foreground">
-            {t(cartao.titulo)}
-          </h3>
-          <span className="shrink-0 text-xs text-text-subtle">{hora}</span>
-        </div>
-
+        <p className="text-[13px] text-text-muted">{dataDaFala(cartao.criadoEm, new Date(), localeDaData, t)}</p>
         <Corpo cartao={cartao} tituloId={tituloId} />
-
-        <Rodape
-          cartao={cartao}
-          contatoId={contatoId}
-          onAssumir={onAssumir}
-          assumindo={assumindo}
-        />
+        {!cartao.recolhido && (
+          <Rodape cartao={cartao} contatoId={contatoId} onAssumir={onAssumir} assumindo={assumindo} />
+        )}
       </article>
-    </div>
+    </details>
   );
 }
+
+/** As duas tiras da passagem: ciano de quem saiu, cobalto de quem entra. */
+const TIRA = "h-1.5 flex-1 [clip-path:polygon(4px_0,100%_0,calc(100%_-_4px)_100%,0_100%)] max-md:hidden";
 
 /** As seções. Separado do invólucro porque o estado recolhido reusa exatamente isto. */
 function Corpo({ cartao, tituloId }: { cartao: CartaoDaPassagem; tituloId: string }) {

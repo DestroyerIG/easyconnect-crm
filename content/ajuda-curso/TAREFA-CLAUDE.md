@@ -1,6 +1,6 @@
-TAREFA — Arvisx CRM: página de AJUDA/TREINAMENTO do cliente, dentro do CRM
+TAREFA — EasyConnect CRM: página de AJUDA/TREINAMENTO do cliente, dentro do CRM
 
-Repo: BarrosPL/arvisx-crm (fork do DeskcommCRM de Rafael Melgaço). Só a MONTAGEM da página é sua. O conteúdo (textos, fotos, avisos) está pronto no pacote que acompanha esta tarefa. Leia primeiro `ESPECIFICACAO-PARA-CLAUDE.md` (na raiz do pacote): ela detalha o conteúdo, o escopo e as limitações das fotos. Este arquivo diz o que entregar e as regras.
+Repo: DestroyerIG/easyconnect-crm (fork do DeskcommCRM de Rafael Melgaço). Só a MONTAGEM da página é sua. O conteúdo (textos, fotos, avisos) está pronto no pacote que acompanha esta tarefa. Leia primeiro `ESPECIFICACAO-PARA-CLAUDE.md` (na raiz do pacote): ela detalha o conteúdo, o escopo e as limitações das fotos. Este arquivo diz o que entregar e as regras.
 
 OBJETIVO
 O cliente, logado no CRM, abre uma página de ajuda e tira dúvidas de uso: lições passo a passo com foto e destaques, histórias por nicho e busca. Só PT-BR. Cobre tudo que o cliente usa; o que é administração da instalação ficou de fora do pacote.
@@ -10,9 +10,9 @@ REGRAS DO LUCAS
 - Só existe a branch `main`. Faça commits LOCAIS, em pt-BR, e NÃO dê push: o push na main dispara a build das imagens e o plano do Actions está sem minutos. Avise o Lucas quando estiver pronto para ele decidir.
 - Mantenha LICENÇA MIT e os créditos de Rafael Melgaço.
 - Não altere o conteúdo: não reescreva textos, não refotografe, não mude o escopo. Se achar erro no conteúdo, liste no relatório final, não corrija por conta.
-- Não copie o layout do curso de referência (deskcomm.com.br/curso). Visual do Arvisx: componentes e tokens do próprio CRM; identidade preto-grafite, degradê quente, branco, dourado #D6B32C.
+- Não copie o layout do curso de referência (deskcomm.com.br/curso). Visual do EasyConnect: componentes e tokens do próprio CRM; identidade preto-grafite, degradê quente, branco, dourado #D6B32C.
 - Fotos mostram dados fictícios. Nunca coloque captura de cliente real.
-- Não prometa RGPD pronto, hospedagem na Europa, IA externa ilimitada nem homologação. Nuvemshop e Trunk SIP só podem ser citados como serviços de terceiros que não fazem parte do que o Arvisx vende. Marcas/white-label não entra.
+- Não prometa RGPD pronto, hospedagem na Europa, IA externa ilimitada nem homologação. Nuvemshop e Trunk SIP só podem ser citados como serviços de terceiros que não fazem parte do que o EasyConnect vende. Marcas/white-label não entra.
 
 O QUE ENTREGAR
 1. Rota autenticada dentro do Ajuda existente (`app/app/ajuda/`, `lib/ajuda/hub.ts`), com `requireAuth` como a página atual. Link no hub de Ajuda e atalho no ⌘K (o catálogo de navegação em `lib/navigation/catalogo.ts` já alimenta o ⌘K).

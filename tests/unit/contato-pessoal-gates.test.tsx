@@ -31,6 +31,7 @@ const desmarcarMutate = vi.hoisted(() => vi.fn());
 // e gravam por `useMutation`: aqui, sem QueryClientProvider, elas saem.
 vi.mock("@/components/inbox/EtiquetasNoCabecalho", () => ({ EtiquetasNoCabecalho: () => null }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
+  usePermission: () => true,
   useAuth: () => ({
     user: { id: "u1", support: null, is_platform_admin: false },
     activeOrg: { orgId: "org-1", role: papel.atual },
@@ -77,7 +78,7 @@ vi.mock("@/hooks/inbox/useAssignableMembers", () => ({
 }));
 vi.mock("@/components/kanban/OwnerBadge", async (original) => ({ ...(await original<Record<string, unknown>>()), OwnerBadge: () => null }));
 vi.mock("@/components/inbox/ReassignDialog", () => ({ ReassignDialog: () => null }));
-vi.mock("@/components/inbox/SnoozeButton", () => ({ SnoozeButton: () => null }));
+vi.mock("@/components/inbox/SnoozeButton", () => ({ ItemLembrar: () => null, DialogoLembrar: () => null }));
 vi.mock("@/components/inbox/JanelaSelo", () => ({ JanelaSelo: () => null }));
 // O endereço da resposta busca com useQuery; sem telefone extra, nada aparece.
 vi.mock("@/hooks/inbox/useEnderecoDaResposta", () => ({
@@ -222,7 +223,7 @@ describe("gate do botão pessoal no cabeçalho", () => {
     const menu = await abrirOMenu();
     await user.click(within(menu).getByTestId("marcar-pessoal"));
     expect(marcarMutate).not.toHaveBeenCalled();
-    expect(await screen.findByText("Marcar este contato como pessoal?")).toBeTruthy();
+    expect(await screen.findByText("Marcar como pessoal?")).toBeTruthy();
     unmount();
   });
 

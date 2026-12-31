@@ -88,7 +88,7 @@ const SEM_FALHA_PARA_FORCAR = "Não há nenhuma atualização com falha para for
 const corpoDoPedido = z.object({ rollback: z.boolean().optional(), force: z.boolean().optional() });
 
 export async function POST(req: NextRequest): Promise<Response> {
-  // ArvisX: desligado por padrão (`ATUALIZACAO_PELA_TELA`), a rota não existe.
+  // EasyConnect: desligado por padrão (`ATUALIZACAO_PELA_TELA`), a rota não existe.
   if (!atualizacaoPelaTelaLigada()) return fail("not_found", ATUALIZACAO_PELA_TELA_DESLIGADA, 404);
   const supportDenied = await requireSupportWrite();
   if (supportDenied) return supportDenied;

@@ -1,6 +1,7 @@
 "use client";
 import { Draggable } from "@hello-pangea/dnd";
-import { memo, useRef, type MouseEvent } from "react";
+import { memo, useRef } from "react";
+import { Fita, type PedacoDaFitaVisual } from "@/components/marca/Fita";
 import { useT } from "@/hooks/i18n/useT";
 import { cn } from "@/lib/utils";
 import { formatValorDoNegocio, MOEDA_PADRAO } from "@/lib/money";
@@ -9,13 +10,12 @@ import type { Lead } from "@/lib/types/leads";
 import type { Stage } from "@/lib/kanban/types";
 import { resolveCardState, stageAgeLabel, type CardInput } from "@/lib/kanban/card-state";
 import { textoDaIdentidade } from "@/lib/kanban/identidade-do-card";
+import { CaixaDeEscolha } from "./CaixaDeEscolha";
 import { KanbanCardActions } from "./KanbanCardActions";
 import { NextActionSlot } from "./NextActionSlot";
 import { ReactivationSlot } from "./ReactivationSlot";
 import { ScoreSlot } from "./ScoreSlot";
-import { FotoDoContato } from "./FotoDoContato";
-import { BotaoMover, MetaDoCard, ProximoPasso } from "./CorpoDoCard";
-import { IconeDoCelular } from "@/components/crm-celular/icones";
+import { LinhaDoCard, MetaDoCard } from "./CorpoDoCard";
 
 /** Os dois gestos de seleção que o card sabe relatar. */
 export type GestoDeSelecao = "alterna" | "intervalo";
@@ -23,16 +23,12 @@ export type GestoDeSelecao = "alterna" | "intervalo";
 interface KanbanCardProps {
   /** O que o card mostra — explicitamente NÃO é a linha do banco. */
   card: CardInput;
-  /** A linha do lead, só para o menu de ações (que muta o lead). */
+  /** A linha do lead, para a fita, a linha do que falta e o menu de ações. */
   lead: Lead;
   index: number;
   pipelineId: string;
   isSelected?: boolean;
-  /**
-   * Há seleção viva no quadro. Só muda a VISIBILIDADE da caixa (que fora disso
-   * aparece no hover/foco): quando o usuário já está selecionando, esconder as
-   * caixas dos outros cards transforma "clicar em mais um" numa caça ao pixel.
-   */
+  /** "Selecionar vários" ligado, ou já há negócio marcado: a caixa fica à vista e o clique marca. */
   isSelecting?: boolean;
   /**
    * Contador de pulsos deste card (evento REMOTO). Muda a cada evento novo — é
@@ -46,67 +42,52 @@ interface KanbanCardProps {
    * ordem visível dos cards — o card só relata o gesto.
    */
   onSelect?: (leadId: string, gesto: GestoDeSelecao) => void;
-  /** Abrir o dossiê. Separado de `onSelect`: são gestos e intenções diferentes. */
+  /** Abrir o negócio. Separado de `onSelect`: são gestos e intenções diferentes. */
   onOpen?: (leadId: string) => void;
   /** Repassados ao menu de ações ("Mover para…"). */
   etapas?: Stage[];
   onMoverPara?: (lead: Lead, stageId: string) => void;
   /**
-   * Densidade COMPACTA (issue #3461, item 2): cabe mais contato na mesma tela.
-   *
-   * O que muda é o ORÇAMENTO de altura, não o conteúdo: o título passa de duas
-   * linhas para uma (com o texto inteiro no `title` e no dossiê), os respiros
-   * encolhem e a última mensagem e o bloco de contato saem do card — os dois
-   * continuam inteiros no dossiê (`ConversaNoDossie` e `ContatoDoNegocio`, que
-   * abrem com o mesmo clique). Valor, dono, selo de tarefas, tempo na etapa e a
-   * faixa do agente continuam aqui: são o que se lê de relance para decidir.
+   * "Mostrar detalhes no cartão": o título do negócio, a descrição, as contagens
+   * e a chance de fechar entram embaixo. Desligado, o cartão é nome, valor, a
+   * fita de quem cuidou e o que falta fazer.
    */
-  denso?: boolean;
-  /**
-   * Quadro de funil arquivado (#1298): o card é só leitura. Sem arraste, sem
-   * menu de ações, sem caixa de seleção e sem abrir o dossiê (que tem ações
-   * de escrita próprias).
-   */
+  detalhes?: boolean;
+  /** Quadro de funil arquivado (#1298): sem arraste, sem menu, sem caixa e sem abrir. */
   somenteLeitura?: boolean;
-  /**
-   * O card está na coluna da etapa. A coluna já diz o nome, então o rodapé não
-   * repete "em <etapa>" — só o tempo, quando há. Fora da coluna, a etapa vai
-   * para uma linha própria, debaixo do responsável.
-   */
+  /** A coluna já diz o nome da etapa; fora dela, o cartão diz. */
   naColuna?: boolean;
-  /**
-   * O cartão do funil no celular (protótipo `mobile-novo`, `.deal`): nome e
-   * valor na mesma linha, título embaixo, próximo passo e o rodapé de tarefas,
-   * arquivo e "sem ler"; à direita, em coluna, "Ações do negócio" (⋯) e
-   * "Mover" (folha de etapas). Sem arrastar: segurar o cartão liga a seleção.
-   */
+  /** No celular não se arrasta: segurar o cartão liga a seleção. */
   celular?: boolean;
 }
 
 function formatValor(cents: number | null, currency: string | null): string | null {
-  // A régua do negócio (×100 em qualquer moeda) e o locale da moeda moram em
-  // `formatValorDoNegocio` — a mesma função do total da coluna, para o card e o
-  // topo da coluna nunca escreverem o mesmo dinheiro de dois jeitos.
   if (cents == null) return null;
   return formatValorDoNegocio(cents, currency ?? MOEDA_PADRAO, { semCentavos: true });
 }
 
+/** Tempo de segurar o cartão para ligar a seleção. */
+const TOQUE_LONGO_MS = 500;
+
+/** Quem cuidou, da conversa gravada. Sem conversa, quem é o responsável; sem ninguém, a fita fica vazia. */
+function fitaDoNegocio(lead: Lead): PedacoDaFitaVisual[] {
+  const pedacos: PedacoDaFitaVisual[] = [...(lead.conversa?.fita ?? [])];
+  if (pedacos.length === 0) {
+    pedacos.push({
+      cor: lead.owner_kind === "ai" ? "ia" : lead.owner_kind === "user" ? "equipe" : "vazio",
+      peso: lead.status === "won" ? 7 : 1,
+    });
+  }
+  // Negócio encerrado não tem mais ninguém esperando nele.
+  const vivos = lead.status === "open" ? pedacos : pedacos.filter((p) => p.cor !== "esperando" && p.cor !== "fechado");
+  if (lead.status !== "won") return vivos.length > 0 ? vivos : [{ cor: "vazio", peso: 1 }];
+  const total = vivos.reduce((soma, p) => soma + p.peso, 0);
+  return [...vivos, { cor: "fechado", peso: Math.max(1, total * 0.34) }];
+}
+
 /**
- * O card do Kanban — orçamento FIXO: 5 elementos, 3 faixas, altura constante.
- *
- * As alturas são reservadas em vez de derivadas do conteúdo: título sempre
- * ocupa 2 linhas, valor sempre ocupa a sua linha (com "—" quando não há valor),
- * e a faixa do agente existe mesmo vazia. É isso que faz o board continuar
- * legível quando score, próxima ação e alerta chegarem — o card não cresce com
- * dados, ele TROCA de estado.
- *
- * A ÚNICA exceção declarada é a descrição (#5825): ela existe só quando o
- * negócio tem descrição, e ocupa no máximo 2 linhas (1 no compacto). O pedido é
- * ver o assunto sem abrir o card, e o preço é a altura — contido pelo
- * truncamento, com o texto inteiro no `title`. Negócio sem descrição não paga
- * nada: o card é bit a bit o de antes.
- *
- * Cor só aparece na borda esquerda, e só quando o estado pede (Lei C).
+ * O cartão do funil: o nome do cliente, o valor, a fita de quem cuidou da conversa
+ * e o que falta fazer.
  *
  * `memo` (#4788): com props iguais o card não redesenha — marcar, pulsar ou
  * mover um card redesenha só ele, não a coluna inteira.
@@ -116,28 +97,28 @@ export const KanbanCard = memo(function KanbanCard({
   lead,
   index,
   pipelineId,
-  isSelected,
+  isSelected = false,
   isSelecting = false,
   pulseCount = 0,
   onSelect,
   onOpen,
   etapas,
   onMoverPara,
-  denso = false,
+  detalhes = false,
   somenteLeitura = false,
   naColuna = true,
   celular = false,
 }: KanbanCardProps) {
   const t = useT();
+  const relogio = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const segurou = useRef(false);
+  const soltar = () => {
+    if (relogio.current) clearTimeout(relogio.current);
+    relogio.current = null;
+  };
+
   const value = formatValor(card.valueCents, card.currency);
-  /**
-   * A MENSALIDADE, ao lado do valor único (fatia 1 da #3602): o card escreve
-   * "R$ 3.000 + R$ 500/mês". Os dois números aparecem — nunca a soma, que é
-   * exatamente o que a issue pediu para não fazer — e o negócio de valor único
-   * fica com a linha de sempre (o segundo trecho só existe quando há
-   * recorrência). `semCentavos` acompanha o valor único: o card nunca mostrou
-   * centavos, e a linha tem altura fixa.
-   */
+  // A mensalidade ao lado do valor único (#3602): os dois números aparecem, nunca a soma.
   const recorrente = rotuloDaRecorrencia(
     card.recurringValueCents,
     card.recurringPeriod,
@@ -147,126 +128,32 @@ export const KanbanCard = memo(function KanbanCard({
   const state = resolveCardState(card, t);
   const age = stageAgeLabel(card.hoursInStage, t);
 
-  // Clique ABRE o dossiê; ctrl/cmd+clique SELECIONA; shift+clique estende até a
-  // âncora. "Clicar abre" é a convenção mais forte, e seleção múltipla é recurso
-  // de poder, que tolera modificador. O arrasto continua funcionando porque o
-  // dnd distingue clique de arrasto por movimento, não por handler.
-  //
-  // A CAIXA abaixo existe porque modificador não se descobre: até ela, a única
-  // porta para o lote era saber que ctrl+clique fazia algo — e um recurso que
-  // só quem já sabe encontra não é recurso, é folclore.
-  //
-  // ⚠️ UMA função, dois pontos de entrada — e a duplicação que existia aqui
-  // custou o recurso inteiro no alvo mais óbvio. O TÍTULO é um `<button>` com
-  // `stopPropagation()` (ver abaixo), então o clique nele NUNCA chega a este
-  // handler; e o `onClick` do título ignorava os modificadores e abria o dossiê
-  // sempre. Medido pela tela em 2026-09-04, com 6 cards e a âncora no 2º:
-  //
-  //   shift+clique no TÍTULO do 5º  → 1 marcado, 1 diálogo aberto (o dossiê)
-  //   shift+clique no CORPO  do 5º  → 4 marcados, 0 diálogos
-  //
-  // O título é o maior e mais natural alvo do card. Quem lê "Segurando Shift,
-  // um clique seleciona tudo entre o card anterior e o que você clicou" e clica
-  // no card clica no nome dele — e recebia o dossiê.
+  // Clique ABRE; ctrl/cmd+clique marca; shift+clique marca até a âncora. Com a
+  // seleção ligada, o clique marca. Uma função só para o cartão e para o nome:
+  // o nome é um botão com `stopPropagation`, e duplicar a decisão já fez o
+  // shift+clique no alvo mais natural abrir o negócio em vez de marcar.
   const decidirClique = (e: { shiftKey: boolean; metaKey: boolean; ctrlKey: boolean }): void => {
-    if (e.shiftKey) {
-      onSelect?.(card.id, "intervalo");
+    if (segurou.current) {
+      segurou.current = false;
       return;
     }
-    if (e.metaKey || e.ctrlKey) {
-      onSelect?.(card.id, "alterna");
-      return;
-    }
-    onOpen?.(card.id);
+    if (e.shiftKey) onSelect?.(card.id, "intervalo");
+    else if (e.metaKey || e.ctrlKey || (isSelecting && !somenteLeitura)) onSelect?.(card.id, "alterna");
+    else onOpen?.(card.id);
   };
-  const handleClick = (e: MouseEvent<HTMLDivElement>) => decidirClique(e);
 
   const identidade = card.identidade ?? null;
-  const textoId = textoDaIdentidade(identidade);
-  // Fidelidade ao protótipo: o nome em destaque é o do CONTATO; o título do
-  // negócio desce para a linha de baixo (quando difere do nome).
-  const nomeDoCard = identidade?.contato ?? card.title;
-  const subDoCard = [
-    identidade?.contato && identidade.contato !== card.title ? card.title : null,
-    identidade?.empresa ?? null,
-  ]
+  const textoId = textoDaIdentidade(identidade).replaceAll(" · ", ", ");
+  // O nome em destaque é o do cliente; o título do negócio vai para os detalhes.
+  const nome = identidade?.contato ?? card.title;
+  const sub = [identidade?.contato && identidade.contato !== card.title ? card.title : null, identidade?.empresa ?? null]
     .filter((p): p is string => !!p)
-    .join(" · ");
-
-  // O TÍTULO é o elemento ativável, não o card inteiro. `role="group"` no card foi decisão da wave 2 (o dnd
-  // marca o handle como button, e com o menu de ações dentro isso vira nested-interactive no axe). O título
-  // como button atende mouse, teclado e leitor sem desfazer essa decisão. Com identidade (contato/empresa),
-  // o título fica numa linha e a identidade na outra: a faixa ① continua com a mesma altura (h-5 + h-5).
-  const tituloDoCard = (
-    <h3
-      // Compacto: UMA linha, com o texto inteiro no `title` (e no
-      // dossiê). O dado não some — some a segunda linha.
-      title={
-        denso
-          ? textoId
-            ? `${card.title} — ${textoId}`
-            : card.title
-          : identidade
-            ? card.title
-            : undefined
-      }
-      className={cn(
-        // `.deal__name` do protótipo: 600, não 500.
-        "text-sm leading-5 font-semibold text-text",
-        denso || subDoCard ? "line-clamp-1 h-5" : "line-clamp-2 h-10",
-      )}
-    >
-      <button
-        type="button"
-        onClick={(e) => {
-          // `stopPropagation` continua: sem ele o handler do card
-          // rodaria de novo e o gesto seria contado duas vezes (um
-          // ctrl+clique marcaria e desmarcaria no mesmo instante).
-          // Por isso a DECISÃO tem de ser tomada aqui também.
-          e.stopPropagation();
-          decidirClique(e);
-        }}
-        className="text-left hover:underline"
-      >
-        {nomeDoCard}
-      </button>
-      {/* Compacto: a identidade vai na MESMA linha do título, em cinza (sem linha nova). */}
-      {subDoCard && denso && (
-        <span data-testid="identidade-do-card" className="font-normal text-text-muted">
-          {" · "}
-          {subDoCard}
-        </span>
-      )}
-    </h3>
-  );
-
-  if (celular) {
-    return (
-      <CartaoNoCelular
-        card={card}
-        lead={lead}
-        index={index}
-        pipelineId={pipelineId}
-        isSelected={Boolean(isSelected)}
-        isSelecting={isSelecting}
-        pulseCount={pulseCount}
-        onSelect={onSelect}
-        onOpen={onOpen}
-        etapas={etapas}
-        onMoverPara={onMoverPara}
-        denso={denso}
-        somenteLeitura={somenteLeitura}
-        nome={nomeDoCard}
-        sub={subDoCard}
-        valor={value}
-        recorrente={recorrente}
-        rotulo={`${t("Negócio")}: ${card.title}${textoId ? ` — ${textoId}` : ""}`}
-      />
-    );
-  }
+    .join(", ");
+  const escolhe = !somenteLeitura && Boolean(onSelect);
+  const parado = state.slot.type === "cooling" ? state.slot.label : null;
 
   return (
-    <Draggable draggableId={card.id} index={index} isDragDisabled={somenteLeitura}>
+    <Draggable draggableId={card.id} index={index} isDragDisabled={somenteLeitura || celular}>
       {(provided, snapshot) => (
         <div
           ref={provided.innerRef}
@@ -274,26 +161,38 @@ export const KanbanCard = memo(function KanbanCard({
           {...provided.dragHandleProps}
           // O dnd marca o handle como role="button"; com o menu de ações dentro,
           // isso vira nested-interactive no axe. "group" mantém o foco e o
-          // teclado do dnd (tabIndex e handlers continuam vindo do spread) sem
-          // aninhar dois controles — nada de aria-hidden nem de suprimir regra.
+          // teclado do dnd sem aninhar dois controles.
           role="group"
-          aria-label={`${t("Negócio")}: ${card.title}${textoId ? ` — ${textoId}` : ""}`}
-          onClick={handleClick}
-          // Tags saem do card (Lei A): ficam a um hover, sem ocupar altura.
-          title={card.tags.length > 0 ? `Tags: ${card.tags.join(", ")}` : undefined}
-          // `data-densidade` é o observável da densidade: o teste de tela mede
-          // o card, não o estado do React.
-          data-densidade={denso ? "compacta" : "confortavel"}
+          aria-label={`${t("Negócio")}: ${card.title}${textoId ? `, ${textoId}` : ""}`}
+          title={[sub, card.tags.length > 0 ? `${t("Etiquetas")}: ${card.tags.join(", ")}` : ""].filter(Boolean).join("\n") || undefined}
+          onClick={decidirClique}
+          onPointerDown={() => {
+            if (!celular || !escolhe) return;
+            segurou.current = false;
+            relogio.current = setTimeout(() => {
+              segurou.current = true;
+              onSelect?.(card.id, "alterna");
+            }, TOQUE_LONGO_MS);
+          }}
+          onPointerUp={soltar}
+          onPointerLeave={soltar}
+          onPointerCancel={soltar}
+          onContextMenu={(e) => {
+            if (celular && escolhe) e.preventDefault();
+          }}
+          data-cartao-do-funil=""
+          data-detalhes={detalhes ? "" : undefined}
           className={cn(
-            "group relative overflow-hidden rounded-md border border-border bg-surface",
-            // `.deal` do protótipo: 12px de respiro em volta.
-            denso ? "py-1.5 pr-2 pl-2.5" : "py-3 pr-3 pl-3",
-            // Design "Órbita": o `.deal` do protótipo — sombra leve que cresce
-            // no passar do mouse junto com a borda.
-            "shadow-sm transition-[border-color,box-shadow]",
-            "hover:border-border-strong hover:shadow-md",
-            snapshot.isDragging && "rotate-1 shadow-md ring-1 ring-accent/40",
-            isSelected && "ring-2 ring-accent",
+            "group relative mb-2.5 rounded-[4px_16px_4px_16px] border px-4 py-[15px] shadow-sm transition-[translate,border-color] duration-150",
+            "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
+            isSelected
+              ? "border-cta bg-[#eaf0ff] dark:bg-[#1d2b5f]"
+              : "border-border bg-surface",
+            isSelecting && !somenteLeitura && "pr-[46px]",
+            !somenteLeitura && "cursor-pointer hover:border-cta",
+            !somenteLeitura && !snapshot.isDragging && "motion-safe:hover:-translate-y-0.5",
+            snapshot.isDragging && "border-cta shadow-lg",
+            celular && "select-none [-webkit-touch-callout:none]",
           )}
         >
           {/* key = contador: cada evento remoto monta um overlay NOVO, e é isso
@@ -303,218 +202,134 @@ export const KanbanCard = memo(function KanbanCard({
             <span
               key={pulseCount}
               aria-hidden
-              // Observável de propósito: é assim que o teste prova que o
-              // overlay REMONTOU (contador novo) em vez de ter sobrado do
-              // evento anterior — e "sobrou" era exatamente o defeito.
               data-pulse={pulseCount}
-              className="card-pulse pointer-events-none absolute inset-0"
+              className="card-pulse pointer-events-none absolute inset-0 rounded-[inherit]"
             />
           )}
-          {/* Borda de estado — 2px, a única cor do card. */}
-          <span
-            aria-hidden
-            className={cn(
-              "absolute inset-y-0 left-0 w-[3px]",
-              state.border === "accent" && "bg-accent",
-              state.border === "warning" && "bg-warning",
-              state.border === "neutral" && "bg-transparent",
-            )}
-          />
 
-          {/* ① identidade — altura FIXA de 2 linhas, com ou sem texto longo. */}
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex min-w-0 flex-1 items-start gap-1.5">
-              {/* A largura é SEMPRE reservada (`h-4 w-4` num wrapper que não
-                  some), só a tinta é condicional: o card tem orçamento fixo de
-                  altura e largura, e uma caixa que aparece no hover EMPURRANDO
-                  o título faria o quadro inteiro tremer com o mouse. Some por
-                  opacidade, nunca por `hidden`. `focus:opacity-100` no próprio
-                  input: uma caixa invisível e tabulável seria armadilha de
-                  teclado. */}
-              {/* No funil arquivado a caixa some de vez: seleção só existe
-                  para a ação em lote, e escrever ali é o que o arquivo proíbe (#1298). */}
-              {!somenteLeitura && (
-                <input
-                  type="checkbox"
-                  checked={Boolean(isSelected)}
-                  aria-label={`${t("Selecionar")}: ${card.title}`}
-                  onClick={(e) => {
-                    // O card inteiro tem onClick (abre o dossiê): sem parar a
-                    // propagação, marcar a caixa abriria o dossiê por cima.
+          {!somenteLeitura && (
+            <div
+              data-testid="lado-do-cartao"
+              className={cn(
+                "absolute top-2 right-2 z-[1] flex items-center gap-1 rounded-[3px_12px_3px_12px]",
+                isSelecting
+                  ? "top-3 right-3"
+                  : celular
+                    ? ""
+                    : "bg-surface opacity-0 group-hover:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100 pointer-coarse:opacity-100",
+              )}
+            >
+              {escolhe && (!celular || isSelecting) && (
+                <CaixaDeEscolha
+                  marcada={isSelected}
+                  rotulo={`${t("Selecionar")}: ${card.title}`}
+                  aoClicar={(e) => {
+                    // O cartão inteiro tem onClick: sem parar aqui, marcar a caixa contaria duas vezes.
                     e.stopPropagation();
                     onSelect?.(card.id, e.shiftKey ? "intervalo" : "alterna");
                   }}
-                  onChange={() => {
-                    /* estado vem de `isSelected`; quem decide é o onClick acima */
-                  }}
-                  className={cn(
-                    "mt-1 h-4 w-4 shrink-0 cursor-pointer accent-accent transition-opacity",
-                    "focus:opacity-100 focus-visible:outline-2 focus-visible:outline-accent",
-                    isSelected || isSelecting ? "opacity-100" : "opacity-0 group-hover:opacity-100",
-                    // "Selecionar" da barra liga o modo: a caixa fica à vista.
-                    "in-data-[modo-selecao=true]:opacity-100",
-                  )}
                 />
               )}
-              {card.canonicalTag && (
-                <span
-                  className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
-                  title={card.canonicalTag}
-                  // role="img": um span nu não aceita aria-label (aria-prohibited-attr).
-                  role="img"
-                  aria-label={`${t("Tag")}: ${card.canonicalTag}`}
-                />
-              )}
-              {/* A foto do contato — só quando HÁ foto: sem ela, nada (o disco
-                  de iniciais do rodapé é o do responsável; ver FotoDoContato). */}
-              <FotoDoContato
-                contactId={lead.contact_id ?? null}
-                temFoto={lead.contact_has_avatar === true}
-                nome={nomeDoCard}
-                denso={denso}
-                ia={card.owner.kind === "ai"}
-              />
-              {subDoCard && !denso ? (
-                <div className="min-w-0 flex-1">
-                  {tituloDoCard}
-                  <p
-                    data-testid="identidade-do-card"
-                    title={subDoCard}
-                    className="flex h-5 min-w-0 items-center gap-1 text-[13px] leading-5 text-text-muted"
-                  >
-                    <span className="min-w-0 truncate">{subDoCard}</span>
-                  </p>
-                </div>
-              ) : (
-                tituloDoCard
-              )}
-            </div>
-            {!somenteLeitura && (
-              <div className="flex shrink-0 items-center">
-                {/* O "+" de registrar venda mora em KanbanCardActions, atrás do mesmo piso de papel. */}
+              {!isSelecting && (
                 <KanbanCardActions
                   lead={lead}
                   pipelineId={pipelineId}
                   etapas={etapas}
                   onMoverPara={onMoverPara}
                   onAbrirDossie={onOpen ? () => onOpen(card.id) : undefined}
+                  celular={celular}
                 />
-              </div>
-            )}
-          </div>
-
-          {/* ② valor — altura reservada mesmo sem valor, senão o card encolhe.
-              `card-valor` é o observável do teste: o MESMO elemento carrega o
-              valor único e a mensalidade, para nenhuma tela de teste achar que
-              "os dois aparecem" olhando dois lugares diferentes. */}
-          <p
-            data-testid="card-valor"
-            className={cn(
-              "flex items-baseline gap-1 font-display font-semibold tabular-nums",
-              // `.deal__value` do protótipo: 16px na fonte de título.
-              denso ? "mt-0.5 h-4 text-xs leading-4" : "mt-1 h-5 text-base leading-5",
-              value || recorrente ? "text-text" : "text-text-muted",
-            )}
-            title={recorrente ? `${value ?? ""} + ${recorrente}`.trim() : undefined}
-          >
-            {(value || recorrente) && (
-              <span className="truncate">{value ?? t("Sem valor único")}</span>
-            )}
-            {recorrente && (
-              <span className="shrink-0 text-text-muted">
-                {value ? "+ " : ""}
-                {recorrente}
-              </span>
-            )}
-            {!value && !recorrente && "—"}
-          </p>
-
-          {/* ②b o ASSUNTO do negócio (#5825) — logo abaixo do valor, onde o
-              gestor já procura o dado do negócio. Cortado em duas linhas (uma no
-              compacto) e com o texto inteiro no `title`; negócio sem descrição
-              não desenha nada, e o card fica exatamente o de antes. */}
-          {card.description && (
-            <p
-              data-testid="card-descricao"
-              title={card.description}
-              className={cn(
-                "mt-0.5 min-w-0 text-[11px] leading-4 break-words whitespace-pre-line text-text-muted",
-                denso ? "line-clamp-1" : "line-clamp-2",
               )}
+            </div>
+          )}
+
+          <h3
+            className={cn(
+              "font-sans text-base leading-snug font-[650] tracking-normal text-text",
+              celular && !isSelecting && !somenteLeitura && "pr-9",
+            )}
+          >
+            <button
+              type="button"
+              onClick={(e) => {
+                // Sem isto o cartão rodaria a mesma decisão de novo.
+                e.stopPropagation();
+                decidirClique(e);
+              }}
+              className="line-clamp-2 max-w-full rounded-sm text-left wrap-anywhere focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
             >
-              {card.description}
+              {nome}
+            </button>
+          </h3>
+          {detalhes && sub && (
+            <p data-testid="identidade-do-card" title={sub} className="truncate text-sm text-text-muted">
+              {sub}
             </p>
           )}
 
-          {/* ③ a linha do agente — um slot, três estados, nunca três blocos.
-              No compacto ela sai, como o `.deal--compact .deal__ai` do protótipo,
-              e sem nada a dizer (`idle`) ela não reserva altura: o protótipo só
-              desenha o `.deal__ai` quando há o que mostrar. */}
-          {!denso && state.slot.type !== "idle" && (
-          <div className="mt-1.5 flex h-6 items-center gap-2 text-xs">
-            {state.slot.type === "awaiting" && (
-              // A proposta do agente é a ÚNICA linha do card com ação: é o
-              // ponto onde a decisão do humano entra. Sem os botões aqui, o
-              // texto seria só mais um aviso — e a wave existe porque avisar
-              // sem poder decidir é o que já acontecia (o dado ficava no banco).
+          {/* O MESMO elemento carrega o valor único e a mensalidade. */}
+          <p data-testid="card-valor" className="mt-px mb-[7px] font-display text-2xl leading-tight font-semibold tabular-nums">
+            {value ?? (recorrente ? null : t("Sem valor"))}
+            {recorrente && (
+              <span className={value ? "text-[15px] text-text-muted" : undefined}>
+                {value ? " + " : ""}
+                {recorrente}
+              </span>
+            )}
+          </p>
+
+          <Fita pedacos={fitaDoNegocio(lead)} descricao={t("Quem cuidou deste negócio")} className="[--fita-h:8px]" />
+
+          {!somenteLeitura && state.slot.type === "awaiting" ? (
+            // A proposta do agente é a linha do card com ação: é onde a decisão da pessoa entra.
+            <div className="mt-[7px] text-[13.5px]">
               <NextActionSlot
                 label={state.slot.label}
                 leadId={card.id}
                 approvedSeq={lead.next_action?.seq ?? -1}
                 pipelineId={pipelineId}
               />
-            )}
-            {state.slot.type === "reactivation" && (
-              // O negócio parou E aqui está o que fazer. Mesma faixa, mesma
-              // altura: o card não cresce quando o sistema tem algo a propor.
+            </div>
+          ) : !somenteLeitura && state.slot.type === "reactivation" ? (
+            <div className="mt-[7px] text-[13.5px]">
               <ReactivationSlot
                 leadId={card.id}
                 proposalId={state.slot.proposalId}
                 expiresAt={state.slot.expiresAt}
                 pipelineId={pipelineId}
               />
-            )}
-            {state.slot.type === "cooling" && (
-              // -fg é a variante de TEXTO do token (o -warning puro dá 3.7:1 em
-              // 12px); a cor cheia fica na borda de estado, que é gráfica.
-              <span className="truncate text-warning-fg">{state.slot.label}</span>
-            )}
-            {state.slot.type === "meter" && (
-              <ScoreSlot
-                probability={state.slot.probability}
-                band={state.slot.band}
-                reason={state.slot.reason}
-                factors={state.slot.factors}
-              />
-            )}
-          </div>
+            </div>
+          ) : (
+            <LinhaDoCard lead={lead} parado={parado} agora={new Date()} />
           )}
 
-          {/* Fidelidade ao protótipo (`.deal__meta` + `.deal__foot`): o corpo
-              do cartão é "N tarefas abertas · N arquivo · sem ler" e o próximo
-              passo com o botão Mover. Canal, prévia, telefone/e-mail, dono e
-              datas moraram aqui antes; hoje ficam na gaveta e na página do
-              lead (registrado no PLANO.md). */}
-          {/* Compacto (`.deal--compact` do protótipo): sem contagens e sem o
-              rodapé; ficam nome, linha de baixo e valor. */}
-          {!denso && <MetaDoCard lead={lead} />}
-          {!denso && (
-            <div className="mt-2 flex min-w-0 items-center gap-2" data-testid="rodape-do-card">
-              <ProximoPasso lead={lead} />
-              {!somenteLeitura && onMoverPara && (etapas?.length ?? 0) > 1 && (
-                <BotaoMover lead={lead} etapas={etapas ?? []} onMoverPara={onMoverPara} />
+          {detalhes && (
+            <>
+              {card.description && (
+                <p
+                  data-testid="card-descricao"
+                  title={card.description}
+                  className="mt-1.5 line-clamp-2 text-[13.5px] leading-snug wrap-anywhere whitespace-pre-line text-text-muted"
+                >
+                  {card.description}
+                </p>
               )}
-            </div>
+              {state.slot.type === "meter" && (
+                <div className="mt-1.5 flex min-h-6 items-center gap-2 text-[13px]">
+                  <ScoreSlot
+                    probability={state.slot.probability}
+                    band={state.slot.band}
+                    reason={state.slot.reason}
+                    factors={state.slot.factors}
+                  />
+                </div>
+              )}
+              <MetaDoCard lead={lead} />
+            </>
           )}
           {!naColuna && (
-            <p
-              className="mt-0.5 min-w-0 overflow-hidden text-[11px] text-ellipsis whitespace-nowrap text-text-muted"
-              data-testid="etapa-fora-da-coluna"
-              title={card.stageName}
-            >
-              {state.showStageAge && age
-                ? `${age} ${t("em")} ${card.stageName}`
-                : `${t("em")} ${card.stageName}`}
+            <p className="mt-1 truncate text-[13px] text-text-muted" data-testid="etapa-fora-da-coluna" title={card.stageName}>
+              {state.showStageAge && age ? `${age} ${t("em")} ${card.stageName}` : `${t("em")} ${card.stageName}`}
             </p>
           )}
         </div>
@@ -522,213 +337,3 @@ export const KanbanCard = memo(function KanbanCard({
     </Draggable>
   );
 });
-
-/** Tempo de segurar o cartão para ligar a seleção (toque longo do protótipo). */
-const TOQUE_LONGO_MS = 500;
-
-function CartaoNoCelular({
-  card,
-  lead,
-  index,
-  pipelineId,
-  isSelected,
-  isSelecting,
-  pulseCount,
-  onSelect,
-  onOpen,
-  etapas,
-  onMoverPara,
-  denso,
-  somenteLeitura,
-  nome,
-  sub,
-  valor,
-  recorrente,
-  rotulo,
-}: {
-  card: CardInput;
-  lead: Lead;
-  index: number;
-  pipelineId: string;
-  isSelected: boolean;
-  isSelecting: boolean;
-  pulseCount: number;
-  onSelect?: (leadId: string, gesto: GestoDeSelecao) => void;
-  onOpen?: (leadId: string) => void;
-  etapas?: Stage[];
-  onMoverPara?: (lead: Lead, stageId: string) => void;
-  denso: boolean;
-  somenteLeitura: boolean;
-  nome: string;
-  sub: string;
-  valor: string | null;
-  recorrente: string | null;
-  rotulo: string;
-}) {
-  const t = useT();
-  const state = resolveCardState(card, t);
-  const relogio = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const segurou = useRef(false);
-  const soltar = () => {
-    if (relogio.current) clearTimeout(relogio.current);
-    relogio.current = null;
-  };
-  const parado = state.slot.type === "cooling" ? state.slot.label : null;
-
-  return (
-    <Draggable draggableId={card.id} index={index} isDragDisabled>
-      {(provided) => (
-        <div ref={provided.innerRef} {...provided.draggableProps} className="grid">
-          {state.slot.type === "reactivation" && !somenteLeitura && (
-            <div className="-mb-1 flex flex-wrap items-center justify-between gap-1.5 rounded-t-[12px] bg-accent-soft px-2.5 pt-2 pb-3 text-[13px]">
-              <ReactivationSlot
-                leadId={card.id}
-                proposalId={state.slot.proposalId}
-                expiresAt={state.slot.expiresAt}
-                pipelineId={pipelineId}
-              />
-            </div>
-          )}
-          <article
-            role="group"
-            aria-label={rotulo}
-            data-densidade={denso ? "compacta" : "confortavel"}
-            data-cartao-no-celular
-            onClick={(e) => {
-              if (segurou.current) {
-                segurou.current = false;
-                return;
-              }
-              if ((e.target as HTMLElement).closest("button, a, input")) return;
-              if (isSelecting && !somenteLeitura) onSelect?.(card.id, "alterna");
-              else onOpen?.(card.id);
-            }}
-            onPointerDown={() => {
-              if (somenteLeitura || !onSelect) return;
-              segurou.current = false;
-              relogio.current = setTimeout(() => {
-                segurou.current = true;
-                onSelect(card.id, "alterna");
-              }, TOQUE_LONGO_MS);
-            }}
-            onPointerUp={soltar}
-            onPointerLeave={soltar}
-            onPointerCancel={soltar}
-            onContextMenu={(e) => {
-              if (!somenteLeitura && onSelect) e.preventDefault();
-            }}
-            className={cn(
-              "relative flex items-center overflow-hidden rounded-[12px] border bg-surface shadow-sm select-none [-webkit-touch-callout:none]",
-              isSelected ? "border-accent bg-accent-soft" : "border-border",
-              parado && "border-l-[3px] border-l-warning",
-            )}
-          >
-            {pulseCount > 0 && (
-              <span
-                key={pulseCount}
-                aria-hidden
-                data-pulse={pulseCount}
-                className="card-pulse pointer-events-none absolute inset-0"
-              />
-            )}
-            <div className={cn("flex min-w-0 flex-1 items-start gap-3 pl-3", denso ? "py-2" : "py-3")}>
-              {isSelecting && !somenteLeitura ? (
-                <button
-                  type="button"
-                  aria-pressed={isSelected}
-                  aria-label={`${t("Selecionar")}: ${card.title}`}
-                  onClick={() => onSelect?.(card.id, "alterna")}
-                  className="grid size-10 shrink-0 place-items-center"
-                >
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "grid size-[22px] place-items-center rounded-full border-2",
-                      isSelected ? "border-accent bg-accent text-accent-foreground" : "border-border-control",
-                    )}
-                  >
-                    {isSelected && <IconeDoCelular nome="check" tamanho={14} />}
-                  </span>
-                </button>
-              ) : (
-                <FotoDoContato
-                  contactId={lead.contact_id ?? null}
-                  temFoto={lead.contact_has_avatar === true}
-                  nome={nome}
-                  tamanho="medio"
-                  ia={card.owner.kind === "ai"}
-                />
-              )}
-              <div className="grid min-w-0 flex-1 gap-0.5">
-                <div className="flex items-baseline gap-2">
-                  <h3 className="min-w-0 flex-1 truncate text-[15px] font-semibold text-text">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        isSelecting && !somenteLeitura ? onSelect?.(card.id, "alterna") : onOpen?.(card.id)
-                      }
-                      className="max-w-full truncate text-left"
-                    >
-                      {nome}
-                    </button>
-                  </h3>
-                  <span
-                    data-testid="card-valor"
-                    className="shrink-0 font-display text-[15px] leading-none font-semibold tabular-nums"
-                  >
-                    {valor ?? (recorrente ? recorrente : "—")}
-                  </span>
-                </div>
-                {(sub || parado) && (
-                  <p className="truncate text-[13px] text-text-muted">
-                    {sub}
-                    {sub && parado ? " · " : ""}
-                    {parado && <span className="font-semibold text-warning-fg">{parado}</span>}
-                  </p>
-                )}
-                {!denso && (
-                  <div className="mt-1 flex min-w-0 items-center text-[12.5px]">
-                    <ProximoPasso lead={lead} />
-                  </div>
-                )}
-                {!denso && state.slot.type === "awaiting" && (
-                  <div className="mt-1 flex h-6 items-center text-xs">
-                    <NextActionSlot
-                      label={state.slot.label}
-                      leadId={card.id}
-                      approvedSeq={lead.next_action?.seq ?? -1}
-                      pipelineId={pipelineId}
-                    />
-                  </div>
-                )}
-                {!denso && state.slot.type === "meter" && (
-                  <div className="mt-1 flex h-6 items-center text-xs">
-                    <ScoreSlot
-                      probability={state.slot.probability}
-                      band={state.slot.band}
-                      reason={state.slot.reason}
-                      factors={state.slot.factors}
-                    />
-                  </div>
-                )}
-                {!denso && <MetaDoCard lead={lead} />}
-              </div>
-            </div>
-            {!somenteLeitura && !isSelecting && (
-              <div className="flex flex-col self-stretch justify-center" data-testid="lado-do-cartao">
-                <KanbanCardActions
-                  lead={lead}
-                  pipelineId={pipelineId}
-                  etapas={etapas}
-                  onMoverPara={onMoverPara}
-                  onAbrirDossie={onOpen ? () => onOpen(card.id) : undefined}
-                  celular
-                />
-              </div>
-            )}
-          </article>
-        </div>
-      )}
-    </Draggable>
-  );
-}

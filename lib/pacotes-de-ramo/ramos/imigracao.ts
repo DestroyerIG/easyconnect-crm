@@ -2,7 +2,7 @@
  * MODELO PRONTO — IMIGRAÇÃO E VISTOS (versão 1).
  *
  * Conteúdo da análise aprovada (22/12/2026), em português do Brasil, idêntico
- * ao protótipo `docs/arvisx/nichos/prototipo/assets/pacotes.js`.
+ * ao protótipo `docs/easyconnect/nichos/prototipo/assets/pacotes.js`.
  *
  * ⚠️ Sem ligação com o Portal do Cliente da VNE: a Execução é um funil comum e
  * a tela avisa que o modelo não inclui portal nem envio de documentos.

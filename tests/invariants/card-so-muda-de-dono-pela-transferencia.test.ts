@@ -312,7 +312,7 @@ describe("#4371 — o card só troca de dono pela transferência", () => {
             where schemaname = 'public' and tablename = 'crm_leads' order by cmd, policyname;`),
     ).toBe(
       [
-        // `org_suspensa_nao_grava_*` (ArvisX, migration 9806): RESTRICTIVE, só tiram (empresa
+        // `org_suspensa_nao_grava_*` (EasyConnect, migration 9806): RESTRICTIVE, só tiram (empresa
         // suspensa não grava pela sessão). Não abrem nada.
         "DELETE:crm_leads_delete",
         "DELETE:org_suspensa_nao_grava_del",

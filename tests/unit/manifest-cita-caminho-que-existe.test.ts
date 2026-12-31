@@ -110,6 +110,12 @@ function caminhosCitados(): string[] {
   return [...new Set(tokensEmCrase(manifesto()).filter(ehCaminhoDaRaiz))].sort();
 }
 
+/**
+ * Migration aplicada não se edita, e a do ArvisX cita a pasta de docs com o nome
+ * de origem. Neste fork ela virou `docs/easyconnect/`: o caminho citado vale pelo atual.
+ */
+const caminhoAtual = (p: string) => p.replace(/^docs\/arvisx\//, "docs/easyconnect/");
+
 describe("MANIFEST × os caminhos que ele cita", () => {
   it("o MANIFEST não vem vazio nem ilegível (guarda de vacuidade)", () => {
     // Sem isto, um MANIFEST movido, renomeado ou com a formatação trocada faria
@@ -121,7 +127,7 @@ describe("MANIFEST × os caminhos que ele cita", () => {
   });
 
   it("todo caminho citado no MANIFEST existe no disco", () => {
-    const quebrados = caminhosCitados().filter((p) => !existsSync(join(RAIZ, p)));
+    const quebrados = caminhosCitados().filter((p) => !existsSync(join(RAIZ, caminhoAtual(p))));
     expect(
       quebrados,
       "o MANIFEST aponta para arquivo que não existe — renomearam o arquivo e a prosa ficou para trás?",

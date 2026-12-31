@@ -22,7 +22,7 @@ export async function applyLeadStateUpdateAndMirror(
     pipelineIds?: string[];
     operationMode?: 'automatic' | 'assisted';
     /**
-     * ArvisX — DONO DE ETAPA (Equipe pronta): a regra que o espelho consulta
+     * EasyConnect — DONO DE ETAPA (Equipe pronta): a regra que o espelho consulta
      * antes de mover o card. Só repassada; sem ela o espelho age como antes.
      */
     podeMoverPara?: (alvo: { pipelineId: string; fromStageId: string; toStageId: string }) => Promise<boolean>;

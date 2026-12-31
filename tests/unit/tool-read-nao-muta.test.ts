@@ -147,13 +147,13 @@ describe("tool declarada read não grava no banco", () => {
     //
     // Compare os nomes para detectar entradas omitidas ou contadas em duplicidade.
     //
-    // ⚠️ Integração ArvisX (sync deskcomm): alguns nomes têm DUAS definições em
-    // `lib/mcp/tools/` — a do ArvisX (a que o catálogo registra, via `index.ts`)
+    // ⚠️ Integração EasyConnect (sync deskcomm): alguns nomes têm DUAS definições em
+    // `lib/mcp/tools/` — a do EasyConnect (a que o catálogo registra, via `index.ts`)
     // e a do upstream (ainda importada por testes do upstream). As duas são
     // varridas abaixo, o que é o certo para esta cerca; a contagem confere os
     // NOMES únicos contra o catálogo e congela a lista de duplicatas, para uma
     // nova não entrar em silêncio. Unificar é decisão pendente da integração.
-    // Merge Deskcomm 1.160.1: `crm_create_contact` entrou na lista — o ArvisX tem a
+    // Merge Deskcomm 1.160.1: `crm_create_contact` entrou na lista — o EasyConnect tem a
     // sua em `criar-contato.ts` (21/12) e o upstream trouxe a dele em `contacts.ts`
     // (#5900). Se a integração unificar, tire o nome daqui.
     const DUPLICATAS_DO_MERGE = ["crm_close_conversation", "crm_create_contact", "crm_list_lead_attachments", "crm_update_contact"];

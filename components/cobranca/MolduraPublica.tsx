@@ -35,7 +35,7 @@ export function MolduraPublica({
     <div className="grid min-h-dvh grid-rows-[auto_1fr] bg-background">
       <header className="flex items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3.5">
         {ehDoProduto ? (
-          <LogotipoDoProduto nome={marca} className="h-[22px] w-auto" />
+          <LogotipoDoProduto nome={marca} className="h-8 w-auto" />
         ) : (
           <span className="font-display text-base font-semibold">{marca}</span>
         )}

@@ -89,7 +89,7 @@ let smtpSelectError: { message: string } | null;
 
 beforeEach(() => {
   vi.clearAllMocks();
-  // ArvisX: o retrato do dono (e o POST de update) só existem com a atualização
+  // EasyConnect: o retrato do dono (e o POST de update) só existem com a atualização
   // pela tela ligada (desligada por padrão, `lib/system/atualizacao-pela-tela.ts`).
   // Os casos herdados medem a tela ligada; o desligado tem bloco próprio.
   vi.stubEnv("ATUALIZACAO_PELA_TELA", "on");
@@ -199,7 +199,7 @@ function post() {
   return new NextRequest("http://localhost/api/v1/system/update", { method: "POST" });
 }
 
-describe("ArvisX: atualização pela tela desligada (padrão)", () => {
+describe("EasyConnect: atualização pela tela desligada (padrão)", () => {
   it("o dono recebe só a versão: sem update_available, o rodapé não anuncia versão nova", async () => {
     vi.stubEnv("ATUALIZACAO_PELA_TELA", "");
     vi.mocked(loadAuthUser).mockResolvedValue(OWNER as never);

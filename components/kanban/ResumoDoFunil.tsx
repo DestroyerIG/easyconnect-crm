@@ -1,112 +1,117 @@
 "use client";
+
 import { useMemo } from "react";
+
+import { NumerosDaTela, QuadroDaTela } from "@/components/tela/QuadroDaTela";
 import { useT } from "@/hooks/i18n/useT";
-import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
-import { diaDeHojeLocal } from "@/lib/ai/pacing-knobs";
-import { estaAtrasado } from "@/lib/kanban/filters";
-import { formatSomaPorMoeda, formatValorDoNegocio, MOEDA_PADRAO, somaPorMoeda } from "@/lib/money";
+import type { Stage } from "@/lib/kanban/types";
+import { MOEDA_PADRAO, formatSomaDeNegocios, somaPorMoeda } from "@/lib/money";
+import { rotuloDoMotivoDePerda } from "@/lib/schemas/leads";
 import type { Lead } from "@/lib/types/leads";
 
-/**
- * O RESUMO DO FUNIL (`.funnel-sum` do protótipo): em aberto, ganho no mês e
- * quantos estão com o próximo passo atrasado. Tudo calculado dos negócios que
- * o quadro já leu — nenhuma consulta a mais.
- *
- * - "em aberto · N leads": soma e contagem dos abertos.
- * - "ganho em <mês>": soma dos ganhos com `closed_at` no mês corrente (local).
- * - "com próximo passo atrasado": a MESMA régua do chip "Atrasados".
- */
-export function ResumoDoFunil({
-  leads,
-  celular = false,
-  atrasadosLigado = false,
-  onAlternarAtrasados,
-}: {
-  leads: Lead[];
-  /**
-   * No celular (protótipo `mobile-novo`, `.fsum--3`): três caixas lado a lado,
-   * e a dos atrasados é um botão que liga o filtro "Atrasados".
-   */
-  celular?: boolean;
-  atrasadosLigado?: boolean;
-  onAlternarAtrasados?: () => void;
-}) {
+const DIA = 86_400_000;
+
+/** Barras deitadas: o nome, a barra na proporção do maior e o número. */
+function Barras({ itens }: { itens: { nome: string; valor: number; texto: string }[] }) {
+  const maior = Math.max(1, ...itens.map((i) => i.valor));
+  return (
+    <ul className="grid gap-[9px]">
+      {itens.map((i) => (
+        <li key={i.nome} className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,2.4fr)_auto] items-center gap-3.5 max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-y-1">
+          <span className="min-w-0 text-[15px] wrap-anywhere">{i.nome}</span>
+          <span aria-hidden className="h-[22px] max-md:order-last max-md:col-span-full max-md:h-3.5">
+            <span
+              className="block h-full rounded-[2px_2px_8px_2px] bg-cta"
+              style={{ width: i.valor > 0 ? `max(3px, ${(i.valor / maior) * 100}%)` : 0 }}
+            />
+          </span>
+          <b className="font-display text-base font-semibold whitespace-nowrap tabular-nums">{i.texto}</b>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** O resumo do funil, calculado dos negócios que o quadro já leu. */
+export function ResumoDoFunil({ leads, etapas }: { leads: readonly Lead[]; etapas: readonly Stage[] }) {
   const t = useT();
-  const tag = useTagDeIdioma();
-  const resumo = useMemo(() => {
-    const moeda = (l: Lead) => l.currency ?? MOEDA_PADRAO;
+  const agora = new Date();
+  const r = useMemo(() => {
+    const hoje = new Date();
+    const noMes = (iso: string | null) => {
+      if (!iso) return false;
+      const d = new Date(iso);
+      return d.getFullYear() === hoje.getFullYear() && d.getMonth() === hoje.getMonth();
+    };
+    const somar = (ls: Lead[]) => {
+      const soma = [...somaPorMoeda(ls, (l) => l.value_cents, (l) => l.currency ?? MOEDA_PADRAO)];
+      return soma.length > 0
+        ? soma.map(([currency, cents]) => ({ currency, cents }))
+        : [{ currency: MOEDA_PADRAO, cents: 0 }];
+    };
     const abertos = leads.filter((l) => l.status === "open");
-    const agora = new Date();
-    const ganhosNoMes = leads.filter((l) => {
-      if (l.status !== "won" || !l.closed_at) return false;
-      const d = new Date(l.closed_at);
-      return d.getFullYear() === agora.getFullYear() && d.getMonth() === agora.getMonth();
-    });
-    const hoje = diaDeHojeLocal();
+    const ganhos = leads.filter((l) => l.status === "won" && noMes(l.closed_at));
+    const tempos = ganhos.map((l) => (Date.parse(l.closed_at!) - Date.parse(l.created_at)) / DIA);
+    const motivos = new Map<string, number>();
+    for (const l of leads)
+      if (l.status === "lost") motivos.set(l.lost_reason ?? "", (motivos.get(l.lost_reason ?? "") ?? 0) + 1);
     return {
-      emAberto: somaPorMoeda(abertos, (l) => l.value_cents, moeda),
-      nAbertos: abertos.length,
-      ganho: somaPorMoeda(ganhosNoMes, (l) => l.value_cents, moeda),
-      atrasados: leads.filter((l) => estaAtrasado(l, hoje)).length,
+      abertos: somar(abertos),
+      ganhos: somar(ganhos),
+      quantosGanhos: ganhos.length,
+      tempo: tempos.length > 0 ? tempos.reduce((a, b) => a + b, 0) / tempos.length : null,
+      motivos: [...motivos].sort(([, a], [, b]) => b - a),
+      porEtapa: abertos,
     };
   }, [leads]);
-  const mes = new Intl.DateTimeFormat(tag, { month: "long" }).format(new Date());
-  const valor = (m: Map<string, number>) =>
-    m.size === 0
-      ? formatValorDoNegocio(0, MOEDA_PADRAO, { semCentavos: true })
-      : formatSomaPorMoeda(m, (c, moeda) => formatValorDoNegocio(c, moeda, { semCentavos: true }));
 
-  if (celular) {
-    const CAIXA = "grid min-w-0 content-start gap-px rounded-[12px] border border-border bg-surface px-2.5 py-2 text-left";
-    return (
-      <div className="mt-2.5 grid grid-cols-3 gap-2" data-testid="resumo-do-funil">
-        <div className={CAIXA}>
-          <b className="truncate font-display text-base leading-tight font-semibold tabular-nums">{valor(resumo.emAberto)}</b>
-          <span className="text-[11.5px] leading-tight text-text-subtle">
-            {t("em aberto")} · {resumo.nAbertos} {resumo.nAbertos === 1 ? t("lead") : t("leads")}
-          </span>
-        </div>
-        <div className={CAIXA}>
-          <b className="truncate font-display text-base leading-tight font-semibold tabular-nums">{valor(resumo.ganho)}</b>
-          <span className="text-[11.5px] leading-tight text-text-subtle">
-            {t("ganho em")} {mes}
-          </span>
-        </div>
-        <button
-          type="button"
-          aria-pressed={atrasadosLigado}
-          onClick={onAlternarAtrasados}
-          className={`${CAIXA} ${atrasadosLigado ? "border-error bg-error-bg" : ""}`}
-        >
-          <b className="font-display text-base leading-tight font-semibold text-error tabular-nums">{resumo.atrasados}</b>
-          <span className="text-[11.5px] leading-tight text-text-subtle">{t("com próximo passo atrasado")}</span>
-        </button>
-      </div>
-    );
-  }
+  const negocios = (n: number) => (n === 1 ? t("1 negócio") : t("{n} negócios").replace("{n}", String(n)));
+  const dias = (n: number) => {
+    const d = Math.round(n);
+    return d === 1 ? t("1 dia") : t("{n} dias").replace("{n}", String(d));
+  };
+  const motivo = (m: string) => {
+    if (!m) return t("Sem motivo");
+    const rotulo = rotuloDoMotivoDePerda(m);
+    return rotulo === m ? m : t(rotulo);
+  };
+
+  const parados = etapas
+    .filter((e) => !e.is_won && !e.is_lost)
+    .map((e) => {
+      const daqui = r.porEtapa.filter((l) => l.stage_id === e.id);
+      const soma = daqui.reduce(
+        (s, l) => s + Math.max(0, agora.getTime() - Date.parse(l.stage_changed_at ?? l.created_at)) / DIA,
+        0,
+      );
+      const media = daqui.length > 0 ? soma / daqui.length : 0;
+      return { nome: e.name, valor: media, texto: daqui.length > 0 ? dias(media) : t("Vazia") };
+    });
 
   return (
-    <div
-      className="hidden flex-wrap items-baseline gap-x-6 gap-y-2 lg:flex"
-      data-testid="resumo-do-funil"
-    >
-      <div className="flex items-baseline gap-2">
-        <b className="font-display text-2xl leading-none font-semibold tracking-tight tabular-nums">{valor(resumo.emAberto)}</b>
-        <span className="text-xs text-text-muted">
-          {t("em aberto")} · {resumo.nAbertos} {resumo.nAbertos === 1 ? t("lead") : t("leads")}
-        </span>
-      </div>
-      <div className="flex items-baseline gap-2">
-        <b className="font-display text-2xl leading-none font-semibold tracking-tight tabular-nums">{valor(resumo.ganho)}</b>
-        <span className="text-xs text-text-muted">
-          {t("ganho em")} {mes}
-        </span>
-      </div>
-      <div className="flex items-baseline gap-2">
-        <b className="font-display text-2xl leading-none font-semibold tracking-tight tabular-nums text-destructive">
-          {resumo.atrasados}
-        </b>
-        <span className="text-xs text-text-muted">{t("com próximo passo atrasado")}</span>
+    <div className="grid gap-[26px]" data-testid="resumo-do-funil">
+      <NumerosDaTela
+        numeros={[
+          { nome: t("Em aberto"), valor: formatSomaDeNegocios(r.abertos), detalhe: negocios(r.porEtapa.length) },
+          { nome: t("Ganhos no mês"), valor: formatSomaDeNegocios(r.ganhos), detalhe: negocios(r.quantosGanhos) },
+          {
+            nome: t("Tempo até ganhar"),
+            valor: r.tempo === null ? t("Sem dados") : dias(r.tempo),
+            detalhe: r.tempo === null ? t("Nenhum negócio ganho neste mês") : t("média do mês"),
+          },
+        ]}
+      />
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <QuadroDaTela titulo={t("Dias parado em cada etapa")}>
+          <Barras itens={parados} />
+        </QuadroDaTela>
+        <QuadroDaTela titulo={t("Por que perdemos")}>
+          {r.motivos.length > 0 ? (
+            <Barras itens={r.motivos.map(([m, n]) => ({ nome: motivo(m), valor: n, texto: String(n) }))} />
+          ) : (
+            <p className="text-text-muted">{t("Nenhum negócio perdido neste funil.")}</p>
+          )}
+        </QuadroDaTela>
       </div>
     </div>
   );

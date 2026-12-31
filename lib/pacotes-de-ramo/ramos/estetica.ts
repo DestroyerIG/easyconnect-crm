@@ -2,7 +2,7 @@
  * MODELO PRONTO — CLÍNICA DE ESTÉTICA (versão 1).
  *
  * Conteúdo da análise aprovada (22/12/2026), idêntico ao protótipo
- * `docs/arvisx/nichos/prototipo/assets/pacotes.js`. D5: tratamentos, preços,
+ * `docs/easyconnect/nichos/prototipo/assets/pacotes.js`. D5: tratamentos, preços,
  * nomes da equipe e endereço ficam com a clínica.
  */
 import { MARCA_DE_CAMPO_A_PREENCHER, type PacoteDeNicho } from "@/lib/ai/equipe-pronta/nichos/tipos";

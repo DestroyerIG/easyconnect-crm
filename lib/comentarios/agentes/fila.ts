@@ -1,7 +1,7 @@
 /**
  * Fila de aprovação dos agentes de comentários — as regras puras (PR 5).
  *
- * Spec: `docs/arvisx/specs/agente-de-comentarios.md`, seções 5.7 e 9.2. Este
+ * Spec: `docs/easyconnect/specs/agente-de-comentarios.md`, seções 5.7 e 9.2. Este
  * módulo não fala com banco nem com rede: a tela o importa para desenhar (prazo
  * da privada, ações permitidas) e o servidor (`./aprovacao.ts`) para decidir.
  * Uma régua só, para a tela nunca oferecer o que o servidor recusaria.

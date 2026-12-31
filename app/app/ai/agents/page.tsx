@@ -70,7 +70,7 @@ export default async function AgentsListPage({
   const agents = (data ?? []) as unknown as AgentRow[];
   const canWrite = ROLE_RANK[activeOrg.role] >= ROLE_RANK.admin;
   const idioma = user.idioma;
-  // O atalho da Equipe de IA pronta (ArvisX, 9808): só para quem tem a tela no
+  // O atalho da Equipe de IA pronta (EasyConnect, 9808): só para quem tem a tela no
   // plano e pode abri-la (manager). Falha de leitura do plano = sem atalho.
   const equipePronta =
     ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager && (await equipeProntaNoPlanoDaOrg(activeOrg.orgId));
@@ -147,7 +147,7 @@ export default async function AgentsListPage({
                 </div>
               </Aviso>
             ) : null}
-            {/* Roteiro guiado (ArvisX): o passo desta tela, enquanto ele é o da vez. */}
+            {/* Roteiro guiado (EasyConnect): o passo desta tela, enquanto ele é o da vez. */}
             <BlocoDoGuia segmento="setup-ai" />
             {equipePronta && !equipeInstalada ? (
               <EquipeProntaDestaque modo={semAgentes ? "vazio" : "compacto"} />

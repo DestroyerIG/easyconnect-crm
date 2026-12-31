@@ -340,7 +340,7 @@ function anotar(nome: string, dado: unknown): void {
 }
 
 /**
- * O cabeçalho da barra lateral (`h-16` no design "Folha" do ArvisX; era `h-14`,
+ * O cabeçalho da barra lateral (`h-16` no design "Folha" do EasyConnect; era `h-14`,
  * `border-b`): o primeiro `div` do `<aside>` com essa altura. Não `aside > div` —
  * a tela Aparência (#4635, upstream) pôs um painel (`data-casca="menu-painel"`)
  * entre o `<aside>` e o conteúdo, e o "primeiro filho" passou a ser o menu
@@ -524,7 +524,7 @@ test.describe("a moldura do logo no tema escuro", () => {
 
     // O nome é o PADRÃO do produto neste fork (`DEFAULT_APP_NAME` em
     // `lib/branding.ts`): é ele que o logotipo inline anuncia em `aria-label`.
-    const marca = barra.getByRole("img", { name: "ArvisX CRM" });
+    const marca = barra.getByRole("img", { name: "EasyConnect CRM" });
     await expect(
       marca,
       "a barra não caiu no ramo `marcaDoProduto` — sem ele não há fronteira para medir",

@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { CAMPO } from "@/components/tela/Campo";
+import { SecaoDaTela } from "@/components/tela/SecaoDaTela";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { CAMPOS_CANONICOS, STATUS_CANONICOS, type CampoCanonico, type ErroDeCampo, type StatusCanonico } from "@/lib/hotelaria/contrato";
@@ -22,8 +22,6 @@ import {
   type HotelDetalhado,
 } from "./tipos";
 
-const NENHUM = "__nenhum__";
-const SEM_FORMATO = "__sem_formato__";
 /** De quanto em quanto tempo a tela pergunta se a reserva de exemplo chegou. */
 const INTERVALO_DA_CAPTURA_MS = 5_000;
 
@@ -32,6 +30,9 @@ type Campos = Partial<Record<CampoCanonico, { caminho: string; formato?: Formato
 type Previa =
   | { ok: true; reservas: Array<Record<string, unknown>>; avisos: ErroDeCampo[] }
   | { ok: false; erros: ErroDeCampo[] };
+
+/** O que já estava escolhido continua na lista, mesmo que a amostra nova não o traga. */
+const comAtual = (opcoes: string[], atual: string | null) => (atual && !opcoes.includes(atual) ? [atual, ...opcoes] : opcoes);
 
 /** PATCH replaces the mapping, so keep the defaults this editor does not expose. */
 function montarMapeamento(
@@ -50,7 +51,7 @@ function montarMapeamento(
 }
 
 /**
- * Aba Tradutor: capturar uma reserva de exemplo → escolher, para cada campo do
+ * Tradutor: capturar uma reserva de exemplo → escolher, para cada campo do
  * contrato, onde ele está na reserva do sistema do hotel → mapear os status →
  * pré-visualizar (sem gravar) → salvar. Salvar apaga a amostra.
  */
@@ -147,25 +148,35 @@ export function AbaTradutor({ hotel, aoMudar }: { hotel: HotelDetalhado; aoMudar
   };
 
   return (
-    <div className="space-y-6">
-      <Card className="space-y-3 p-6">
-        <p className="font-medium">{t("1. Reserva de exemplo")}</p>
+    <div className="grid gap-5">
+      <SecaoDaTela
+        titulo={t("1. Reserva de exemplo")}
+        frase={t("Com uma reserva de verdade na tela, você mostra ao CRM onde está cada informação.")}
+      >
         {esperandoAmostra ? (
           <>
-            <p className="text-sm">{t("Esperando o sistema do hotel mandar uma reserva para o endereço da aba Conexão…")}</p>
-            <Button type="button" variant="outline" disabled={ocupado} onClick={() => void capturar(false)}>
+            <p role="status">{t("Esperando o sistema do hotel mandar uma reserva para o endereço que está em Reservas…")}</p>
+            <Button type="button" variant="outline" className="w-fit" disabled={ocupado} onClick={() => void capturar(false)}>
               {t("Parar de esperar")}
             </Button>
           </>
         ) : (
-          <Button type="button" disabled={ocupado} onClick={() => void capturar(true)}>
+          <Button
+            type="button"
+            variant={temAmostra ? "outline" : "default"}
+            className="w-fit"
+            disabled={ocupado}
+            onClick={() => void capturar(true)}
+          >
             {temAmostra ? t("Capturar outra reserva de exemplo") : t("Capturar uma reserva de exemplo")}
           </Button>
         )}
         {temAmostra && (
-          <details className="text-sm" open>
-            <summary className="cursor-pointer">{t("O que chegou (cada linha é um caminho que o tradutor entende)")}</summary>
-            <ul className="mt-2 max-h-64 space-y-1 overflow-y-auto font-mono text-xs">
+          <details open>
+            <summary className="flex min-h-11 w-fit cursor-pointer items-center rounded-sm font-semibold text-cta-forte focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden">
+              {t("O que chegou")}
+            </summary>
+            <ul className="quina-p mt-1 grid max-h-64 gap-1 overflow-y-auto bg-accent-50 p-3 text-sm wrap-anywhere dark:bg-accent-soft">
               {folhasDaAmostra(amostra).map((f) => (
                 <li key={f.caminho} style={{ paddingLeft: `${(f.caminho.split(/[.[]/).length - 1) * 12}px` }}>
                   <span className="text-text-muted">{f.caminho}</span> = {f.valor}
@@ -174,111 +185,113 @@ export function AbaTradutor({ hotel, aoMudar }: { hotel: HotelDetalhado; aoMudar
             </ul>
           </details>
         )}
-      </Card>
+      </SecaoDaTela>
 
       {temAmostra && (
-        <Card className="space-y-4 p-6">
-          <p className="font-medium">{t("2. Onde está cada informação")}</p>
+        <SecaoDaTela
+          titulo={t("2. Onde está cada informação")}
+          frase={t("À esquerda, de onde vem. À direita, como está escrito.")}
+        >
           {listas.length > 0 && (
-            <div className="space-y-1">
-              <p className="text-sm">{t("Várias reservas na mesma entrega? Escolha a lista:")}</p>
-              <Select value={lista ?? NENHUM} onValueChange={(v) => setLista(v === NENHUM ? null : v)}>
-                <SelectTrigger aria-label={t("Lista de reservas")}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NENHUM}>{t("Uma reserva por entrega")}</SelectItem>
-                  {listas.map((l) => (
-                    <SelectItem key={l} value={l}>
-                      {l}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div>
+              <label htmlFor="tradutor-lista" className="mb-[5px] block font-semibold">
+                {t("Várias reservas na mesma entrega? Escolha a lista:")}
+              </label>
+              <select id="tradutor-lista" className={CAMPO} value={lista ?? ""} onChange={(e) => setLista(e.target.value || null)}>
+                <option value="">{t("Uma reserva por entrega")}</option>
+                {comAtual(listas, lista).map((l) => (
+                  <option key={l} value={l}>
+                    {l}
+                  </option>
+                ))}
+              </select>
             </div>
           )}
-          <div className="space-y-2">
-            {CAMPOS_CANONICOS.map((campo) => (
-              <div key={campo} className="grid items-center gap-2 sm:grid-cols-[12rem_1fr_12rem]">
-                <span className="text-sm">{t(ROTULO_DO_CAMPO[campo])}</span>
-                <Select value={campos[campo]?.caminho ?? NENHUM} onValueChange={(v) => mudarCampo(campo, { caminho: v === NENHUM ? null : v })}>
-                  <SelectTrigger aria-label={t(ROTULO_DO_CAMPO[campo])}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NENHUM}>{t("Não vem do sistema do hotel")}</SelectItem>
+          {CAMPOS_CANONICOS.map((campo) => {
+            const nome = t(ROTULO_DO_CAMPO[campo]);
+            const caminho = campos[campo]?.caminho;
+            return (
+              <div key={campo}>
+                <label htmlFor={`tradutor-${campo}`} className="mb-[5px] block font-semibold">
+                  {nome}
+                </label>
+                <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)]">
+                  <select
+                    id={`tradutor-${campo}`}
+                    className={CAMPO}
+                    value={caminho ?? ""}
+                    onChange={(e) => mudarCampo(campo, { caminho: e.target.value || null })}
+                  >
+                    <option value="">{t("Não vem do sistema do hotel")}</option>
+                    {caminho && !folhas.some((f) => f.caminho === caminho) ? <option value={caminho}>{caminho}</option> : null}
                     {folhas.map((f) => (
-                      <SelectItem key={f.caminho} value={f.caminho}>
+                      <option key={f.caminho} value={f.caminho}>
                         {f.caminho} ({f.valor.slice(0, 30)})
-                      </SelectItem>
+                      </option>
                     ))}
-                  </SelectContent>
-                </Select>
-                <Select
-                  value={campos[campo]?.formato ?? SEM_FORMATO}
-                  onValueChange={(v) => mudarCampo(campo, { formato: v === SEM_FORMATO ? null : (v as Formato) })}
-                  disabled={!campos[campo]?.caminho}
-                >
-                  <SelectTrigger aria-label={t("Formato")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={SEM_FORMATO}>{t("Como veio")}</SelectItem>
+                  </select>
+                  <select
+                    aria-label={t("Formato de {campo}").replace("{campo}", () => nome)}
+                    className={CAMPO}
+                    disabled={!caminho}
+                    value={campos[campo]?.formato ?? ""}
+                    onChange={(e) => mudarCampo(campo, { formato: (e.target.value || null) as Formato | null })}
+                  >
+                    <option value="">{t("Como veio")}</option>
                     {FORMATOS.map((f) => (
-                      <SelectItem key={f} value={f}>
+                      <option key={f} value={f}>
                         {t(ROTULO_DO_FORMATO[f])}
-                      </SelectItem>
+                      </option>
                     ))}
-                  </SelectContent>
-                </Select>
+                  </select>
+                </div>
               </div>
-            ))}
-          </div>
+            );
+          })}
           {!campos.atualizado_em?.caminho && (
-            <p className="rounded-md border border-warning-border bg-warning-bg p-3 text-sm">
-              {t("Mapeie a data de atualização para permitir reativar reservas canceladas.")}
+            <p className="quina-p bg-[#ffe3dc] px-4 py-3 text-[#a3240d] dark:bg-[#4d202c] dark:text-[#ffb09e]">
+              {t("Aponte a data de atualização para que uma reserva cancelada possa voltar a valer.")}
             </p>
           )}
-        </Card>
+        </SecaoDaTela>
       )}
 
       {temAmostra && valoresDeStatus.length > 0 && (
-        <Card className="space-y-3 p-6">
-          <p className="font-medium">{t("3. O que cada status do sistema do hotel quer dizer")}</p>
+        <SecaoDaTela titulo={t("3. O que cada situação quer dizer")} frase={t("À esquerda, como o sistema do hotel escreve.")}>
           {valoresDeStatus.map((valor) => (
-            <div key={valor} className="grid items-center gap-2 sm:grid-cols-[12rem_1fr]">
-              <code className="text-sm">{valor}</code>
-              <Select
-                value={status[valor] ?? NENHUM}
-                onValueChange={(v) =>
+            <div key={valor} className="grid items-center gap-2 sm:grid-cols-[12rem_minmax(0,1fr)]">
+              <label htmlFor={`tradutor-status-${valor}`} className="font-semibold wrap-anywhere">
+                {valor}
+              </label>
+              <select
+                id={`tradutor-status-${valor}`}
+                className={CAMPO}
+                value={status[valor] ?? ""}
+                onChange={(e) => {
+                  const v = e.target.value;
                   setStatus((atual) => {
-                    if (v === NENHUM) {
+                    if (!v) {
                       const { [valor]: _fora, ...resto } = atual;
                       return resto;
                     }
                     return { ...atual, [valor]: v as StatusCanonico };
-                  })
-                }
+                  });
+                }}
               >
-                <SelectTrigger aria-label={valor}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NENHUM}>{t("Escolha")}</SelectItem>
-                  {STATUS_CANONICOS.map((s) => (
-                    <SelectItem key={s} value={s}>
-                      {t(ROTULO_DO_STATUS[s])}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                <option value="">{t("Escolha")}</option>
+                {STATUS_CANONICOS.map((s) => (
+                  <option key={s} value={s}>
+                    {t(ROTULO_DO_STATUS[s])}
+                  </option>
+                ))}
+              </select>
             </div>
           ))}
-        </Card>
+        </SecaoDaTela>
       )}
 
       {temAmostra && (
-        <Card className="space-y-3 p-6">
+        <SecaoDaTela titulo={t("4. Conferir e salvar")} frase={t("Ao salvar, a reserva de exemplo é apagada.")}>
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" disabled={ocupado} onClick={() => void preVisualizar()}>
               {t("Pré-visualizar")}
@@ -288,11 +301,13 @@ export function AbaTradutor({ hotel, aoMudar }: { hotel: HotelDetalhado; aoMudar
             </Button>
           </div>
           {previa?.ok === true && (
-            <div className="space-y-2">
-              <p className="text-sm text-success-fg">{t("A reserva foi entendida assim:")}</p>
-              <pre className="overflow-x-auto rounded-md bg-surface p-3 text-xs">{JSON.stringify(previa.reservas, null, 2)}</pre>
+            <div className="grid gap-2">
+              <p className="font-semibold">{t("A reserva foi entendida assim:")}</p>
+              <pre className="quina-p overflow-x-auto bg-accent-50 p-3 text-sm dark:bg-accent-soft">
+                {JSON.stringify(previa.reservas, null, 2)}
+              </pre>
               {previa.avisos.length > 0 && (
-                <ul className="text-sm text-warning-fg">
+                <ul className="text-error-fg">
                   {previa.avisos.map((a, i) => (
                     <li key={i}>
                       {a.campo}: {a.motivo}
@@ -303,18 +318,18 @@ export function AbaTradutor({ hotel, aoMudar }: { hotel: HotelDetalhado; aoMudar
             </div>
           )}
           {previa?.ok === false && (
-            <div className="space-y-1">
-              <p className="text-sm text-destructive">{t("Ainda não dá para entender a reserva:")}</p>
-              <ul className="text-sm">
+            <div role="alert">
+              <p className="font-semibold text-error-fg">{t("Ainda não dá para entender a reserva:")}</p>
+              <ul className="mt-1">
                 {previa.erros.map((e, i) => (
                   <li key={i}>
-                    <span className="font-mono">{e.campo}</span>: {e.motivo}
+                    {e.campo}: {e.motivo}
                   </li>
                 ))}
               </ul>
             </div>
           )}
-        </Card>
+        </SecaoDaTela>
       )}
     </div>
   );

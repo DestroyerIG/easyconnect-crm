@@ -1,4 +1,4 @@
-# ArvisX CRM — override para VPS que JÁ TEM um proxy reverso Traefik.
+# EasyConnect CRM — override para VPS que JÁ TEM um proxy reverso Traefik.
 #
 #   docker compose -f docker-compose.prod.yml -f docker-compose.traefik.yml up -d
 #

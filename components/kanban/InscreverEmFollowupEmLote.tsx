@@ -31,7 +31,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { CAMPO, Campo } from "@/components/tela/Campo";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 
@@ -81,15 +81,15 @@ function textoDoMotivo(motivo: string | undefined, t: (texto: string) => string)
     case "sem_contato":
       return t("Negócio sem contato vinculado.");
     case "conflict":
-      return t("Contato já está em um follow-up ativo.");
+      return t("Este contato já está em uma retomada.");
     case "not_found":
       return t("Contato não encontrado.");
     case "flow_not_active":
-      return t("Fluxo de follow-up inativo.");
+      return t("Esta retomada está desligada.");
     case "flow_not_enrollable":
-      return t("Este fluxo não aceita inscrição em lote.");
+      return t("Esta retomada não aceita vários de uma vez.");
     case "service_channel_not_found":
-      return t("Conecte um número de WhatsApp antes de iniciar o follow-up.");
+      return t("Conecte um número de WhatsApp antes de começar a retomada.");
     default:
       return motivo ?? t("Motivo não informado.");
   }
@@ -112,16 +112,19 @@ function horaDaVaga(iso: string, fuso: string, tagDoIdioma: string): string {
 
 export function InscreverEmFollowupEmLote({
   selectedIds,
+  aberto,
+  aoMudarAberto,
   onConcluir,
   tituloDe,
 }: {
   selectedIds: string[];
+  aberto: boolean;
+  aoMudarAberto: (aberto: boolean) => void;
   onConcluir?: () => void;
   /** Nome do negócio na seleção — o resumo nomeia quem ficou de fora. */
   tituloDe?: (leadId: string) => string | undefined;
 }) {
   const t = useT();
-  const [aberto, setAberto] = useState(false);
   const [fluxos, setFluxos] = useState<FluxoPublicado[] | null>(null);
   const [pointerId, setPointerId] = useState("");
   const [porDia, setPorDia] = useState(20);
@@ -145,7 +148,7 @@ export function InscreverEmFollowupEmLote({
         setPointerId((atual) => atual || publicados[0]?.id || "");
       })
       .catch((e) => {
-        if (!cancelado) setErro(e instanceof Error ? e.message : t("Não foi possível carregar os fluxos."));
+        if (!cancelado) setErro(e instanceof Error ? e.message : t("Não consegui carregar as retomadas."));
       });
     return () => {
       cancelado = true;
@@ -173,7 +176,7 @@ export function InscreverEmFollowupEmLote({
       const r = await apiClient.post<RespostaSimulacao>(ROTA, corpo(true));
       setPrevia(r.data.previa);
     } catch (e) {
-      setErro(e instanceof Error ? e.message : t("Não foi possível calcular a prévia."));
+      setErro(e instanceof Error ? e.message : t("Não consegui calcular a prévia."));
     } finally {
       setCarregando(false);
     }
@@ -194,7 +197,7 @@ export function InscreverEmFollowupEmLote({
       });
       setPrevia(null);
     } catch (e) {
-      setErro(e instanceof Error ? e.message : t("Não foi possível inscrever o lote."));
+      setErro(e instanceof Error ? e.message : t("Não consegui colocar em retomada."));
     } finally {
       setCarregando(false);
     }
@@ -202,7 +205,7 @@ export function InscreverEmFollowupEmLote({
 
   function fechar(abertoAgora: boolean) {
     const tinhaResumo = resumo !== null;
-    setAberto(abertoAgora);
+    aoMudarAberto(abertoAgora);
     if (!abertoAgora) {
       setPrevia(null);
       setResumo(null);
@@ -213,36 +216,25 @@ export function InscreverEmFollowupEmLote({
 
   return (
     <>
-      <Button
-        size="sm"
-        variant="outline"
-        data-testid="lote-inscrever-followup"
-        onClick={() => setAberto(true)}
-      >
-        {t("Inscrever em follow-up…")}
-      </Button>
-
       <Dialog open={aberto} onOpenChange={fechar}>
         <DialogContent data-testid="followup-lote-dialogo">
           <DialogHeader>
-            <DialogTitle>{t("Inscrever em follow-up")}</DialogTitle>
+            <DialogTitle>{t("Colocar em uma retomada")}</DialogTitle>
             <DialogDescription>
-              {t(
-                "O início de cada inscrição é distribuído por número e por dia, a partir de amanhã, no fuso da organização. Veja a prévia antes de confirmar.",
-              )}
+              {t("A IA volta a falar aos poucos, a partir de amanhã.")}
             </DialogDescription>
           </DialogHeader>
 
           {resumo ? (
             <div className="flex flex-col gap-2">
-              <p className="text-sm leading-relaxed" data-testid="followup-lote-resultado">
-                {t("{n} inscritos, {r} recusados.")
+              <p data-testid="followup-lote-resultado">
+                {t("{n} entraram na retomada e {r} ficaram de fora.")
                   .replace("{n}", String(resumo.aceitos))
                   .replace("{r}", String(resumo.recusados))}
               </p>
               {resumo.itens.some((item) => !item.ok) && (
                 <ul
-                  className="flex max-h-48 flex-col gap-1 overflow-y-auto text-sm text-muted-foreground"
+                  className="flex max-h-48 flex-col gap-1 overflow-y-auto text-[15px] text-text-muted"
                   data-testid="followup-lote-recusas"
                 >
                   {resumo.itens
@@ -268,11 +260,14 @@ export function InscreverEmFollowupEmLote({
               )}
             </div>
           ) : (
-            <div className="flex flex-col gap-3">
-              <label className="flex flex-col gap-1 text-sm">
-                {t("Fluxo de follow-up")}
+            <div className="grid gap-4">
+              {fluxos !== null && fluxos.length === 0 && (
+                <p>{t("Nenhuma retomada está ligada. Crie uma em Retomadas para poder usar aqui.")}</p>
+              )}
+              <Campo nome={t("Retomada")} para="retomada-fluxo">
                 <select
-                  className="h-9 rounded-md border border-border bg-background px-2 text-sm"
+                  id="retomada-fluxo"
+                  className={CAMPO}
                   data-testid="followup-fluxo"
                   value={escolhido}
                   onChange={(e) => {
@@ -286,58 +281,66 @@ export function InscreverEmFollowupEmLote({
                     </option>
                   ))}
                 </select>
-              </label>
-
-              <div className="grid grid-cols-3 gap-2">
-                <label className="flex flex-col gap-1 text-xs">
-                  {t("Por dia")}
-                  <Input
-                    type="number"
-                    min={1}
-                    max={100}
-                    data-testid="followup-por-dia"
-                    value={porDia}
-                    onChange={(e) => {
-                      setPorDia(Number(e.target.value));
-                      setPrevia(null);
-                    }}
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-xs">
-                  {t("Hora inicial")}
-                  <Input
-                    type="number"
-                    min={0}
-                    max={23}
+              </Campo>
+              <Campo nome={t("Contatos por dia")} para="retomada-por-dia">
+                <input
+                  id="retomada-por-dia"
+                  type="number"
+                  className={CAMPO}
+                  min={1}
+                  max={100}
+                  data-testid="followup-por-dia"
+                  value={porDia}
+                  onChange={(e) => {
+                    setPorDia(Number(e.target.value));
+                    setPrevia(null);
+                  }}
+                />
+              </Campo>
+              <div className="grid grid-cols-2 gap-4">
+                <Campo nome={t("Das")} para="retomada-das">
+                  <select
+                    id="retomada-das"
+                    className={CAMPO}
                     data-testid="followup-hora-inicio"
                     value={horaInicio}
                     onChange={(e) => {
                       setHoraInicio(Number(e.target.value));
                       setPrevia(null);
                     }}
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-xs">
-                  {t("Hora final")}
-                  <Input
-                    type="number"
-                    min={1}
-                    max={24}
+                  >
+                    {Array.from({ length: 24 }, (_, h) => (
+                      <option key={h} value={h}>
+                        {`${String(h).padStart(2, "0")}:00`}
+                      </option>
+                    ))}
+                  </select>
+                </Campo>
+                <Campo nome={t("Até")} para="retomada-ate">
+                  <select
+                    id="retomada-ate"
+                    className={CAMPO}
                     data-testid="followup-hora-fim"
                     value={horaFim}
                     onChange={(e) => {
                       setHoraFim(Number(e.target.value));
                       setPrevia(null);
                     }}
-                  />
-                </label>
+                  >
+                    {Array.from({ length: 24 }, (_, h) => (
+                      <option key={h + 1} value={h + 1}>
+                        {`${String(h + 1).padStart(2, "0")}:00`}
+                      </option>
+                    ))}
+                  </select>
+                </Campo>
               </div>
 
               {previa && (
-                <ul className="flex flex-col gap-1 text-sm" data-testid="followup-previa">
+                <ul className="quina-p grid gap-1 bg-accent-soft px-4 py-3" data-testid="followup-previa">
                   {previa.map((p) => (
                     <li key={p.numero} data-testid={`followup-previa-${p.numero}`}>
-                      {t("{n} contatos em {numero}: {porDia} por dia, {dias} dia(s), a partir de {inicio}.")
+                      {t("{n} contatos pelo número {numero}, {porDia} por dia. Leva {dias} dias e começa em {inicio}.")
                         .replace("{n}", String(p.aceitos))
                         .replace("{numero}", p.rotulo ?? t("Número sem nome"))
                         .replace("{porDia}", String(p.por_dia))
@@ -349,7 +352,7 @@ export function InscreverEmFollowupEmLote({
               )}
 
               {erro && (
-                <p className="text-sm text-destructive" data-testid="followup-lote-erro">
+                <p role="alert" className="font-semibold text-error-fg" data-testid="followup-lote-erro">
                   {erro}
                 </p>
               )}
@@ -363,21 +366,23 @@ export function InscreverEmFollowupEmLote({
               </Button>
             ) : (
               <>
-                <Button
-                  variant="outline"
-                  onClick={verPrevia}
-                  disabled={carregando || !escolhido || selectedIds.length === 0}
-                  data-testid="followup-previa-botao"
-                >
-                  {t("Ver prévia")}
+                <Button variant="outline" onClick={() => fechar(false)} disabled={carregando}>
+                  {t("Cancelar")}
                 </Button>
-                <Button
-                  onClick={confirmar}
-                  disabled={carregando || !escolhido || previa === null}
-                  data-testid="followup-confirmar"
-                >
-                  {t("Confirmar inscrição")}
-                </Button>
+                {/* O mesmo lugar, dois passos: só confirma quem já leu quantos entram e quando começa. */}
+                {previa === null ? (
+                  <Button
+                    onClick={verPrevia}
+                    disabled={carregando || !escolhido || selectedIds.length === 0}
+                    data-testid="followup-previa-botao"
+                  >
+                    {t("Ver prévia")}
+                  </Button>
+                ) : (
+                  <Button onClick={confirmar} disabled={carregando || !escolhido} data-testid="followup-confirmar">
+                    {t("Confirmar")}
+                  </Button>
+                )}
               </>
             )}
           </DialogFooter>

@@ -24,7 +24,7 @@ export function TarefasNoCard({ tarefas }: { tarefas?: ResumoDasTarefas }) {
   const descricao =
     `${tarefas.abertas} ${tarefas.abertas === 1 ? t("tarefa aberta") : t("tarefas abertas")}` +
     (tarefas.atrasadas > 0
-      ? ` · ${tarefas.atrasadas} ${tarefas.atrasadas === 1 ? t("atrasada") : t("atrasadas")}`
+      ? `, ${tarefas.atrasadas} ${tarefas.atrasadas === 1 ? t("atrasada") : t("atrasadas")}`
       : "");
 
   return (

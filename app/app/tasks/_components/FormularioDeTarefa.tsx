@@ -2,30 +2,26 @@
 
 import { useState } from "react";
 
+import { CAMPO, Campo, MaisOpcoes, NOME_DO_CAMPO, Segmento } from "@/components/tela/Campo";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { useUser } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
 import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
+import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import {
+  estaEncerrada,
   periodicidadeDaRegra,
+  proximoEstadoAoAlternar,
   type EdicaoDaTarefa,
+  type NegocioParaTarefa,
   type NovaTarefa,
   type PeriodicidadeDaSerie,
   type PrioridadeDaTarefa,
@@ -33,6 +29,9 @@ import {
   type Tarefa,
 } from "@/lib/tarefas/tipos";
 import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
+import { cn } from "@/lib/utils";
+
+import { BuscaDeNegocio } from "./BuscaDeNegocio";
 
 type Props = {
   aberto: boolean;
@@ -54,12 +53,16 @@ type Props = {
    * ligar. Ausente = ninguém, como antes.
    */
   responsavelPadrao?: string | null;
+  /** Perguntar de qual negócio é a tarefa nova. Quem já sabe (a ficha, a conversa) não pergunta. */
+  escolherNegocio?: boolean;
+  /** Com ela, a janela de editar ganha o botão de excluir. Quem recebe pede a confirmação. */
+  aoExcluir?: (tarefa: Tarefa) => void;
 } & (
   | { tarefa?: null; aoEditar?: never }
   | { tarefa: Tarefa | null; aoEditar: (id: string, patch: EdicaoDaTarefa) => Promise<unknown> }
 );
 
-/** O valor do "ninguém" no Select — o Radix não aceita item com valor vazio. */
+/** O valor do "ninguém" na escolha de quem faz. */
 const NINGUEM = "__ninguem__";
 
 /**
@@ -90,15 +93,17 @@ function BotaoDeDia({
   aoClicar: () => void;
 }) {
   return (
-    <Button
+    <button
       type="button"
-      size="sm"
-      variant={marcado ? "primary" : "outline"}
       aria-pressed={marcado}
       onClick={aoClicar}
+      className={cn(
+        "min-h-9 rounded-[3px_11px_3px_11px] px-3 font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden max-md:min-h-11",
+        marcado ? "bg-cta text-cta-foreground" : "bg-accent-50 text-text-muted hover:text-text dark:bg-accent-soft",
+      )}
     >
       {rotulo}
-    </Button>
+    </button>
   );
 }
 
@@ -130,6 +135,8 @@ export function FormularioDeTarefa({
   contactId,
   demandaId,
   responsavelPadrao,
+  escolherNegocio = false,
+  aoExcluir,
 }: Props) {
   const t = useT();
   const usuario = useUser();
@@ -153,6 +160,7 @@ export function FormularioDeTarefa({
   const [situacao, setSituacao] = useState<SituacaoDaTarefa>(tarefa?.status ?? "pending");
   const responsavelInicial = (editando ? tarefa?.assigned_to : responsavelPadrao) ?? NINGUEM;
   const [responsavel, setResponsavel] = useState<string>(responsavelInicial);
+  const [negocio, setNegocio] = useState<NegocioParaTarefa | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   // ═══ A TAREFA QUE SE REPETE (#4595) ═══
@@ -172,8 +180,8 @@ export function FormularioDeTarefa({
     );
   }
 
-  async function enviar(e: React.FormEvent) {
-    e.preventDefault();
+  /** `novaSituacao` é o "Marcar como feita": salva o que foi mexido e conclui no mesmo pedido. */
+  async function enviar(novaSituacao: SituacaoDaTarefa = situacao) {
     if (!titulo.trim()) {
       setErro(t("Escreva um título para a tarefa."));
       return;
@@ -233,7 +241,7 @@ export function FormularioDeTarefa({
         }
         if (dia !== prazoInicial.dia || (dia && hora !== prazoInicial.hora)) patch.due_date = prazo;
         if (prioridade !== tarefa.priority) patch.priority = prioridade;
-        if (situacao !== tarefa.status) patch.status = situacao;
+        if (novaSituacao !== tarefa.status) patch.status = novaSituacao;
         if (recurrence !== undefined) patch.recurrence = recurrence;
         if (responsavel !== responsavelInicial) patch.assigned_to = assignedTo;
         if (Object.keys(patch).length) await aoEditar(tarefa.id, patch);
@@ -245,8 +253,8 @@ export function FormularioDeTarefa({
           priority: prioridade,
           status: situacao,
           ...(recurrence !== undefined ? { recurrence } : {}),
-          lead_id: leadId ?? null,
-          contact_id: contactId ?? null,
+          lead_id: leadId ?? negocio?.id ?? null,
+          contact_id: contactId ?? negocio?.contact_id ?? null,
           demanda_id: demandaId ?? null,
           assigned_to: assignedTo,
         });
@@ -260,213 +268,228 @@ export function FormularioDeTarefa({
     }
   }
 
+  const clienteDaTarefa = tarefa?.lead?.contact ?? tarefa?.contact;
+  const deQuem = clienteDaTarefa ? rotuloDoContato(clienteDaTarefa, t) : tarefa?.lead?.title;
+  const frase = !tarefa
+    ? t("O que foi combinado, com prazo e responsável.")
+    : !deQuem
+      ? null
+      : (tarefa.lead ? t("Do negócio de {nome}.") : t("Da conversa com {nome}.")).replace("{nome}", () => deQuem);
+
   return (
     <Dialog open={aberto} onOpenChange={aoMudarAbertura}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent {...(frase ? {} : { "aria-describedby": undefined })}>
         <DialogHeader>
-          <DialogTitle>{editando ? t("Editar tarefa") : t("Nova tarefa")}</DialogTitle>
+          <DialogTitle>{tarefa ? tarefa.title : t("Nova tarefa")}</DialogTitle>
+          {frase ? <DialogDescription>{frase}</DialogDescription> : null}
         </DialogHeader>
 
-        <form onSubmit={enviar} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="tarefa-titulo">{t("O que precisa ser feito")}</Label>
-            <Input
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void enviar();
+          }}
+          className="grid gap-4"
+        >
+          <Campo nome={t("O que precisa ser feito")} para="tarefa-titulo">
+            <input
               id="tarefa-titulo"
+              className={CAMPO}
               value={titulo}
+              maxLength={255}
               onChange={(e) => setTitulo(e.target.value)}
-              placeholder={t("Ex.: ligar de volta para fechar a proposta")}
-              autoFocus
+              placeholder={t("Ex.: ligar para fechar a proposta")}
+              autoFocus={!editando}
             />
-          </div>
+          </Campo>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="tarefa-descricao">{t("Detalhes")}</Label>
-            <Textarea
+          <Campo nome={t("Detalhes")} para="tarefa-descricao">
+            <textarea
               id="tarefa-descricao"
-              rows={2}
-              className="resize-none"
+              // Começa com a altura de um campo e cresce com o texto.
+              rows={1}
+              className={cn(CAMPO, "field-sizing-content max-h-40 resize-none")}
               value={descricao}
               onChange={(e) => setDescricao(e.target.value)}
-              placeholder={t("O que você vai querer lembrar quando chegar a hora")}
+              placeholder={t("O que você vai querer lembrar")}
             />
-          </div>
+          </Campo>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="tarefa-dia">{t("Prazo")}</Label>
-              <Input
-                id="tarefa-dia"
-                type="date"
-                value={dia}
-                onChange={(e) => setDia(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="tarefa-hora">{t("Horário")}</Label>
-              <Input
-                id="tarefa-hora"
-                type="time"
-                value={hora}
-                disabled={!dia}
-                onChange={(e) => setHora(e.target.value)}
-              />
-            </div>
+          {/* A hora só aparece quando há o que marcar: um dia ou uma repetição. */}
+          <div className={cn("grid gap-3", (dia || repeticao !== NAO_REPETE) && "grid-cols-2")}>
+            <Campo nome={t("Prazo")} para="tarefa-dia">
+              <input id="tarefa-dia" type="date" className={CAMPO} value={dia} onChange={(e) => setDia(e.target.value)} />
+            </Campo>
+            {dia || repeticao !== NAO_REPETE ? (
+              <Campo nome={t("Horário")} para="tarefa-hora">
+                <input
+                  id="tarefa-hora"
+                  type="time"
+                  className={CAMPO}
+                  value={hora}
+                  onChange={(e) => setHora(e.target.value)}
+                />
+              </Campo>
+            ) : null}
           </div>
 
           {/* ═══ A TAREFA QUE SE REPETE (#4595) ═══
-              A hora da série é o campo "Horário" acima: quem escolhe "toda
-              segunda às 9h" já digitou as 9h ali, e um segundo campo de hora
-              seria mais um lugar para divergir. Os dias são os do relógio da
-              EMPRESA (o servidor converte com o fuso da organização), e nenhum
-              dia marcado é recusado no envio, não silenciado aqui.
+              A hora da série é o campo "Horário" acima. Os dias são os do relógio
+              da EMPRESA (o servidor converte), e nenhum dia marcado é recusado no
+              envio. O TIPO vai gravado, não inferido: "todo dia" e "toda semana
+              nos sete dias" produzem as mesmas datas. */}
+          <Campo
+            nome={t("Repetir")}
+            para="tarefa-repetir"
+            ajuda={
+              repeticao === "diaria"
+                ? t("A tarefa volta todo dia nesse horário, no fuso da empresa.")
+                : repeticao === "semanal"
+                  ? t("A tarefa volta nos dias escolhidos, nesse horário, no fuso da empresa.")
+                  : repeticao === "mensal"
+                    ? t("A tarefa volta todo mês nesse dia e horário, no fuso da empresa.")
+                    : undefined
+            }
+          >
+            <select
+              id="tarefa-repetir"
+              className={CAMPO}
+              value={repeticao}
+              onChange={(e) => setRepeticao(e.target.value as EscolhaDaRepeticao)}
+            >
+              <option value={NAO_REPETE}>{t("Não repete")}</option>
+              <option value="diaria">{t("Todo dia")}</option>
+              <option value="semanal">{t("Toda semana")}</option>
+              <option value="mensal">{t("Todo mês")}</option>
+            </select>
+          </Campo>
+          {repeticao === "semanal" ? (
+            <div role="group" aria-labelledby="tarefa-dias">
+              <span id="tarefa-dias" className={NOME_DO_CAMPO}>
+                {t("Em quais dias")}
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                <BotaoDeDia rotulo={t("Dom")} marcado={diasDaSerie.includes(0)} aoClicar={() => alternarDia(0)} />
+                <BotaoDeDia rotulo={t("Seg")} marcado={diasDaSerie.includes(1)} aoClicar={() => alternarDia(1)} />
+                <BotaoDeDia rotulo={t("Ter")} marcado={diasDaSerie.includes(2)} aoClicar={() => alternarDia(2)} />
+                <BotaoDeDia rotulo={t("Qua")} marcado={diasDaSerie.includes(3)} aoClicar={() => alternarDia(3)} />
+                <BotaoDeDia rotulo={t("Qui")} marcado={diasDaSerie.includes(4)} aoClicar={() => alternarDia(4)} />
+                <BotaoDeDia rotulo={t("Sex")} marcado={diasDaSerie.includes(5)} aoClicar={() => alternarDia(5)} />
+                <BotaoDeDia rotulo={t("Sáb")} marcado={diasDaSerie.includes(6)} aoClicar={() => alternarDia(6)} />
+              </div>
+            </div>
+          ) : null}
+          {repeticao === "mensal" ? (
+            <Campo nome={t("Dia do mês")} para="tarefa-dia-do-mes">
+              <input
+                id="tarefa-dia-do-mes"
+                type="number"
+                min={1}
+                max={31}
+                className={CAMPO}
+                value={String(diaDoMes)}
+                onChange={(e) => setDiaDoMes(Number(e.target.value))}
+              />
+            </Campo>
+          ) : null}
 
-              O TIPO vai gravado, não inferido: "diária" e "semanal com os sete
-              dias" produzem as mesmas datas, e sem o tipo a edição não saberia
-              qual mostrar. */}
-          <div className="space-y-2 rounded-md border border-border p-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="tarefa-repetir">{t("Repetir")}</Label>
-              <Select
-                value={repeticao}
-                onValueChange={(v) => setRepeticao(v as EscolhaDaRepeticao)}
+          <Segmento
+            nome={t("Prioridade")}
+            valor={prioridade}
+            aoMudar={setPrioridade}
+            opcoes={[
+              { valor: "medium", nome: t("Média") },
+              { valor: "low", nome: t("Baixa") },
+              { valor: "high", nome: t("Alta") },
+              { valor: "urgent", nome: t("Urgente") },
+            ]}
+          />
+
+          <Campo nome={t("Quem faz")} para="tarefa-responsavel">
+            <select
+              id="tarefa-responsavel"
+              className={CAMPO}
+              value={responsavel}
+              onChange={(e) => setResponsavel(e.target.value)}
+            >
+              <option value={NINGUEM}>{t("Ninguém ainda")}</option>
+              {(membros.data ?? []).map((membro) => (
+                <option key={membro.user_id} value={membro.user_id}>
+                  {membro.user_id === usuario.id ? t("Você") : rotuloDoMembro(membro, t)}
+                </option>
+              ))}
+              {/* O responsável de hoje pode não estar mais na lista (saiu da
+                  equipe): ele continua como opção, e quem abre vê que a tarefa
+                  tem dono. */}
+              {responsavelInicial !== NINGUEM &&
+              !(membros.data ?? []).some((m) => m.user_id === responsavelInicial) ? (
+                <option value={responsavelInicial}>
+                  {responsavelInicial === usuario.id
+                    ? t("Você")
+                    : membros.isSuccess
+                      ? t("Fora da equipe")
+                      : t("Carregando…")}
+                </option>
+              ) : null}
+            </select>
+          </Campo>
+
+          {!editando && escolherNegocio ? (
+            <BuscaDeNegocio id="tarefa-negocio" opcional escolhido={negocio} aoEscolher={setNegocio} />
+          ) : null}
+
+          <MaisOpcoes>
+            <Campo nome={t("Situação")} para="tarefa-situacao">
+              <select
+                id="tarefa-situacao"
+                className={CAMPO}
+                value={situacao}
+                onChange={(e) => setSituacao(e.target.value as SituacaoDaTarefa)}
               >
-                <SelectTrigger id="tarefa-repetir">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NAO_REPETE}>{t("Não repete")}</SelectItem>
-                  <SelectItem value="diaria">{t("Diária")}</SelectItem>
-                  <SelectItem value="semanal">{t("Semanal")}</SelectItem>
-                  <SelectItem value="mensal">{t("Mensal")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            {repeticao === "diaria" ? (
-              <p className="text-xs text-muted-foreground">
-                {t("A tarefa volta todo dia, no horário acima, no fuso da empresa.")}
-              </p>
-            ) : null}
-            {repeticao === "semanal" ? (
-              <>
-                <p className="text-xs text-muted-foreground">
-                  {t("A tarefa volta nos dias escolhidos, no horário acima, no fuso da empresa.")}
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  <BotaoDeDia rotulo={t("Dom")} marcado={diasDaSerie.includes(0)} aoClicar={() => alternarDia(0)} />
-                  <BotaoDeDia rotulo={t("Seg")} marcado={diasDaSerie.includes(1)} aoClicar={() => alternarDia(1)} />
-                  <BotaoDeDia rotulo={t("Ter")} marcado={diasDaSerie.includes(2)} aoClicar={() => alternarDia(2)} />
-                  <BotaoDeDia rotulo={t("Qua")} marcado={diasDaSerie.includes(3)} aoClicar={() => alternarDia(3)} />
-                  <BotaoDeDia rotulo={t("Qui")} marcado={diasDaSerie.includes(4)} aoClicar={() => alternarDia(4)} />
-                  <BotaoDeDia rotulo={t("Sex")} marcado={diasDaSerie.includes(5)} aoClicar={() => alternarDia(5)} />
-                  <BotaoDeDia rotulo={t("Sáb")} marcado={diasDaSerie.includes(6)} aoClicar={() => alternarDia(6)} />
-                </div>
-              </>
-            ) : null}
-            {repeticao === "mensal" ? (
-              <>
-                <div className="space-y-1.5">
-                  <Label htmlFor="tarefa-dia-do-mes">{t("Dia do mês")}</Label>
-                  <Input
-                    id="tarefa-dia-do-mes"
-                    type="number"
-                    min={1}
-                    max={31}
-                    value={String(diaDoMes)}
-                    onChange={(e) => setDiaDoMes(Number(e.target.value))}
-                  />
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {t("A tarefa volta todo mês nesse dia, no horário acima, no fuso da empresa.")}
-                </p>
-              </>
-            ) : null}
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="tarefa-prioridade">{t("Prioridade")}</Label>
-              <Select
-                value={prioridade}
-                onValueChange={(v) => setPrioridade(v as PrioridadeDaTarefa)}
-              >
-                <SelectTrigger id="tarefa-prioridade">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="low">{t("Baixa")}</SelectItem>
-                  <SelectItem value="medium">{t("Média")}</SelectItem>
-                  <SelectItem value="high">{t("Alta")}</SelectItem>
-                  <SelectItem value="urgent">{t("Urgente")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="tarefa-situacao">{t("Situação")}</Label>
-              <Select value={situacao} onValueChange={(v) => setSituacao(v as SituacaoDaTarefa)}>
-                <SelectTrigger id="tarefa-situacao">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="pending">{t("Pendente")}</SelectItem>
-                  <SelectItem value="in_progress">{t("Em andamento")}</SelectItem>
-                  <SelectItem value="done">{t("Concluída")}</SelectItem>
-                  <SelectItem value="cancelled">{t("Cancelada")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="tarefa-responsavel">{t("Responsável")}</Label>
-            <Select value={responsavel} onValueChange={setResponsavel}>
-              <SelectTrigger id="tarefa-responsavel">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NINGUEM}>{t("Ninguém")}</SelectItem>
-                {(membros.data ?? []).map((membro) => (
-                  <SelectItem key={membro.user_id} value={membro.user_id}>
-                    {membro.user_id === usuario.id
-                      ? t("Eu")
-                      : rotuloDoMembro(membro, t)}
-                  </SelectItem>
-                ))}
-                {/* O responsável de hoje pode não estar mais na lista (saiu da
-                    equipe): ele continua como opção para o Select não ficar em
-                    branco, e quem abre vê que a tarefa tem dono. */}
-                {responsavelInicial !== NINGUEM &&
-                !(membros.data ?? []).some((m) => m.user_id === responsavelInicial) ? (
-                  <SelectItem value={responsavelInicial}>
-                    {responsavelInicial === usuario.id
-                      ? t("Eu")
-                      : membros.isSuccess
-                        ? t("Fora da equipe")
-                        : t("Carregando…")}
-                  </SelectItem>
-                ) : null}
-              </SelectContent>
-            </Select>
-          </div>
+                <option value="pending">{t("Ainda não começou")}</option>
+                <option value="in_progress">{t("Em andamento")}</option>
+                <option value="done">{t("Feita")}</option>
+                <option value="cancelled">{t("Cancelada")}</option>
+              </select>
+            </Campo>
+          </MaisOpcoes>
 
           {erro ? (
-            <p role="alert" className="rounded-md bg-destructive/10 p-2 text-xs font-medium text-destructive">
+            <p role="alert" className="text-error-fg">
               {erro}
             </p>
           ) : null}
 
-          <DialogFooter className="pt-2">
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={salvando}
-              onClick={() => aoMudarAbertura(false)}
-            >
-              {t("Cancelar")}
-            </Button>
-            <Button type="submit" disabled={salvando}>
-              {salvando ? t("Salvando…") : t("Salvar")}
-            </Button>
+          <DialogFooter>
+            {tarefa ? (
+              <>
+                {aoExcluir ? (
+                  <Button type="button" variant="outline" disabled={salvando} onClick={() => aoExcluir(tarefa)}>
+                    {t("Excluir")}
+                  </Button>
+                ) : null}
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={salvando}
+                  onClick={() => void enviar(proximoEstadoAoAlternar(tarefa.status))}
+                >
+                  {estaEncerrada(tarefa) ? t("Reabrir a tarefa") : t("Marcar como feita")}
+                </Button>
+                <Button type="submit" disabled={salvando}>
+                  {salvando ? t("Salvando…") : t("Salvar")}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button type="button" variant="outline" disabled={salvando} onClick={() => aoMudarAbertura(false)}>
+                  {t("Cancelar")}
+                </Button>
+                <Button type="submit" disabled={salvando}>
+                  {salvando ? t("Criando…") : t("Criar tarefa")}
+                </Button>
+              </>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>

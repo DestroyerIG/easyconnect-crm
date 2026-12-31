@@ -18,7 +18,7 @@ const ORG = "11111111-1111-4111-8111-111111111111";
 const CONVERSA = "44444444-4444-4444-8444-444444444444";
 
 /**
- * "Devolver ao automático" num contato "sempre atendimento humano" (#2379).
+ * "Devolver para a IA" num contato "sempre atendimento humano" (#2379).
  * `retomada.ts` recusa ANTES de qualquer escrita; a rota não pode responder
  * "Atendimento devolvido, mas…", que afirma uma devolução que não aconteceu.
  *

@@ -11,14 +11,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -30,7 +22,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
 import { useT } from "@/hooks/i18n/useT";
-import { ArrowRight, Archive, Check, Pause, Robot, X } from "@/lib/ui/icons";
+import { Check } from "@/lib/ui/icons";
 import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
 
 interface Props {
@@ -44,7 +36,10 @@ interface Props {
   onDevolverAoAutomatico: () => void;
   /** Abre o diálogo de destino e devolve `(to_user_id, reason)`. */
   onTransferir: (toUserId: string, reason?: string) => void;
-  onLimpar: () => void;
+  /** Quem foi escolhido, para conferir antes de agir em todos. */
+  nomes?: string[];
+  /** No celular as ações ficam embaixo da lista, em duas colunas. */
+  compacta?: boolean;
   /**
    * O "Etiquetar" (`EtiquetarConversasEmLote`), ao lado de "Marcar como lida".
    * Vem montado de fora porque a etiqueta é do contato: quem conhece os
@@ -62,7 +57,7 @@ interface Props {
  *
  * Fechar e Marcar como lida ficam na frente: são os dois gestos do relato da
  * issue ("fechar e abrir toda hora está complicado"). Arquivar, Pausar IA,
- * Devolver ao automático e Transferir para… moram no "Mais ações" — a coluna
+ * Devolver para a IA e Transferir para… moram no "Mais ações" — a coluna
  * da lista tem ~380px, e sete botões lado a lado não caberiam sem quebrar o
  * layout na largura mais apertada.
  *
@@ -78,7 +73,8 @@ export function BarraDeAcoesEmLote({
   onPausarIa,
   onDevolverAoAutomatico,
   onTransferir,
-  onLimpar,
+  nomes = [],
+  compacta = false,
   etiquetar,
 }: Props) {
   const t = useT();
@@ -102,83 +98,44 @@ export function BarraDeAcoesEmLote({
   };
 
   return (
-    <div
-      className="flex flex-wrap items-center gap-1.5 border-b border-border bg-surface-elevated px-3 py-2"
-      role="toolbar"
-      aria-label={t("Ações em lote")}
+    <section
       data-testid="barra-de-acoes-em-lote"
+      aria-label={t("Ações em lote")}
+      className={
+        compacta
+          ? "shrink-0 border-t border-border bg-surface px-4 py-3"
+          : "grid h-full content-center justify-items-start gap-3.5 px-[8%] py-10"
+      }
     >
-      <span className="mr-1 text-xs font-medium text-foreground">
-        {quantidade === 1
-          ? t("1 conversa selecionada")
-          : `${quantidade} ${t("conversas selecionadas")}`}
-      </span>
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={pendente}
-        onClick={onFechar}
-        data-testid="lote-fechar"
-      >
-        {t("Fechar")}
-      </Button>
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={pendente}
-        onClick={onMarcarComoLida}
-        data-testid="lote-marcar-como-lida"
-      >
-        {t("Marcar como lida")}
-      </Button>
-      {etiquetar}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button size="sm" variant="outline" disabled={pendente}>
-            {t("Mais ações")}
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          <DropdownMenuLabel>{t("Ações em lote")}</DropdownMenuLabel>
-          <DropdownMenuItem
-            onSelect={onArquivar}
-            data-testid="lote-arquivar"
-          >
-            <Archive size={14} className="mr-2" aria-hidden />
-            {t("Arquivar")}
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={onPausarIa} data-testid="lote-pausar-ia">
-            <Pause size={14} className="mr-2" aria-hidden />
-            {t("Pausar IA")}
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={onDevolverAoAutomatico}
-            data-testid="lote-devolver-ao-automatico"
-          >
-            <Robot size={14} className="mr-2" aria-hidden />
-            {t("Devolver ao automático")}
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            onSelect={() => setTransferirAberto(true)}
-            data-testid="lote-transferir"
-          >
-            <ArrowRight size={14} className="mr-2" aria-hidden />
-            {t("Transferir para…")}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <Button
-        size="sm"
-        variant="ghost"
-        onClick={onLimpar}
-        className="ml-auto"
-        aria-label={t("Limpar seleção")}
-        data-testid="lote-limpar"
-      >
-        <X size={14} aria-hidden />
-      </Button>
-
+      {!compacta && (
+        <>
+          <h2 className="font-display text-[44px] leading-none font-semibold">
+            {quantidade === 1 ? t("1 conversa") : `${quantidade} ${t("conversas")}`}
+          </h2>
+          {nomes.length > 0 && <p className="text-text-muted">{nomes.join(", ")}</p>}
+        </>
+      )}
+      <div className={compacta ? "grid grid-cols-2 gap-2 [&>button]:w-full [&>button]:px-2" : "flex max-w-[460px] flex-wrap gap-2.5"}>
+        <Button disabled={pendente} onClick={() => setTransferirAberto(true)} data-testid="lote-transferir">
+          {t("Transferir")}
+        </Button>
+        {etiquetar}
+        <Button variant="outline" disabled={pendente} onClick={onMarcarComoLida} data-testid="lote-marcar-como-lida">
+          {t("Marcar como lidas")}
+        </Button>
+        <Button variant="outline" disabled={pendente} onClick={onPausarIa} data-testid="lote-pausar-ia">
+          {t("Pausar a IA")}
+        </Button>
+        <Button variant="outline" disabled={pendente} onClick={onDevolverAoAutomatico} data-testid="lote-devolver-ao-automatico">
+          {t("Devolver para a IA")}
+        </Button>
+        <Button variant="outline" disabled={pendente} onClick={onFechar} data-testid="lote-fechar">
+          {t("Fechar")}
+        </Button>
+        <Button variant="outline" disabled={pendente} onClick={onArquivar} data-testid="lote-arquivar">
+          {t("Arquivar")}
+        </Button>
+      </div>
       <Dialog
         open={transferirAberto}
         onOpenChange={(v) => {
@@ -193,11 +150,11 @@ export function BarraDeAcoesEmLote({
           <DialogHeader>
             <DialogTitle>
               {quantidade === 1
-                ? t("Transferir a conversa selecionada")
-                : `${t("Transferir")} ${quantidade} ${t("conversas selecionadas")}`}
+                ? t("Transferir 1 conversa")
+                : t("Transferir {n} conversas").replace("{n}", String(quantidade))}
             </DialogTitle>
             <DialogDescription>
-              {t("Cada conversa é transferida pelo mesmo caminho de sempre, com evento e auditoria próprios.")}
+              {t("A pessoa vira responsável por todas na hora.")}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
@@ -246,6 +203,30 @@ export function BarraDeAcoesEmLote({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </section>
+  );
+}
+
+/** A tira escura no topo da lista enquanto se escolhe: quantas, e a saída. */
+export function BarraDaSelecao({ quantidade, onLimpar }: { quantidade: number; onLimpar: () => void }) {
+  const t = useT();
+  return (
+    <div className="flex min-h-[60px] shrink-0 items-center justify-between gap-3 bg-accent-950 px-4 py-2.5 text-white" role="status">
+      <b className="font-[650]">
+        {quantidade === 0
+          ? t("Toque nas conversas")
+          : quantidade === 1
+            ? t("1 selecionada")
+            : `${quantidade} ${t("selecionadas")}`}
+      </b>
+      <button
+        type="button"
+        onClick={onLimpar}
+        data-testid="lote-limpar"
+        className="min-h-8 rounded-sm font-semibold text-[#aee9ff] underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white max-md:min-h-11"
+      >
+        {quantidade === 0 ? t("Sair") : t("Limpar")}
+      </button>
     </div>
   );
 }

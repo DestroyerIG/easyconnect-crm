@@ -27,7 +27,7 @@ export function filtrosAuxiliaresAtivos(filters: ConversationsFilters): string[]
   if (filters.is_group) ativos.push("Grupos");
   // O atendente escolhido pelo gerente. `me` e `unassigned` são a ABA (Minhas e
   // a antiga Fila), não um filtro ligado por cima dela.
-  if (filters.assigned_to && filters.assigned_to !== "me" && filters.assigned_to !== "unassigned") {
+  if (filters.assigned_to && !["me", "unassigned", "colegas"].includes(filters.assigned_to)) {
     ativos.push("Atendente");
   }
   return ativos;

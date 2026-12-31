@@ -11,20 +11,19 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Input } from "@/components/ui/input";
+import { Campo, CAMPO } from "@/components/tela/Campo";
 import { useAnonymizeContact } from "@/hooks/contacts/useAnonymizeContact";
 
 interface Props {
   contactId: string;
+  nome: string;
   open: boolean;
   onOpenChange: (v: boolean) => void;
 }
 
-const CONFIRM_TEXT = "ANONIMIZAR";
+const CONFIRM_TEXT = "APAGAR";
 
-export function AnonymizeDialog({ contactId, open, onOpenChange }: Props) {
+export function AnonymizeDialog({ contactId, nome, open, onOpenChange }: Props) {
   const t = useT();
   const anon = useAnonymizeContact();
   const [step, setStep] = useState<1 | 2>(1);
@@ -49,11 +48,11 @@ export function AnonymizeDialog({ contactId, open, onOpenChange }: Props) {
       // que descreve o DEFEITO. O toast afirmava que nada tinha acontecido no
       // exato momento em que a redação pendente acabara de acontecer.
       if (res.data.action === "resumed") {
-        toast.success(t("Anonimização retomada: o que faltava foi redigido agora."));
+        toast.success(t("O que faltava foi apagado agora."));
       } else if (res.data.action === "already_anonymized") {
-        toast.info(t("Contato já estava anonimizado, e não faltava nada."));
+        toast.info(t("Os dados já estavam apagados, e não faltava nada."));
       } else {
-        toast.success(t("Contato anonimizado."));
+        toast.success(t("Dados pessoais apagados."));
       }
       reset();
       onOpenChange(false);
@@ -70,71 +69,74 @@ export function AnonymizeDialog({ contactId, open, onOpenChange }: Props) {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="text-error-fg">{t("Anonimizar contato (LGPD)")}</DialogTitle>
-          <DialogDescription>
-            {t(
-              "Esta ação é irreversível. O nome será substituído por \"Cliente Anonimizado #N\", email, telefone e documento serão limpos, e atividades terão conteúdo redigido.",
-            )}
-          </DialogDescription>
-        </DialogHeader>
-
         {step === 1 ? (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="anon-justif">{t("Justificativa (mínimo 10 caracteres)")}</Label>
-              <Textarea
+          <form
+            className="grid gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (justification.trim().length >= 10) setStep(2);
+            }}
+          >
+            <DialogHeader>
+              <DialogTitle>{t("Apagar os dados pessoais de {nome}?").replace("{nome}", nome)}</DialogTitle>
+              <DialogDescription>{t("Use quando a própria pessoa pedir. Não dá para desfazer.")}</DialogDescription>
+            </DialogHeader>
+            <ul className="m-0 grid list-disc gap-1 pl-5">
+              <li>{t("nome, telefone, e-mail, documento, fotos e áudios são apagados")}</li>
+              <li>{t("as datas e os valores ficam, sem o nome")}</li>
+            </ul>
+            <Campo nome={t("Por que está apagando?")} para="anon-justif" ajuda={t("Pelo menos 10 letras.")}>
+              <textarea
                 id="anon-justif"
+                rows={3}
+                className={CAMPO}
                 value={justification}
                 onChange={(e) => setJustification(e.target.value)}
-                placeholder={t("Ex.: Solicitação formal do titular via email em DD/MM/YYYY")}
-                rows={4}
+                placeholder={t("Ex.: pedido por e-mail em 28 de dezembro")}
               />
-              <p className="text-xs text-muted-foreground">
-                {justification.trim().length}/10 {t("caracteres mínimos")}
-              </p>
-            </div>
+            </Campo>
             <DialogFooter>
-              <Button variant="ghost" onClick={() => handleOpenChange(false)}>
+              <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
                 {t("Cancelar")}
               </Button>
-              <Button
-                variant="destructive"
-                onClick={() => setStep(2)}
-                disabled={justification.trim().length < 10}
-              >
+              <Button type="submit" variant="destructive" disabled={justification.trim().length < 10}>
                 {t("Continuar")}
               </Button>
             </DialogFooter>
-          </div>
+          </form>
         ) : (
-          <div className="space-y-4">
-            <div className="rounded-md border border-error-fg/30 bg-error-bg p-3 text-sm text-error-fg">
-              {t("Para confirmar, digite")} <strong>{CONFIRM_TEXT}</strong> {t("abaixo.")}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="anon-confirm">{t("Confirmação")}</Label>
-              <Input
+          <form
+            className="grid gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (confirm === CONFIRM_TEXT && !anon.isPending) void handleSubmit();
+            }}
+          >
+            <DialogHeader>
+              <DialogTitle>{t("Última confirmação")}</DialogTitle>
+              <DialogDescription>
+                {t("Para apagar, digite {palavra} no campo abaixo.").replace("{palavra}", CONFIRM_TEXT)}
+              </DialogDescription>
+            </DialogHeader>
+            <Campo nome={t("Confirmação")} para="anon-confirm">
+              <input
                 id="anon-confirm"
+                className={CAMPO}
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
                 placeholder={CONFIRM_TEXT}
                 autoComplete="off"
               />
-            </div>
+            </Campo>
             <DialogFooter>
-              <Button variant="ghost" onClick={() => setStep(1)} disabled={anon.isPending}>
+              <Button type="button" variant="outline" onClick={() => setStep(1)} disabled={anon.isPending}>
                 {t("Voltar")}
               </Button>
-              <Button
-                variant="destructive"
-                onClick={handleSubmit}
-                disabled={confirm !== CONFIRM_TEXT || anon.isPending}
-              >
-                {anon.isPending ? t("Anonimizando…") : t("Anonimizar permanentemente")}
+              <Button type="submit" variant="destructive" disabled={confirm !== CONFIRM_TEXT || anon.isPending}>
+                {anon.isPending ? t("Apagando…") : t("Apagar para sempre")}
               </Button>
             </DialogFooter>
-          </div>
+          </form>
         )}
       </DialogContent>
     </Dialog>

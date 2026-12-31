@@ -12,7 +12,7 @@
  * inventar marcação para quem não declarou nada (cache gravado antes do deploy).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { fireEvent, waitFor, cleanup, render, screen } from "@testing-library/react";
 
 import { InboxFilters, type InboxFiltersValue } from "@/components/inbox/InboxFilters";
 import type { ActiveOrg } from "@/lib/auth/types";
@@ -20,6 +20,7 @@ import type { ActiveOrg } from "@/lib/auth/types";
 const countsRef: { current: Record<string, unknown> | undefined } = { current: undefined };
 
 vi.mock("@/hooks/auth/AuthProvider", () => ({
+  usePermission: () => true,
   useAuth: () => ({ activeOrg: countsRef.current?.org ?? null }),
 }));
 vi.mock("@/hooks/channels/useChannelSessions", () => ({
@@ -51,11 +52,14 @@ const CONTAGENS = {
 
 function montar(contagens: Record<string, unknown> | undefined) {
   countsRef.current = { org: ORG, contagens };
-  return render(<InboxFilters value={VALUE} onChange={() => {}} />);
+  const tela = render(<InboxFilters value={VALUE} onChange={() => {}} />);
+  fireEvent.click(screen.getByTestId("abrir-filtros"));
+  return tela;
 }
 
-/** O texto do gatilho da aba, como o operador lê. */
-const aba = (nome: RegExp) => screen.getByRole("tab", { name: nome }).textContent ?? "";
+/** O número da situação no painel de filtros, como o operador lê. */
+const aba = (nome: "Fechadas" | "Arquivadas") =>
+  screen.getByTestId(nome === "Fechadas" ? "situacao-closed" : "situacao-archived").textContent ?? "";
 
 afterEach(cleanup);
 
@@ -64,7 +68,7 @@ describe("#4451 — badge das pastas de histórico", () => {
     montar(CONTAGENS);
     // `depoisDeMontar` atrasa o badge um render (hidratação); findBy espera.
     expect(await screen.findByText("99+")).toBeTruthy();
-    expect(aba(/Fechadas/)).toContain("99+");
+    expect(aba("Fechadas")).toContain("99+");
     // O `title` diz POR QUE o número para: um "+" solto não explica nada.
     const explicacoes = screen.getAllByTitle(/histórico inteiro/);
     expect(explicacoes).toHaveLength(1);
@@ -74,19 +78,15 @@ describe("#4451 — badge das pastas de histórico", () => {
   it("a aba que NÃO bateu no teto mostra o número exato, sem `+`", async () => {
     montar(CONTAGENS);
     expect(await screen.findByText("12")).toBeTruthy();
-    expect(aba(/Arquivadas/)).toContain("12");
-    expect(aba(/Arquivadas/)).not.toContain("+");
-    expect(aba(/Arquivadas/)).not.toContain("aprox.");
+    expect(aba("Arquivadas")).toContain("12");
+    expect(aba("Arquivadas")).not.toContain("+");
+    expect(aba("Arquivadas")).not.toContain("aprox.");
   });
 
-  it("as abas ACIONÁVEIS não ganham `+` nem aviso: ali o número é trabalho a fazer", async () => {
+  it("os pedaços da fita não ganham `+`: ali o número é trabalho a fazer", async () => {
     montar(CONTAGENS);
-    expect(await screen.findByText("9")).toBeTruthy();
-    for (const nome of [/Fila/, /Todas/, /Minhas/, /Automático/]) {
-      const texto = aba(nome);
-      expect(texto, `${nome} não deveria estar marcada como truncada`).not.toContain("+");
-      expect(texto, `${nome} não deveria ter aviso nenhum`).not.toContain("aprox.");
-    }
+    await waitFor(() => expect(screen.getAllByTestId("contador-da-aba")[0]?.textContent).toBe("4"));
+    for (const n of screen.getAllByTestId("contador-da-aba")) expect(n.textContent).not.toContain("+");
   });
 
   it("cache antigo, sem o campo `truncadas`, não inventa `+`", async () => {
@@ -94,7 +94,7 @@ describe("#4451 — badge das pastas de histórico", () => {
     // sabe que houve corte — e calar é melhor que marcar por adivinhação.
     montar({ fila: 4, unassigned: 4, automatico: 1, mine: 2, all: 9, closed: 71, archived: 29 });
     expect(await screen.findByText("71")).toBeTruthy();
-    expect(aba(/Fechadas/)).toContain("71");
-    expect(aba(/Fechadas/)).not.toContain("+");
+    expect(aba("Fechadas")).toContain("71");
+    expect(aba("Fechadas")).not.toContain("+");
   });
 });
