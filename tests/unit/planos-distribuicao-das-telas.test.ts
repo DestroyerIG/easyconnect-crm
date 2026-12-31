@@ -14,12 +14,12 @@ import { interfaceDoPlanoSchema } from "@/lib/schemas/cobranca-plano";
 import { DEGRAUS, ESSENCIAL, PLANOS, PREMIUM_A_MAIS, STANDARD_A_MAIS, type NomeDoPlano } from "../helpers/distribuicao-dos-planos";
 
 /**
- * A DISTRIBUIÇÃO DAS TELAS NOS QUATRO PLANOS (ArvisX, tarefa 2 dos planos).
+ * A DISTRIBUIÇÃO DAS TELAS NOS QUATRO PLANOS (EasyConnect, tarefa 2 dos planos).
  *
  * A fonte é o SELETOR de telas do plano (`InterfaceEditor` em /admin/cobranca:
  * `permitidos(false, "admin")` sem as portas essenciais). Cada tela dele fica
  * em exatamente UM degrau; os planos de cima herdam os de baixo. Equipe
- * Completa = as telas do Premium (o que muda nele são os agentes da Arvisx).
+ * Completa = as telas do Premium (o que muda nele são os agentes da EasyConnect).
  *
  * As listas são escritas À MÃO em tests/helpers/distribuicao-dos-planos.ts,
  * de propósito: não derivam do código. Este arquivo é a cerca que reprova
@@ -39,8 +39,8 @@ const SELETOR = permitidos(false, "admin").filter(
 );
 
 describe("a distribuição bate com o seletor de telas", () => {
-  // As telas do upstream (merge deskcomm 1141) entraram nos degraus pelo critério de docs/arvisx/PLANOS.md.
-  it("13 + 29 + 45 = 87, o tamanho do seletor (a página do Vix e as integrações Feegow, Loja Integrada e Yampi valem em todo plano e saíram do seletor)", () => {
+  // As telas do upstream (merge deskcomm 1141) entraram nos degraus pelo critério de docs/easyconnect/PLANOS.md.
+  it("13 + 29 + 45 = 87, o tamanho do seletor (a tela Hoje, a página do Vix e as integrações Feegow, Loja Integrada e Yampi valem em todo plano e saíram do seletor)", () => {
     expect(ESSENCIAL).toHaveLength(13);
     expect(STANDARD_A_MAIS).toHaveLength(29);
     expect(PREMIUM_A_MAIS).toHaveLength(45);

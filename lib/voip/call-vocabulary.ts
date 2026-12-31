@@ -33,7 +33,7 @@ export type PhoneNumberRoutingMode = "ai" | "human" | "ai_then_human";
 
 /**
  * `ai_agents.channel` (CHECK em 0347 e 9841). `comments` é o agente de IA de
- * comentários (spec `docs/arvisx/specs/agente-de-comentarios.md`): mora em
+ * comentários (spec `docs/easyconnect/specs/agente-de-comentarios.md`): mora em
  * `ai_agents`, mas nunca atende conversa.
  */
 export type AiAgentChannel = "whatsapp" | "voice" | "comments";

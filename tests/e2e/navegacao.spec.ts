@@ -257,7 +257,7 @@ test.describe("navegação agrupada", () => {
    *
    * Medido por ferramenta, nunca a olho.
    *
-   * ArvisX, 24/11/2026 (decisão do dono): o desenho "Folha suave" (7dc2a9a9a)
+   * EasyConnect, 24/11/2026 (decisão do dono): o desenho "Folha suave" (7dc2a9a9a)
    * fica como está. Ele deu mais ar ao menu (linha de 28 → 34 px, título de
    * grupo de 24 → 28 px, cabeçalho de 56 → 64 px) e, com isso, o menu inteiro
    * deixou de caber em 900 px de altura: cerca de 864 px de conteúdo contra 724

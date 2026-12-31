@@ -443,19 +443,19 @@ export function KanbanCardActions({
           >
             <IconeDoMenu nome="more" pequeno />
           </button>
-          {onMoverPara && (etapas?.length ?? 0) > 1 && (
-            <button
-              type="button"
-              data-testid="card-mover"
-              aria-label={`${t("Mover")} ${lead.title} ${t("para outra etapa")}`}
-              onClick={() => setFolhaMover(true)}
-              className="relative grid size-11 place-items-center rounded-full text-text-subtle active:bg-surface-elevated"
-            >
-              <IconeDoCelular nome="move" tamanho={16} />
-            </button>
-          )}
           <Folha aberta={folhaAcoes} aoMudar={setFolhaAcoes} titulo={lead.contact_name ?? lead.title}>
             <div role="menu" aria-label={t("Ações do negócio")}>
+              {onMoverPara && (etapas?.length ?? 0) > 1 && (
+                <OpcaoDaFolha
+                  testid="card-mover"
+                  icone={<IconeDoCelular nome="move" />}
+                  rotulo={t("Mover para outra etapa")}
+                  aoTocar={() => {
+                    setFolhaAcoes(false);
+                    setFolhaMover(true);
+                  }}
+                />
+              )}
               {onAbrirDossie && (
                 <OpcaoDaFolha
                   icone={<IconeDoMenu nome="file" />}
@@ -707,8 +707,8 @@ export function KanbanCardActions({
             </DropdownMenuItem>
           )}
           {/* "Abrir conversa" do protótipo: a conversa mais recente do contato.
-              ArvisX: o cartão Órbita não tem a prévia da última mensagem do
-              upstream (ela mora na gaveta, ver docs/arvisx/visual/PLANO.md), então
+              EasyConnect: o cartão Órbita não tem a prévia da última mensagem do
+              upstream (ela mora na gaveta, ver docs/easyconnect/visual/PLANO.md), então
               o chat flutuante do upstream (v1.160) entra por AQUI: no funil o item
               abre a janela por cima do quadro, sem navegar; fora dele (sem o
               provider) segue o elo para o Inbox de sempre. */}

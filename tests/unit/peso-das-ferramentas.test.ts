@@ -56,7 +56,7 @@ const SUPERFICIE_DE_AGENTE =
 
 const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   "crm_list_event_types": { tokens: 227, motivo: "+23 de `tem_horarios`: sem a frase, o modelo escolhe um tipo de agenda sem horário publicado, ouve recusa e chama humano (ensaio de 17/11/2026)" },
-  "crm_find_free_slots": { tokens: 1012, motivo: "merge Deskcomm 1.141 (09/12/2026): MEDIDO pelo próprio teste na árvore mesclada (1012). ArvisX +71: aceita `event_type_id` ao lado do slug (campo sem `.uuid()`, para não pagar o pattern) e ensina a repetir a chamada com `tipos_validos` na recusa de tipo desconhecido. Deskcomm +53 (#2889): cada horário traz `dia` completo, e `dia`/`dias_a_frente` aceitam null" },
+  "crm_find_free_slots": { tokens: 1012, motivo: "merge Deskcomm 1.141 (09/12/2026): MEDIDO pelo próprio teste na árvore mesclada (1012). EasyConnect +71: aceita `event_type_id` ao lado do slug (campo sem `.uuid()`, para não pagar o pattern) e ensina a repetir a chamada com `tipos_validos` na recusa de tipo desconhecido. Deskcomm +53 (#2889): cada horário traz `dia` completo, e `dia`/`dias_a_frente` aceitam null" },
   "crm_list_appointments": { tokens: 1478, motivo: BASE },
   "crm_search_contacts": { tokens: 135, motivo: BASE },
   "crm_get_contact": { tokens: 188, motivo: BASE },
@@ -69,7 +69,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   },
   // #4517 — os comandos de conversa, medidos na criação (2026-11-12) e remedidos
   // no Deskcomm em 2026-11-18. A ficha (`crm_update_contact`) e o encerrar
-  // (`crm_close_conversation`) registrados no ArvisX são os da casa: os tetos
+  // (`crm_close_conversation`) registrados no EasyConnect são os da casa: os tetos
   // deles estão mais abaixo, com os da superfície de agente. Os comandos
   // são pequenos de propósito: um input só (o id da conversa, mais a revisão
   // opcional) e uma descrição que ensina o EFEITO, não a rota.
@@ -87,7 +87,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   },
   "crm_list_conversations": { tokens: 283, motivo: BASE },
   "crm_get_conversation": { tokens: 266, motivo: "+38 do bloco `ai` (superfície de agente, PR 3): sem a frase, o agente não sabe que a resposta diz se uma pessoa assumiu a conversa, nem que com `ai.paused` ele não deve responder ao cliente" },
-  "crm_get_conversation_history": { tokens: 324, motivo: "+31 (ArvisX, 14/12/2026): a descrição anuncia status, delivered_at, read_at e error_code por mensagem, para o agente externo conferir a entrega de um template sem a chave de serviço. merge Deskcomm 1.141 (09/12/2026): ESTIMADO somando os dois lados, não medido — rode o teste e cole a tabela que ele imprime. +10 (revisão 20/11, item 2.32): a descrição diz que o id e o nome de outro token só saem para gerente, para o agente não tratar o `null` como defeito. +22 da frase que avisa que cada mensagem traz `author` (cliente, ia, agente, equipe ou sistema) e `channel` (ajustes, AJ-2): sem ela o agente não sabe que pode separar o que a equipe disse do que a IA disse. +21 de `agente` e `is_self` (ajustes, AJ-4): sem a frase o agente externo não sabe que a própria fala vem marcada, e a confunde com a de outra integração. Deskcomm +37 (#4077): a descrição diz que cada mensagem traz sent_by_user_id e sent_by_user_name" },
+  "crm_get_conversation_history": { tokens: 324, motivo: "+31 (EasyConnect, 14/12/2026): a descrição anuncia status, delivered_at, read_at e error_code por mensagem, para o agente externo conferir a entrega de um template sem a chave de serviço. merge Deskcomm 1.141 (09/12/2026): ESTIMADO somando os dois lados, não medido — rode o teste e cole a tabela que ele imprime. +10 (revisão 20/11, item 2.32): a descrição diz que o id e o nome de outro token só saem para gerente, para o agente não tratar o `null` como defeito. +22 da frase que avisa que cada mensagem traz `author` (cliente, ia, agente, equipe ou sistema) e `channel` (ajustes, AJ-2): sem ela o agente não sabe que pode separar o que a equipe disse do que a IA disse. +21 de `agente` e `is_self` (ajustes, AJ-4): sem a frase o agente externo não sabe que a própria fala vem marcada, e a confunde com a de outra integração. Deskcomm +37 (#4077): a descrição diz que cada mensagem traz sent_by_user_id e sent_by_user_name" },
   "crm_get_queue_status": { tokens: 83, motivo: BASE },
   "crm_count_conversations": { tokens: 117, motivo: "#4996 (item 2): ferramenta nova, só leitura, 1 filtro (status). Conta conversas por status sem paginar crm_list_conversations (que traz prévia de mensagem). Medido, não somado à mão" },
   "crm_list_leads": { tokens: 602, motivo: "+11 (revisão 20/11, item 2.27): o campo `tag` diz que a comparação ignora caixa, para o modelo não repetir a busca em cada grafia; +91 de cinco filtros (ajustes, AJ-2): criados desde, na etapa atual desde, sem atividade desde, com tag e sem tag. Os instantes vão como texto sem `.min()`/`.max()` e são conferidos no handler, para não pagar a expressão regular do zod" },
@@ -156,7 +156,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   },
   "crm_list_human_cases": { tokens: 149, motivo: BASE },
   "crm_get_human_case": { tokens: 208, motivo: BASE },
-  "crm_find_and_book_appointment": { tokens: 1242, motivo: "merge Deskcomm 1.141 (09/12/2026): ESTIMADO somando os dois lados, não medido — rode o teste e cole a tabela que ele imprime. ArvisX +87: aceita `event_type_id` ao lado do slug (campo sem `.uuid()`) e ensina a repetir a chamada com `tipos_validos`; Deskcomm +127: a sala (`space_id`, #5225)" },
+  "crm_find_and_book_appointment": { tokens: 1242, motivo: "merge Deskcomm 1.141 (09/12/2026): ESTIMADO somando os dois lados, não medido — rode o teste e cole a tabela que ele imprime. EasyConnect +87: aceita `event_type_id` ao lado do slug (campo sem `.uuid()`) e ensina a repetir a chamada com `tipos_validos`; Deskcomm +127: a sala (`space_id`, #5225)" },
   "crm_book_appointment": { tokens: 1330, motivo: "+127 da sala (`space_id`, #5225), medido no Deskcomm" },
   "crm_reschedule_appointment": { tokens: 610, motivo: "DES-1952: ganhou `idempotency_key` opcional (+38) — repetir a remarcação com a mesma chave não remarca de novo, no local e no Amigo (pedido do DeskVoice, R7). Base: 572" },
   "crm_cancel_appointment": { tokens: 275, motivo: BASE },
@@ -165,7 +165,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   "crm_delete_task": {
     tokens: 194,
     motivo:
-      "ferramenta exclusiva do #4516 (a main nao tem esta): exclusao pelo MCP, medida na criacao (2026-11-12); +8 quando a descricao passou a apontar para `crm_update_task` com status done (2026-11-30). No ArvisX quem conclui e `crm_complete_task`",
+      "ferramenta exclusiva do #4516 (a main nao tem esta): exclusao pelo MCP, medida na criacao (2026-11-12); +8 quando a descricao passou a apontar para `crm_update_task` com status done (2026-11-30). No EasyConnect quem conclui e `crm_complete_task`",
   },
   "crm_create_lead": { tokens: 1003, motivo: "referencia_externa (Spec 25 R5): +70 do item escolhido e do funil opcional; a forma é conferida por refine, sem padrão no esquema" },
   "crm_update_lead": {
@@ -173,7 +173,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
     motivo:
       "#4666: a descrição diz que `tags` SUBSTITUI a lista inteira, e entram `tags_adicionar`/`tags_remover` — sem essas palavras o agente apagava etiqueta acreditando acrescentar",
   },
-  "crm_move_lead_stage": { tokens: 424, motivo: "+44 (ArvisX, 14/12/2026): a descrição ensina o caminho da venda paga que segue para outro funil — mover para a etapa de ganho, e a automação de ganho (#2769) abre o card no outro funil com o original ganho; sem a frase o agente só via o \"proibido\" e trocava de funil por fora, encerrando a venda" },
+  "crm_move_lead_stage": { tokens: 424, motivo: "+44 (EasyConnect, 14/12/2026): a descrição ensina o caminho da venda paga que segue para outro funil — mover para a etapa de ganho, e a automação de ganho (#2769) abre o card no outro funil com o original ganho; sem a frase o agente só via o \"proibido\" e trocava de funil por fora, encerrando a venda" },
   "crm_link_contact_to_lead": { tokens: 508, motivo: "ferramenta nova (#1506 F3): vincula/desvincula pessoa ao negócio com papel; a descrição diz que o contato principal é recusado, que repetir atualiza o papel em vez de duplicar e que o agente nunca inventa o contact_id — medido na criação (2026-12-12)" },
   "crm_retomar_lead": { tokens: 394, motivo: BASE },
   "crm_propose_lead_fields_from_document": { tokens: 583, motivo: BASE },
@@ -391,7 +391,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // nesta árvore (o total impresso na falha foi 49541), não somado à mão: 49541 = 49509 + 32.
 // +304 de `crm_upload_conversation_media` (#5836). MEDIDO pelo próprio teste
 // nesta árvore, não somado à mão: 49845 = 49541 + 304.
-// Merge Deskcomm 1.141 no ArvisX (09/12/2026): o ArvisX estava em 37326 e o
+// Merge Deskcomm 1.141 no EasyConnect (09/12/2026): o EasyConnect estava em 37326 e o
 // Deskcomm em 49845, cada um sobre a sua árvore. A soma abaixo é a dos tetos da
 // tabela mesclada era 53441 (estimado). MEDIDO pelo próprio teste na árvore
 // mesclada, não somado à mão: 53548 (+107 sobre a estimativa: `crm_find_free_slots`
@@ -402,7 +402,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // upstream somou ao seu teto. MEDIDO pelo próprio teste: 54177 = 53548 + 272 + 357.
 // Comentários da página do Facebook (9842, 14/12/2026): +10 de `crm_list_comments`.
 // MEDIDO pelo próprio teste: 54196 = 54186 + 10.
-// ArvisX 14/12/2026: +44 de `crm_move_lead_stage` (o caminho do ganho que continua
+// EasyConnect 14/12/2026: +44 de `crm_move_lead_stage` (o caminho do ganho que continua
 // noutro funil) e +31 de `crm_get_conversation_history` (campos de entrega).
 // MEDIDO pelo próprio teste: 54271 = 54196 + 44 + 31.
 // +473 de `crm_create_contact` (21/12/2026). MEDIDO pelo próprio teste nesta árvore
@@ -417,8 +417,8 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // `incluir_fluxos` em `crm_list_stages` (#6436); +4368 das 15 ferramentas do
 // Feegow (#4783). Estimativa: 61265 = 56248 + 508 + 105 + 18 + 18 + 4368.
 // Ficaram de fora da conta e também pedem remedição: `crm_create_contact` (o
-// ArvisX tem 473 em `criar-contato.ts`; o upstream trouxe a sua, 311, em
-// `contacts.ts`) e o +6 do upstream em `crm_list_lead_attachments` (a do ArvisX,
+// EasyConnect tem 473 em `criar-contato.ts`; o upstream trouxe a sua, 311, em
+// `contacts.ts`) e o +6 do upstream em `crm_list_lead_attachments` (a do EasyConnect,
 // 194, é a registrada).
 // + origin/main (26/12/2026): +585 do financeiro em várias moedas (migration 9854).
 const TETO_TOTAL = 61850;

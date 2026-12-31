@@ -65,7 +65,7 @@ export function buildInviteEmail(opts: InviteEmailOptions): {
   // mesmo dicionário do seletor de papel, então em espanhol sai « Asesor ».
   const papel = traduzir(rotuloDoPapel(opts.role), idioma);
 
-  // A casca é a do ArvisX (etiqueta, preheader e nota); as frases passam pelo
+  // A casca é a do EasyConnect (etiqueta, preheader e nota); as frases passam pelo
   // dicionário com as MESMAS chaves do molde do upstream (#4302).
   const html = estruturaDeEmail(opts.marca, {
     preheader: t("{convidador} convidou você para a {organizacao}.", { convidador: opts.inviterName, organizacao: opts.orgName }),

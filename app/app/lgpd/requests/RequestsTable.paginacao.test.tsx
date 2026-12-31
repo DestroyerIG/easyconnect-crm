@@ -29,7 +29,7 @@ vi.mock("@/hooks/useLgpdRequests", () => ({
 
 import { RequestsTable } from "./RequestsTable";
 
-// ArvisX: a tabela busca o nome dos contatos com useQuery (coluna Contato), então precisa de QueryClient.
+// EasyConnect: a tabela busca o nome dos contatos com useQuery (coluna Contato), então precisa de QueryClient.
 function render(ui: ReactElement) {
   const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return renderBase(<QueryClientProvider client={cliente}>{ui}</QueryClientProvider>);
@@ -95,7 +95,7 @@ it("com o filtro de SLA ligado, o contador do topo acompanha o total filtrado", 
   mocks.linhas = Array.from({ length: 17 }, (_, i) => pedidoOk(i + 1));
   render(<RequestsTable />);
 
-  await escolherSla("No prazo"); // ArvisX: o selo "OK" do upstream é "No prazo" no nosso protótipo
+  await escolherSla("No prazo"); // EasyConnect: o selo "OK" do upstream é "No prazo" no nosso protótipo
 
   expect(ultimo()).toMatchObject({ sla_bucket: "ok" });
   expect(screen.getAllByRole("link", { name: "Ver" })).toHaveLength(17);
@@ -116,7 +116,7 @@ it("com o filtro de SLA ligado e uma única linha, o contador fica no singular",
   mocks.linhas = [pedidoOk(1)];
   render(<RequestsTable />);
 
-  await escolherSla("No prazo"); // ArvisX: o selo "OK" do upstream é "No prazo" no nosso protótipo
+  await escolherSla("No prazo"); // EasyConnect: o selo "OK" do upstream é "No prazo" no nosso protótipo
 
   expect(screen.getAllByRole("link", { name: "Ver" })).toHaveLength(1);
   expect(screen.getByTestId("contador-de-solicitacoes")).toHaveTextContent(/^1 solicitação$/);

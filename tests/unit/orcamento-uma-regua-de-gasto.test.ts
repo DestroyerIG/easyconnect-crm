@@ -65,12 +65,12 @@ import { join, posix } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const RAIZ = process.cwd();
-// A função nasceu na 0159, foi redefinida na 9825 (ArvisX, Tarefa 8), que passou
+// A função nasceu na 0159, foi redefinida na 9825 (EasyConnect, Tarefa 8), que passou
 // a ignorar o que roda na assinatura da plataforma, e de novo na 9711 (upstream,
 // #5021), que trocou o corte do mês para o fuso da organização. A migration que
 // vale é a ÚLTIMA que a define; o baseline continua criando a função uma vez só.
 // Merge Deskcomm 1.160.1: a 9711 redefine a função a partir da 0159, sem o filtro
-// de `origem_da_chave` da 9825; a 9900 (reconciliação do ArvisX) junta as duas e
+// de `origem_da_chave` da 9825; a 9900 (reconciliação do EasyConnect) junta as duas e
 // é hoje a última definição.
 const MIGRATION = join(RAIZ, "supabase", "migrations", "20261226120000_9900_reconciliacao_deskcomm_1160.sql");
 const BASELINE = join(RAIZ, "supabase", "baseline.sql");

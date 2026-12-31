@@ -312,7 +312,7 @@ async function processEvent(
     return 'processado';
   }
 
-  // PLANO SEM O AGENTE DE IA (ArvisX, migration 9802): o evento é consumido sem
+  // PLANO SEM O AGENTE DE IA (EasyConnect, migration 9802): o evento é consumido sem
   // turno, o MESMO desfecho de "nenhum agente atende a sessão" logo abaixo — a
   // conversa fica para a distribuição humana. Os agentes não são tocados: ao
   // reassinar um plano com IA, voltam a responder. Falha de leitura: segue.

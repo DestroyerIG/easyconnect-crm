@@ -216,7 +216,7 @@ async function execute(ctx: ActionCtx, _config: Record<string, unknown>): Promis
   const conversa = alvo.conversa;
   const anterior = conversa.status;
 
-  // ArvisX: a `fn_service_status` só é chamada pelo módulo
+  // EasyConnect: a `fn_service_status` só é chamada pelo módulo
   // `lib/inbox/fechar-conversa.ts` (`tests/unit/fn-service-status-so-pelo-modulo`).
   // A regra configurada pela empresa age como a tela agia antes da 9824: origem
   // `pessoa`, sem `p_ator` — a mesma chamada que esta ação fazia.

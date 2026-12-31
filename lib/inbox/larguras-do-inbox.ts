@@ -66,8 +66,7 @@ export const PASSO_TECLADO = 16;
 /**
  * Da faixa maior para a menor: `find` devolve a primeira que cabe.
  *
- * AS MEDIDAS DO PROTÓTIPO APROVADO (`.inbox--panel` em `app.css` do
- * frontend-novo): `380px 1fr 340px` a partir de 1360px de janela. A faixa
+ * AS MEDIDAS DO DESENHO EASYCONNECT: `340px 1fr 316px` a partir de 1360px de janela. A faixa
  * larga nasce ali, e não no `2xl` do Tailwind (1536): entre 1360 e 1535 a
  * grade antiga ficava em 272/296 e a lista cortava o nome que o protótipo
  * mostra inteiro. O id continua `2xl` de propósito — é a chave do
@@ -80,7 +79,7 @@ export const PASSO_TECLADO = 16;
  * deixa a conversa com 420px.
  */
 export const FAIXAS: readonly Faixa[] = [
-  { id: "2xl", min: 1360, lista: 380, ficha: 340, temFicha: true },
+  { id: "2xl", min: 1360, lista: 340, ficha: 316, temFicha: true },
   { id: "xl", min: 1280, lista: 320, ficha: 300, temFicha: true },
   { id: "md", min: 768, lista: 300, ficha: 300, temFicha: false },
 ];

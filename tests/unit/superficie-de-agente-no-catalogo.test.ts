@@ -33,7 +33,7 @@ const { CAPACIDADES_DA_ORGANIZACAO } = await import("@/lib/organizacao/capacidad
 const { PACOTE_PADRAO_DO_ONBOARDING } = await import("@/lib/ai/agents/capacidades-padrao");
 
 /** Ferramenta → o pacote em que ela entra. */
-// Atualização 1.145 (ArvisX): as tarefas foram para o `escalar` (como no upstream, `tarefas.ts`)
+// Atualização 1.145 (EasyConnect): as tarefas foram para o `escalar` (como no upstream, `tarefas.ts`)
 // e o anexo e a próxima ação ficaram no `reter` de marcação manual: o `organizar` e o `reter`
 // estouravam o teto de 31 no merge.
 const NOVAS = {

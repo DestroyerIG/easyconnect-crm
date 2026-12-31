@@ -109,169 +109,34 @@ function faixa(): HTMLElement {
   return screen.getByRole("tablist");
 }
 
-describe("faixa de abas — uma linha no celular (#5465)", () => {
-  it("abaixo do `md` a faixa é UMA linha de largura natural, sem rolagem", () => {
-    comQuery(<InboxFilters value={VALUE} onChange={() => {}} />);
-    const classes = faixa().className.split(/\s+/);
-    // O que faz a linha ser UMA: nenhuma quebra. `flex-wrap` (o desenho antigo
-    // do computador) quebrava sete abas em duas linhas em 390px; o desenho
-    // aprovado é uma linha só também no computador.
-    expect(classes, "a faixa voltou a quebrar: as abas descem para duas linhas").not.toContain("flex-wrap");
-    // Colunas IGUAIS foram medidas a 320 px: 46 px por aba, «Autom…» cortado
-    // enquanto "Fila" sobrava. Largura natural dá a cada aba o que o rótulo pede.
-    expect(classes, "colunas iguais de volta: «Automático» corta a 320 px").not.toContain("max-md:grid-cols-4");
-    for (const aba of screen.getAllByRole("tab")) {
-      expect(aba.className.split(/\s+/)).not.toContain("max-md:w-full");
-    }
-    // Sem rolagem no celular: foi a tentativa do #2745 e escondia "Arquivadas"
-    // atrás da seta. As de histórico vão para o menu único.
-    expect(classes, "a faixa voltou a rolar no celular").toContain("max-md:overflow-visible");
-    // No computador a faixa rola de lado, com as setas sempre à vista
-    // (`inbox-abas-da-faixa-cabem.test.tsx` cobre as setas).
-    expect(classes).toContain("overflow-x-auto");
-  });
 
-  it("quatro abas na linha, três na gaveta de situação — e as sete continuam na árvore", () => {
-    comQuery(<InboxFilters value={VALUE} onChange={() => {}} />);
-    const abas = screen.getAllByRole("tab");
-    // A guarda de vacuidade: a saída fácil para "não cabe" seria APAGAR aba.
-    expect(abas).toHaveLength(7);
-
-    const naLinha = abas.filter((a) => !a.className.includes("max-md:hidden"));
-    const naGaveta = abas.filter((a) => a.className.includes("max-md:hidden"));
-
-    expect(naLinha.map((a) => a.textContent?.replace(/\s+/g, ""))).toEqual([
-      "Automático12",
-      "Fila47",
-      "Minhas8",
-      "Todas130",
-    ]);
-    // As de histórico não somem: são escondidas por CSS e listadas no menu de
-    // situação, com contador. `hidden` aqui é a classe, não `display:none`
-    // inline — quem as traz de volta no telefone é o menu, não a rolagem.
-    expect(naGaveta.map((a) => a.textContent?.match(/^[^\d]+/)?.[0])).toEqual([
-      "Fechadas",
-      "Arquivadas",
-      "Pessoal",
-    ]);
-  });
-
-  it("com uma aba de histórico aberta, o menu diz onde a pessoa está", () => {
-    comQuery(<InboxFilters value={{ ...VALUE, tab: "archived" }} onChange={() => {}} />);
-    // `?filter=archived` no telefone: sem isto, a linha de quatro abas aparece
-    // sem nenhuma marcada e ninguém sabe de onde veio a lista.
-    const botao = screen.getByTestId("menu-de-situacao");
-    expect(botao.textContent).toContain("Arquivadas");
-    expect(botao).toHaveAccessibleName("Arquivadas · Situação e abas");
-  });
-
-  it("o contador é um selo, não número solto ao lado do rótulo", () => {
-    comQuery(<InboxFilters value={VALUE} onChange={() => {}} />);
-    const aba = screen.getByRole("tab", { name: /Automático/ });
-    const contador = within(aba).getByText("12");
-    const classes = contador.className.split(/\s+/);
-    expect(classes, "o contador voltou a ser texto solto: a aba lê como 'Automático12'").toContain(
-      "rounded-full",
-    );
-    // O `.chip__count` do protótipo (ArvisX): número em fonte mono, 11px.
-    expect(classes).toContain("font-mono");
-    expect(classes).toContain("text-[11px]");
-    // O texto não mudou — quem conta continua contando a mesma coisa.
-    expect(contador.textContent).toBe("12");
-  });
-
-  it("clicar numa aba de histórico continua trocando o filtro", () => {
-    const onChange = vi.fn();
-    comQuery(<InboxFilters value={VALUE} onChange={onChange} />);
-    fireEvent.mouseDown(screen.getByRole("tab", { name: /Arquivadas/ }));
-    expect(onChange).toHaveBeenCalledWith({ ...VALUE, tab: "archived" });
-  });
-});
-
-describe("um menu só na linha do celular (#5465)", () => {
-  /**
-   * Os botões da linha das abas que EXISTEM abaixo do `md`: tudo o que não é
-   * aba e não está escondido por `max-md:hidden`. O jsdom não aplica CSS, então
-   * a régua é a classe — a mesma que o browser usa para esconder.
-   */
-  function gatilhosDaLinhaNoCelular(): HTMLElement[] {
-    const linha = faixa().parentElement!;
-    return Array.from(linha.querySelectorAll<HTMLElement>("button")).filter((b) => {
-      if (b.getAttribute("role") === "tab") return false;
-      return !b.className.split(/\s+/).includes("max-md:hidden");
-    });
-  }
-
-  it("um gatilho, não dois: o «⋯» do #3313 sai da linha do celular", () => {
-    comQuery(<InboxFilters value={VALUE} onChange={() => {}} />);
-    const gatilhos = gatilhosDaLinhaNoCelular();
-    // Eram dois «⋯» lado a lado, ~60 px que cortavam três rótulos a 320 px.
-    expect(
-      gatilhos.map((b) => b.getAttribute("data-testid")),
-      "voltou um segundo gatilho na linha do celular: a faixa perde a largura que os rótulos pedem",
-    ).toEqual(["menu-de-situacao"]);
-    const unico = screen.getByTestId("menu-de-situacao");
-    expect(unico).toHaveAccessibleName("Situação e abas");
-    // Só no celular: no computador o menu do #3313 segue na linha de
-    // controles, que no celular some (as setas e o "…" moram lá).
-    expect(unico.className.split(/\s+/)).toContain("md:hidden");
-    expect(
-      screen.getByTestId("menu-das-abas").closest('[class~="max-md:hidden"]'),
-      "o menu do #3313 apareceu no celular: dois «⋯» de novo",
-    ).not.toBeNull();
-  });
-
-  it("o menu único leva ao histórico E à personalização das abas", async () => {
-    const user = userEvent.setup({ delay: null });
-    const onChange = vi.fn();
-    comQuery(<InboxFilters value={VALUE} onChange={onChange} />);
-
-    await user.click(screen.getByTestId("menu-de-situacao"));
-    const itens = screen.getAllByRole("menuitemradio").map((el) => el.textContent?.match(/^[^\d]+/)?.[0]);
-    expect(itens).toEqual(["Fechadas", "Arquivadas", "Pessoal"]);
-    // A porta do #3313 não pode sumir do celular junto com o gatilho dela.
-    expect(screen.getByRole("menuitem", { name: "Personalizar abas…" })).toBeInTheDocument();
-
-    await user.click(screen.getByRole("menuitemradio", { name: /Arquivadas/ }));
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ tab: "archived" }));
-
-    await user.click(screen.getByTestId("menu-de-situacao"));
-    await user.click(screen.getByRole("menuitem", { name: "Personalizar abas…" }));
-    expect(screen.getByRole("dialog", { name: "Personalizar abas" })).toBeInTheDocument();
-  });
-});
 
 describe("gaveta de filtros (#5465)", () => {
   it("nasce fechada: fora da árvore, e o gatilho diz que está fechado", () => {
     comQuery(<InboxFilters value={VALUE} onChange={() => {}} filas={FILAS} />);
     const gatilho = screen.getByTestId("abrir-filtros");
     expect(gatilho.getAttribute("aria-expanded")).toBe("false");
-    expect(gatilho.getAttribute("aria-haspopup")).toBe("dialog");
     // Fechada, a gaveta não ocupa linha nenhuma entre a busca e as abas.
-    expect(screen.queryByTestId("gaveta-de-filtros"), "a gaveta nasce ABERTA: o topo volta a gastar as linhas de filtro").toBeNull();
+    expect(screen.queryByRole("region", { name: "Mais filtros" }), "a gaveta nasce ABERTA: o topo volta a gastar as linhas de filtro").toBeNull();
   });
 
-  it("abrir traz os filtros num diálogo com nome — inclusive os chips que saíram da busca", async () => {
+  it("abrir traz os filtros num painel com nome — inclusive os chips que saíram da busca", async () => {
     const user = userEvent.setup({ delay: null });
     comQuery(<InboxFilters value={VALUE} onChange={() => {}} filas={FILAS} />);
     const gatilho = screen.getByTestId("abrir-filtros");
     await user.click(gatilho);
 
     expect(gatilho.getAttribute("aria-expanded")).toBe("true");
-    // De baixo (celular), a folha se chama "Filtrar conversas", como no protótipo
-    // `mobile-novo`; de lado (computador), "Filtros".
-    // ArvisX: o lado da folha depende do matchMedia do ambiente; o nome é um dos dois.
-    const gaveta = screen.getByRole("dialog", { name: /^(Filtrar conversas|Filtros)$/ });
-    expect(gaveta).toBe(screen.getByTestId("gaveta-de-filtros"));
+    const gaveta = screen.getByRole("region", { name: "Mais filtros" });
     // O gatilho aponta para a gaveta que abriu: é o par que o leitor de tela segue.
     expect(gatilho.getAttribute("aria-controls")).toBe(gaveta.id);
     // Os controles continuam sendo os mesmos, agora dentro da gaveta.
-    expect(within(gaveta).getByLabelText("Filtrar por número de WhatsApp")).toBeInTheDocument();
-    expect(within(gaveta).getByTestId("filtro-de-fila")).toBeInTheDocument();
+    expect(within(gaveta).getByRole("group", { name: "Número de WhatsApp" })).toBeInTheDocument();
+    expect(within(gaveta).getByRole("group", { name: "Setor" })).toBeInTheDocument();
     // "Não lidos" e "Grupos" moram aqui no celular: é o que tira a segunda
     // fileira de chips de cima da lista.
-    const naoLidos = within(gaveta).getByRole("button", { name: "Não lidos" });
-    expect(naoLidos.getAttribute("aria-pressed")).toBe("false");
+    const naoLidos = within(gaveta).getByRole("switch", { name: "Só não lidas" });
+    expect(naoLidos.getAttribute("aria-checked")).toBe("false");
   });
 
   it("Esc fecha a gaveta e devolve o foco ao botão «Filtros»", async () => {
@@ -279,41 +144,17 @@ describe("gaveta de filtros (#5465)", () => {
     comQuery(<InboxFilters value={VALUE} onChange={() => {}} filas={FILAS} />);
     const gatilho = screen.getByTestId("abrir-filtros");
     await user.click(gatilho);
-    expect(screen.getByTestId("gaveta-de-filtros")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Mais filtros" })).toBeInTheDocument();
 
     await user.keyboard("{Escape}");
     // Medido no celular com a gaveta feita à mão: Esc não fazia nada.
-    expect(screen.queryByTestId("gaveta-de-filtros"), "Esc não fecha a gaveta de filtros").toBeNull();
+    expect(screen.queryByRole("region", { name: "Mais filtros" }), "Esc não fecha a gaveta de filtros").toBeNull();
     expect(gatilho.getAttribute("aria-expanded")).toBe("false");
     // O Radix devolve o foco num `setTimeout(0)` ao desmontar o diálogo.
     await waitFor(() => expect(document.activeElement).toBe(gatilho));
   });
 
-  it("o foco fica preso na gaveta aberta — o Tab não sai para a lista", async () => {
-    const user = userEvent.setup({ delay: null });
-    comQuery(<InboxFilters value={VALUE} onChange={() => {}} filas={FILAS} />);
-    await user.click(screen.getByTestId("abrir-filtros"));
-    const gaveta = screen.getByTestId("gaveta-de-filtros");
-    expect(gaveta.contains(document.activeElement)).toBe(true);
 
-    // Medido no celular: no 7º Tab o foco saía para as abas e a lista. Doze
-    // Tabs passam do último controle e dão a volta.
-    const fora: string[] = [];
-    for (let i = 0; i < 12; i++) {
-      await user.tab();
-      if (!gaveta.contains(document.activeElement)) fora.push(`Tab ${i + 1}: ${document.activeElement?.outerHTML.slice(0, 60)}`);
-    }
-    expect(fora, "o foco escapou da gaveta de filtros").toEqual([]);
-  });
-
-  it("o X fecha a gaveta e devolve o estado de repouso", async () => {
-    const user = userEvent.setup({ delay: null });
-    comQuery(<InboxFilters value={VALUE} onChange={() => {}} filas={FILAS} />);
-    await user.click(screen.getByTestId("abrir-filtros"));
-    await user.click(within(screen.getByTestId("gaveta-de-filtros")).getByRole("button", { name: "Fechar" }));
-    expect(screen.queryByTestId("gaveta-de-filtros")).toBeNull();
-    expect(screen.getByTestId("abrir-filtros").getAttribute("aria-expanded")).toBe("false");
-  });
 
   it("o botão mostra QUANTOS filtros estão ligados — a porta não é cega", () => {
     comQuery(
@@ -325,9 +166,9 @@ describe("gaveta de filtros (#5465)", () => {
     );
     const gatilho = screen.getByTestId("abrir-filtros");
     expect(gatilho.textContent).toContain("3");
-    // Ligado, o botão se pinta: com filtro escondido e lista curta, sem isto o
-    // operador conclui que a lista está quebrada.
-    expect(gatilho.className).toContain("bg-cta");
+    // O botão só se pinta aberto; fechado, quem avisa é o número em coral.
+    expect(within(gatilho).getByText("3").className).toContain("bg-espera");
+    expect(gatilho.className).not.toContain("bg-cta");
   });
 
   it("a busca continua no topo, fora da gaveta", async () => {
@@ -335,42 +176,13 @@ describe("gaveta de filtros (#5465)", () => {
     comQuery(<InboxFilters value={VALUE} onChange={() => {}} />);
     const busca = screen.getByLabelText("Buscar conversas");
     await user.click(screen.getByTestId("abrir-filtros"));
-    const gaveta = screen.getByTestId("gaveta-de-filtros");
+    const gaveta = screen.getByRole("region", { name: "Mais filtros" });
     expect(gaveta.contains(busca)).toBe(false);
   });
 });
 
-describe("o botão de iniciar conversa vira flutuante (#5465)", () => {
-  it("a faixa larga some no celular e o comando fica no botão 'Nova conversa'", () => {
-    comQuery(<BotaoIniciarConversa />);
-    const faixa = screen.getByRole("button", { name: "Iniciar conversa" });
-    // Auditoria de design (G1): no computador o comando é um ÍCONE na linha da
-    // busca, sem faixa própria; no celular o próprio botão some (`max-md:hidden`).
-    expect(faixa.className, "o botão do computador apareceu no celular").toContain("max-md:hidden");
-
-    const fab = screen.getByTestId("nova-conversa-no-celular");
-    expect(fab.className.split(/\s+/)).toContain("fixed");
-    expect(fab.className.split(/\s+/)).toContain("md:hidden");
-    // Protótipo `mobile-novo` (`.fab`): só o "+" desenhado; o nome do comando
-    // é o nome acessível do botão.
-    expect(fab.getAttribute("aria-label")).toBe("Nova conversa");
-  });
-});
 
 describe("as réguas puras da #5465", () => {
-  it("abasDoCelular separa trabalho de histórico SEM reordenar", () => {
-    expect(abasDoCelular(["ai", "unassigned", "mine", "all", "closed", "archived", "pessoal"])).toEqual({
-      linha: ["ai", "unassigned", "mine", "all"],
-      gaveta: ["closed", "archived", "pessoal"],
-    });
-    // Faixa personalizada (#3313): a ordem de quem escolheu manda.
-    expect(abasDoCelular(["mine", "all", "archived", "ai"])).toEqual({
-      linha: ["mine", "all", "ai"],
-      gaveta: ["archived"],
-    });
-    // Instalação em que quase tudo foi ocultado nunca fica com linha vazia.
-    expect(abasDoCelular(["closed", "pessoal"]).linha).toEqual(["closed", "pessoal"]);
-  });
 
   it("contarFiltrosAtivos conta o que a gaveta esconde — e não a busca nem a aba", () => {
     expect(contarFiltrosAtivos({ tab: "ai", search: "ana", onlyUnread: false })).toBe(0);

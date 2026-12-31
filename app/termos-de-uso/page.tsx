@@ -5,10 +5,10 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { idiomaDoVisitante } from "@/lib/i18n/idiomaAnonimo";
 
 /**
- * Termos de uso da vitrine do Arvisx CRM (crm.arvisx.com.br).
+ * Termos de uso da vitrine do EasyConnect CRM (crm.easyconnectcg.com.br).
  *
- * Texto padrão aprovado no protótipo (docs/arvisx/prototipo/landing/termos-de-uso.html),
- * com os campos da empresa ainda por preencher — marcados em dourado na tela
+ * Texto padrão aprovado no protótipo (docs/easyconnect/prototipo/landing/termos-de-uso.html),
+ * com os campos da empresa ainda por preencher — marcados em destaque na tela
  * (`.campo`). Os documentos legais do APP (`/legal/terms` e `/legal/privacy`)
  * continuam separados: eles resolvem o operador da instalação e trazem a seção
  * que a verificação do Google exige.
@@ -17,9 +17,9 @@ import { idiomaDoVisitante } from "@/lib/i18n/idiomaAnonimo";
  * Frase cortada por `<strong>`/`<span>`/`<a>` vira um pedaço por trecho, na mesma ordem.
  */
 export const metadata: Metadata = {
-  title: "Termos de uso | Arvisx CRM",
+  title: "Termos de uso | EasyConnect CRM",
   description:
-    "Termos de uso do Arvisx CRM: condições para acesso e uso da plataforma, responsabilidades das partes e regras sobre os agentes de inteligência artificial.",
+    "Termos de uso do EasyConnect CRM: condições para acesso e uso da plataforma, responsabilidades das partes e regras sobre os agentes de inteligência artificial.",
   robots: { index: false },
 };
 
@@ -30,25 +30,25 @@ export default async function TermosDeUsoPage() {
   return (
     <PaginaLegal>
       <p className="eyebrow">{t("Documento legal")}</p>
-      <h1>{t("Termos de uso do Arvisx CRM")}</h1>
+      <h1>{t("Termos de uso do EasyConnect CRM")}</h1>
       <p className="atualizado">{t("Última atualização: 3 de novembro de 2026")}</p>
 
       <div className="resumo">
         <b>{t("Em resumo:")}</b>{" "}
         {t(
-          "o Arvisx CRM é uma plataforma contratada por empresas. Quem acessa recebe um convite da empresa contratante, usa a conta com responsabilidade e respeita os dados das pessoas cadastradas. A Arvisx configura e opera os agentes de inteligência artificial; decisões sensíveis passam por uma pessoa da equipe.",
+          "o EasyConnect CRM é uma plataforma contratada por empresas. Quem acessa recebe um convite da empresa contratante, usa a conta com responsabilidade e respeita os dados das pessoas cadastradas. A EasyConnect configura e opera os agentes de inteligência artificial; decisões sensíveis passam por uma pessoa da equipe.",
         )}
       </div>
 
       <h2>{t("1. Quem somos e o que estes termos regulam")}</h2>
       <p>
         {t("Estes Termos de uso regulam o acesso e o uso da plataforma")}{" "}
-        <strong>Arvisx CRM</strong>{" "}
-        {t('(a "Plataforma"), disponível em crm.arvisx.com.br, oferecida por')}{" "}
-        <span className="campo">{t("[RAZÃO SOCIAL DA ARVISX]")}</span>
+        <strong>EasyConnect CRM</strong>{" "}
+        {t('(a "Plataforma"), disponível em crm.easyconnectcg.com.br, oferecida por')}{" "}
+        <span className="campo">{t("[RAZÃO SOCIAL DA EASYCONNECT]")}</span>
         {t(", inscrita no CNPJ sob o nº")} <span className="campo">[CNPJ]</span>
         {t(", com sede em")} <span className="campo">{t("[ENDEREÇO COMPLETO]")}</span>{" "}
-        {t('("Arvisx", "nós").')}
+        {t('("EasyConnect", "nós").')}
       </p>
       <p>
         {t(
@@ -63,7 +63,7 @@ export default async function TermosDeUsoPage() {
         <li>
           <strong>{t("Empresa contratante:")}</strong>{" "}
           {t(
-            "a pessoa jurídica que contratou o Arvisx CRM e é responsável pela sua conta na Plataforma.",
+            "a pessoa jurídica que contratou o EasyConnect CRM e é responsável pela sua conta na Plataforma.",
           )}
         </li>
         <li>
@@ -81,7 +81,7 @@ export default async function TermosDeUsoPage() {
         <li>
           <strong>{t("Agentes de IA:")}</strong>{" "}
           {t(
-            "os assistentes de inteligência artificial configurados e operados pela Arvisx para atender, qualificar e acompanhar Contatos em nome da Empresa contratante.",
+            "os assistentes de inteligência artificial configurados e operados pela EasyConnect para atender, qualificar e acompanhar Contatos em nome da Empresa contratante.",
           )}
         </li>
       </ul>
@@ -95,19 +95,19 @@ export default async function TermosDeUsoPage() {
       </p>
       <p>
         {t(
-          "A Empresa contratante define o papel de cada Usuário (o que ele pode ver e fazer) e pode suspender ou remover acessos a qualquer momento. Avise a empresa e a Arvisx imediatamente se suspeitar de uso indevido da sua conta.",
+          "A Empresa contratante define o papel de cada Usuário (o que ele pode ver e fazer) e pode suspender ou remover acessos a qualquer momento. Avise a empresa e a EasyConnect imediatamente se suspeitar de uso indevido da sua conta.",
         )}
       </p>
 
       <h2>{t("4. O que a Plataforma oferece")}</h2>
       <p>
         {t(
-          "A Plataforma reúne, entre outros recursos, inbox de WhatsApp, agenda, funis de venda, contatos, tarefas, propostas, faturamento, desempenho e gestão de equipe. Os recursos disponíveis a cada Empresa contratante são os definidos no contrato comercial firmado com a Arvisx.",
+          "A Plataforma reúne, entre outros recursos, inbox de WhatsApp, agenda, funis de venda, contatos, tarefas, propostas, faturamento, desempenho e gestão de equipe. Os recursos disponíveis a cada Empresa contratante são os definidos no contrato comercial firmado com a EasyConnect.",
         )}
       </p>
       <p>
         {t(
-          "A Arvisx configura a Plataforma para a Empresa contratante (funis, campos, equipe e Agentes de IA) e pode ajustar essa configuração a pedido da empresa ao longo do contrato.",
+          "A EasyConnect configura a Plataforma para a Empresa contratante (funis, campos, equipe e Agentes de IA) e pode ajustar essa configuração a pedido da empresa ao longo do contrato.",
         )}
       </p>
 
@@ -125,12 +125,12 @@ export default async function TermosDeUsoPage() {
         </li>
         <li>
           {t(
-            "A Empresa contratante é responsável pelas instruções, pelos materiais e pelas regras de negócio que fornece à Arvisx para a configuração dos Agentes, e por informar aos seus Contatos, quando exigido por lei, que o atendimento pode ser feito com apoio de inteligência artificial.",
+            "A Empresa contratante é responsável pelas instruções, pelos materiais e pelas regras de negócio que fornece à EasyConnect para a configuração dos Agentes, e por informar aos seus Contatos, quando exigido por lei, que o atendimento pode ser feito com apoio de inteligência artificial.",
           )}
         </li>
         <li>
           {t(
-            "As telas de configuração dos Agentes, automações e integrações são operadas pela Arvisx e não ficam disponíveis aos Usuários.",
+            "As telas de configuração dos Agentes, automações e integrações são operadas pela EasyConnect e não ficam disponíveis aos Usuários.",
           )}
         </li>
       </ul>
@@ -164,7 +164,7 @@ export default async function TermosDeUsoPage() {
       </ul>
       <p>
         {t(
-          "A Arvisx pode suspender acessos que violem estes Termos, comunicando a Empresa contratante.",
+          "A EasyConnect pode suspender acessos que violem estes Termos, comunicando a Empresa contratante.",
         )}
       </p>
 
@@ -172,9 +172,9 @@ export default async function TermosDeUsoPage() {
       <p>
         {t("Em relação aos dados dos Contatos, a")}{" "}
         <strong>{t("Empresa contratante é a controladora")}</strong> {t("e a")}{" "}
-        <strong>{t("Arvisx atua como operadora")}</strong>
+        <strong>{t("EasyConnect atua como operadora")}</strong>
         {t(
-          ", tratando os dados conforme as instruções da empresa e o contrato firmado. Em relação aos dados de conta dos Usuários, a Arvisx atua como controladora, nos termos da",
+          ", tratando os dados conforme as instruções da empresa e o contrato firmado. Em relação aos dados de conta dos Usuários, a EasyConnect atua como controladora, nos termos da",
         )}{" "}
         <a href="/privacidade-e-cookies">{t("Política de privacidade e cookies")}</a>.
       </p>
@@ -187,28 +187,28 @@ export default async function TermosDeUsoPage() {
       <h2>{t("8. Conteúdo e propriedade intelectual")}</h2>
       <p>
         {t(
-          "A Plataforma, sua marca, layout, código e documentação pertencem à Arvisx ou aos seus licenciantes. Os dados inseridos pela Empresa contratante (contatos, conversas, propostas, documentos) pertencem à Empresa contratante, que concede à Arvisx a licença necessária para operar a Plataforma e os Agentes de IA em seu nome.",
+          "A Plataforma, sua marca, layout, código e documentação pertencem à EasyConnect ou aos seus licenciantes. Os dados inseridos pela Empresa contratante (contatos, conversas, propostas, documentos) pertencem à Empresa contratante, que concede à EasyConnect a licença necessária para operar a Plataforma e os Agentes de IA em seu nome.",
         )}
       </p>
 
       <h2>{t("9. Disponibilidade e suporte")}</h2>
       <p>
         {t(
-          "A Arvisx trabalha para manter a Plataforma disponível de forma contínua, mas podem ocorrer interrupções para manutenção, atualizações ou por falhas de terceiros (provedores de nuvem, WhatsApp, provedores de inteligência artificial). Avisaremos a Empresa contratante sobre manutenções programadas sempre que possível. Os canais e prazos de suporte são os previstos no contrato comercial.",
+          "A EasyConnect trabalha para manter a Plataforma disponível de forma contínua, mas podem ocorrer interrupções para manutenção, atualizações ou por falhas de terceiros (provedores de nuvem, WhatsApp, provedores de inteligência artificial). Avisaremos a Empresa contratante sobre manutenções programadas sempre que possível. Os canais e prazos de suporte são os previstos no contrato comercial.",
         )}
       </p>
 
       <h2>{t("10. Limitação de responsabilidade")}</h2>
       <p>
         {t(
-          "Na extensão permitida pela lei, a Arvisx não responde por lucros cessantes, perda de negócios ou danos indiretos decorrentes do uso ou da indisponibilidade da Plataforma, nem por decisões tomadas pela Empresa contratante com base em conteúdo gerado pelos Agentes de IA sem revisão humana. A responsabilidade total da Arvisx fica limitada ao valor pago pela Empresa contratante nos 12 meses anteriores ao evento, salvo em caso de dolo ou culpa grave.",
+          "Na extensão permitida pela lei, a EasyConnect não responde por lucros cessantes, perda de negócios ou danos indiretos decorrentes do uso ou da indisponibilidade da Plataforma, nem por decisões tomadas pela Empresa contratante com base em conteúdo gerado pelos Agentes de IA sem revisão humana. A responsabilidade total da EasyConnect fica limitada ao valor pago pela Empresa contratante nos 12 meses anteriores ao evento, salvo em caso de dolo ou culpa grave.",
         )}
       </p>
 
       <h2>{t("11. Vigência e encerramento")}</h2>
       <p>
         {t(
-          "O acesso do Usuário dura enquanto o convite da Empresa contratante estiver ativo e o contrato comercial vigente. Ao fim do contrato, a Arvisx disponibiliza à Empresa contratante a exportação dos seus dados pelo prazo previsto no contrato e, depois, os exclui ou anonimiza, ressalvadas as obrigações legais de guarda.",
+          "O acesso do Usuário dura enquanto o convite da Empresa contratante estiver ativo e o contrato comercial vigente. Ao fim do contrato, a EasyConnect disponibiliza à Empresa contratante a exportação dos seus dados pelo prazo previsto no contrato e, depois, os exclui ou anonimiza, ressalvadas as obrigações legais de guarda.",
         )}
       </p>
 

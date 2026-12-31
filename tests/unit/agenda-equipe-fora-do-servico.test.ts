@@ -68,8 +68,8 @@ describe("#4006 · a equipe fica de fora do tipo de serviço", () => {
     // A guarda é do TIPO, não do modo: desde #4006 o seletor aparece na criação
     // E na remarcação (com a lista que o compromisso já tem), e continua sumindo
     // no serviço nos dois caminhos. `remarcandoId` saiu da condição quando a
-    // edição passou a ter equipe — o que este teste protege é o `!tipo?.servico`.
-    expect(tela).toContain("{!tipo?.servico ? (\n              <fieldset>");
+    // edição passou a ter equipe — o que este teste protege é o `!tipo.servico`.
+    expect(tela).toMatch(/\{!tipo\.servico && \(\s*<fieldset>/);
   });
 
   it("marcar a equipe e depois trocar para um serviço não envia a lista", () => {

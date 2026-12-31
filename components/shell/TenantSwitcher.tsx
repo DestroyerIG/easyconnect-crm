@@ -19,15 +19,14 @@ import { setActiveOrg } from "@/app/actions/shell/setActiveOrg";
 
 /**
  * `lugar`: onde o seletor está montado. "topo" é o cabeçalho do celular (só o
- * ícone, ver abaixo); "menu" é a coluna do menu no computador, como no
- * protótipo "Órbita" (iniciais, nome e seta numa linha inteira); "trilho" é o
- * menu recolhido de 64px (só as iniciais). É sempre UMA montagem — quem decide
+ * ícone, ver abaixo); "barra" é a barra do topo no computador (nome e seta);
+ * "linha" é a tela Mais. É sempre UMA montagem: quem decide
  * o lugar é a casca (`useTelaLarga`).
  */
 export function TenantSwitcher({
   lugar = "topo",
 }: {
-  lugar?: "topo" | "menu" | "trilho" | "linha";
+  lugar?: "topo" | "barra" | "linha";
 }) {
   const t = useT();
   const user = useUser();
@@ -44,7 +43,7 @@ export function TenantSwitcher({
       const result = await setActiveOrg(orgId);
       if (!result.ok) throw new Error(result.error);
       // Novo documento elimina QueryClient, subscriptions e respostas em voo.
-      window.location.assign("/app/inbox");
+      window.location.assign("/app");
     } catch {
       transition.cancel();
       setPending(false);
@@ -57,7 +56,7 @@ export function TenantSwitcher({
   const agencia = !!active && !user.support && (user.agency_org_ids ?? []).includes(active.orgId);
   // No menu do computador o bloco da empresa aparece SEMPRE (protótipo "Órbita":
   // nome, plano e "Trocar de empresa"); com uma empresa só, o menu lista só ela.
-  if (lugar !== "menu" && user.organizations.length <= 1 && !user.is_platform_admin && !agencia)
+  if (user.organizations.length <= 1 && !user.is_platform_admin && !agencia)
     return null;
 
   return (
@@ -84,16 +83,14 @@ export function TenantSwitcher({
           a busca continuam. O espaço é que não existe.
         */}
         {lugar === "linha" ? (
-          // A linha "Trocar de empresa" da tela Mais (protótipo `mobile-novo`:
-          // `.opt.mais__i`, ícone solto e a seta à direita).
+          // A linha "Trocar de empresa" da tela Mais do celular.
           <button
             type="button"
             disabled={isPending || !!user.support}
             aria-label={`${t("Trocar de empresa")}: ${active?.name ?? t("Selecionar org")}`}
             data-testid="tenant-switcher"
-            className="flex min-h-14 w-full items-center gap-3 rounded-[12px] px-2 text-left text-base text-text active:bg-surface-elevated disabled:opacity-60"
+            className="flex min-h-[46px] w-full items-center gap-3 border-b border-border py-2 text-left font-semibold text-text focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden disabled:opacity-60"
           >
-            <IconeDoMenu nome="building" className="text-text-muted" />
             <span className="min-w-0 flex-1">{t("Trocar de empresa")}</span>
             <IconeDoMenu nome="right" pequeno className="shrink-0 text-text-subtle" />
           </button>
@@ -117,59 +114,21 @@ export function TenantSwitcher({
           <button
             type="button"
             disabled={isPending || !!user.support}
-            // No menu o nome e o plano ficam VISÍVEIS: o nome acessível sai do próprio
-            // conteúdo (com o prefixo "Organização:" só para leitor de tela), senão o
-            // texto visível ficaria fora do nome (axe `label-content-name-mismatch`).
-            aria-label={
-              lugar === "menu"
-                ? undefined
-                : `${t("Organização")}: ${active?.name ?? t("Selecionar org")}`
-            }
-            title={
-              user.support
-                ? t("Saia do acompanhamento para trocar de organização")
-                : lugar === "trilho"
-                  ? (active?.name ?? undefined)
-                  : undefined
-            }
+            // O nome fica VISÍVEL, então o nome acessível sai do próprio conteúdo, com o
+            // prefixo "Organização:" só para leitor de tela.
+                        title={user.support ? t("Saia do acompanhamento para trocar de organização") : undefined}
             data-testid="tenant-switcher"
-            className={
-              lugar === "trilho"
-                ? "mx-auto flex h-10 w-10 items-center justify-center rounded-md transition-colors hover:bg-sidebar-hover disabled:opacity-60"
-                : "mb-3 flex w-full min-w-0 items-center gap-2.5 rounded-sm border border-sidebar-border bg-bg p-2 text-left disabled:opacity-60"
-            }
+            className="mr-1 flex h-10 min-w-0 cursor-pointer items-center gap-2 rounded-full px-3 text-sm font-medium text-white transition-colors hover:bg-white/15 disabled:opacity-60"
           >
-            <span
-              aria-hidden
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-cta font-display text-[10.5px] font-semibold text-cta-foreground"
-            >
-              {iniciais(active?.name ?? "")}
-            </span>
-            {lugar === "menu" ? (
-              <>
-                <span className="min-w-0 flex-1">
-                  <span className="sr-only">{`${t("Organização")}: `}</span>
-                  <span className="block text-[13px] leading-[1.2] font-semibold text-sidebar-active-foreground">
-                    {active?.name ?? "Selecionar org"}
-                  </span>
-                  {active?.plano_nome ? (
-                    <span className="block text-xs text-sidebar-muted">
-                      {/^plano/i.test(active.plano_nome)
-                        ? active.plano_nome
-                        : `${t("Plano")} ${active.plano_nome}`}
-                    </span>
-                  ) : null}
-                </span>
-                <IconeDoMenu nome="down" pequeno className="text-sidebar-foreground" />
-              </>
-            ) : null}
+            <span className="sr-only">{`${t("Organização")}: `}</span>
+            <span className="max-w-28 truncate xl:max-w-44">{active?.name ?? t("Selecionar org")}</span>
+            <IconeDoMenu nome="down" pequeno className="shrink-0" />
           </button>
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
-        side={lugar === "trilho" ? "right" : undefined}
-        className="min-w-[220px]"
+                className="min-w-[220px]"
       >
         {user.organizations.map((org) => (
           <DropdownMenuItem
@@ -199,15 +158,4 @@ export function TenantSwitcher({
       </DropdownMenuContent>
     </DropdownMenu>
   );
-}
-
-/** Duas iniciais do nome, como o avatar da organização no protótipo ("CL"). */
-function iniciais(nome: string): string {
-  const partes = nome.trim().split(/\s+/).filter(Boolean);
-  if (partes.length === 0) return "?";
-  return partes
-    .slice(0, 2)
-    .map((p) => [...p][0] ?? "")
-    .join("")
-    .toUpperCase();
 }

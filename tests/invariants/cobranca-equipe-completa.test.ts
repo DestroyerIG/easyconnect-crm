@@ -6,7 +6,7 @@ import {
 } from "./cobranca-helpers";
 
 /**
- * EQUIPE COMPLETA AGUARDANDO CONTATO (ArvisX, migration 9804).
+ * EQUIPE COMPLETA AGUARDANDO CONTATO (EasyConnect, migration 9804).
  *
  * 1. Isolamento de `cobranca_equipe_completa`: o admin da empresa lê as linhas
  *    dela e zero da outra, o agent não lê, a sessão não escreve, anon não lê.

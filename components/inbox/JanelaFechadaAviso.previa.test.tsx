@@ -23,7 +23,7 @@
  * clique prematuro seria pior que nenhuma.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { renderTemplateBody } from "@/lib/channels/meta/render-template";
@@ -100,13 +100,17 @@ vi.mock("@/lib/channels/templates-fonte", () => ({
 import { JanelaFechadaAviso } from "./JanelaFechadaAviso";
 
 function montar() {
-  return render(
+  const tela = render(
     <JanelaFechadaAviso
       conversationId="c1"
       provider="canal-com-definicoes"
       motivo="Janela fechada."
     />,
   );
+  // O formulário do modelo abre pelo botão do aviso.
+  const abrir = screen.queryByRole("button", { name: "Escolher modelo" });
+  if (abrir) fireEvent.click(abrir);
+  return tela;
 }
 
 const PROMO = "promo_oferta|pt_BR";

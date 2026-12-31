@@ -104,7 +104,7 @@ describe("0150 — escrita de config de IA/canais exige admin", () => {
     ).toBe(0);
   });
 
-  // Arvisx (9805): status e número de conexão WAHA contam a vaga do plano e passaram a
+  // EasyConnect (9805): status e número de conexão WAHA contam a vaga do plano e passaram a
   // ser gravados só pelo servidor, então o controle positivo do admin deixou de poder
   // usar `status`. A policy que este arquivo mede (0150) segue a mesma: o controle e a
   // recusa do viewer usam `display_name`, coluna que a sessão do admin continua gravando.

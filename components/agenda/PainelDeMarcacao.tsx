@@ -9,15 +9,17 @@ import Link from "next/link";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { DialogFooter } from "@/components/ui/dialog";
+import { CAMPO, Campo, MaisOpcoes, NOME_DO_CAMPO } from "@/components/tela/Campo";
 import { DURACAO_MAXIMA_MIN, DURACAO_MINIMA_MIN, duracaoEscolhidaValida } from "@/lib/agenda/duracao-escolhida";
 import { dataDeParede, instanteDe } from "@/lib/agenda/fuso";
 import { formatarDesdeDaConexao } from "@/lib/agenda/rotulo-de-defasagem";
 import { ApiError } from "@/lib/api/types";
-import { CaretLeft, CaretRight, CheckCircle, Clock, MapPin, Warning } from "@/lib/ui/icons";
+import { CaretDown, CaretLeft, CaretRight, CheckCircle, Warning } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
-import { AvatarDaPessoa } from "./AvatarDaPessoa";
+import { diaCurto } from "./ListaDeCompromissos";
+import { dataEHora, diaEHora } from "./hora";
 import type { HorarioLivre, Pessoa } from "./tipos";
 
 /**
@@ -55,15 +57,15 @@ function AvisoDeJornadaNaoPublicada({ quemLeEhODono }: { quemLeEhODono: boolean 
 
   return (
     <>
-      <p className="text-sm font-semibold text-text">
+      <p className="font-semibold">
         {quemLeEhODono
           ? t("Você ainda não publicou seus horários de atendimento")
           : t("A jornada de atendimento ainda não foi publicada")}
       </p>
-      <p className="mt-1 text-xs leading-4 text-text-muted">
+      <p className="mt-1 text-text-muted">
         {quemLeEhODono
-          ? t("Sem eles ninguém consegue marcar — nem você, nem o agente.")
-          : t("Sem eles ninguém consegue marcar — nem quem atende, nem o agente.")}
+          ? t("Sem eles ninguém consegue marcar, nem você nem a IA.")
+          : t("Sem ela ninguém consegue marcar, nem quem atende nem a IA.")}
       </p>
     </>
   );
@@ -93,8 +95,10 @@ export function PainelDeMarcacao({
   permiteEncaixe = false,
   onConfirmar,
   onVerNaAgenda,
-  empilhado = false,
-  avisaOCliente = false,
+  remarcando = false,
+  maisOpcoes,
+  onCancelar,
+  onMarcarOutro,
   className,
 }: {
   ancora: Date;
@@ -255,18 +259,13 @@ export function PainelDeMarcacao({
    * argumento; o painel nunca marcou por conta própria e continua não marcando.
    */
   onConfirmar?: (instante: string, duracaoMin: number) => void | Promise<unknown>;
-  /**
-   * EMPILHADO EM TODO BREAKPOINT — para quem hospeda o painel num modal
-   * pequeno (o "Marcar horário" de 560px da Agenda). As três colunas somam
-   * 980px e não cabem ali; empilhado, o painel é o mesmo de abaixo de `lg`.
-   */
-  empilhado?: boolean;
-  /**
-   * O tipo avisa o cliente (lembrete ligado e cliente vinculado). Só então o
-   * botão diz "Marcar e avisar", como o protótipo; senão segue "Confirmar".
-   * Quem pediu para não receber mensagens também volta a "Confirmar".
-   */
-  avisaOCliente?: boolean;
+  /** O mesmo painel muda um horário que já existe: só o texto do botão muda. */
+  remarcando?: boolean;
+  /** Campos que entram em "Mais opções", junto da duração. */
+  maisOpcoes?: React.ReactNode;
+  onCancelar?: () => void;
+  /** "Marcar outro", depois de marcar. */
+  onMarcarOutro?: () => void;
   className?: string;
 }) {
   const localeDaData = useLocaleDeData();
@@ -286,6 +285,9 @@ export function PainelDeMarcacao({
     onMesVisivel?.(mes);
   }, [mes, onMesVisivel]);
   const [encaixeAberto, setEncaixeAberto] = React.useState(false);
+  /** `null` = ninguém mexeu: aberto enquanto não há dia, fechado depois. */
+  const [calendarioAberto, setCalendarioAberto] = React.useState<boolean | null>(null);
+  const [enviando, setEnviando] = React.useState(false);
   /**
    * A DURAÇÃO DESTE ATENDIMENTO (issue #3709) — em TEXTO, porque o campo é do
    * usuário e um `number` transformaria a digitação em luta.
@@ -689,65 +691,40 @@ export function PainelDeMarcacao({
     setHorario({ instante, rotulo: `${partesDaHora[1]}:${partesDaHora[2]}` });
   };
 
-  /**
-   * O encaixe mora na coluna de horários. Com horários no dia ele vem DEPOIS da
-   * lista, recolhido; sem nenhum, vem ANTES dela — senão a lista vazia, que
-   * estica para ocupar a coluna, empurrava o campo para o pé da coluna, embaixo
-   * de um vão em branco (medido na tela, 1440×900).
-   */
+
+  const CHIP =
+    "grid min-h-[46px] min-w-[76px] place-items-center rounded-[3px_14px_3px_14px] px-3 font-display text-lg font-semibold tabular-nums focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+  const LINK = "font-semibold text-cta-forte underline underline-offset-4";
+  const doDiaLivres = dadosDoMesEmTela ? doDia.filter(agendavel) : [];
+
+  // O horário de encaixe escolhido não está na lista: aparece como mais um botão, aceso.
+  const encaixeEscolhido = horario && !doDiaLivres.some((h) => h.instante === horario.instante) ? horario : null;
+
   const blocoDoEncaixe =
     encaixeLigado && dia ? (
-      <div data-testid="encaixe" className={cn("shrink-0", doDia.length > 0 && "mt-2")}>
+      <div data-testid="encaixe">
         {doDia.length === 0 && (
-          /*
-            DOIS casos diferentes, e a tela dizia um só.
-
-            `publicouHorarios === false` é "esta pessoa NUNCA publicou jornada":
-            nenhum dia abre, e o que falta é configurar os horários. Com jornada
-            publicada, um dia sem janela é FOLGA (ou dia sem expediente) — a
-            pessoa tem jornada, este dia é que não abre. Dizer "nenhum horário
-            publicado neste dia" nos dois casos lê-se como "a pessoa não tem
-            jornada", que é falso no segundo.
-          */
-          <p className="mb-2 text-xs text-text-muted">
-            {/*
-              LITERAL, e não `t(mensagemDoDiaSemJanela(publicouHorarios))`: o
-              guarda de espanhol (`tests/unit/i18n-espanhol-cobre-a-tela.test.ts`)
-              varre `t("literal")`, então `t(variável)` ESCAPA da cobrança — a
-              frase ficaria sem tradução com o guarda verde sobre a ausência
-              (achado da triagem do #1107, item 5). Aqui só a folga alcança (a
-              porta do encaixe exige jornada publicada) e o texto do outro caso
-              tem bloco próprio; o literal e `mensagemDoDiaSemJanela(true)` ficam
-              amarrados por teste em `agenda-do-atendente-diz-por-que.test.tsx`.
-            */}
+          // LITERAL, e não `t(variável)`: o guarda de espanhol só enxerga literal.
+          <p className="mb-2 text-text-muted">
             {t("Este dia está fora da jornada publicada (folga ou dia sem expediente).")}
           </p>
         )}
-        {/*
-          Recolhido quando o dia TEM horários — a grade continua sendo o
-          caminho de todo dia, e o encaixe, a exceção. Aberto direto quando
-          não tem: ali ele é a única coisa que o clique no dia podia querer.
-        */}
         {!encaixeAberto && doDia.length > 0 ? (
-          <button
-            type="button"
-            data-testid="abrir-encaixe"
-            onClick={() => setEncaixeAberto(true)}
-            className={cn(
-              "h-11 w-full rounded-sm border border-dashed border-border text-sm text-text-muted transition-colors duration-fast ease-out lg:h-9",
-              "hover:border-accent hover:text-text",
-              "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
-            )}
-          >
+          <button type="button" data-testid="abrir-encaixe" onClick={() => setEncaixeAberto(true)} className={cn("min-h-11", LINK)}>
             {t("Outro horário")}
           </button>
         ) : (
-          <div className="space-y-1.5">
-            <label htmlFor="hora-do-encaixe" className="block text-xs font-medium text-text-muted">
-              {t("Outro horário")}
-            </label>
+          <Campo
+            nome={t("Outro horário")}
+            para="hora-do-encaixe"
+            ajuda={
+              <span id="ajuda-do-encaixe">
+                {t("Vale fora dos horários publicados. A agenda só recusa se o horário já estiver ocupado.")}
+              </span>
+            }
+          >
             <div className="flex gap-2">
-              <Input
+              <input
                 id="hora-do-encaixe"
                 data-testid="hora-do-encaixe"
                 type="time"
@@ -758,183 +735,267 @@ export function PainelDeMarcacao({
                   if (e.key === "Enter") usarHoraDoEncaixe();
                 }}
                 aria-describedby="ajuda-do-encaixe"
-                className="h-11 min-w-0 flex-1 px-2 tabular-nums lg:h-9"
+                className={cn(CAMPO, "min-w-0 flex-1 tabular-nums")}
               />
-              <Button
-                variant="outline"
-                size="sm"
-                data-testid="usar-hora-do-encaixe"
-                disabled={!partesDaHora}
-                onClick={usarHoraDoEncaixe}
-                className="lg:h-9"
-              >
+              <Button variant="outline" data-testid="usar-hora-do-encaixe" disabled={!partesDaHora} onClick={usarHoraDoEncaixe}>
                 {t("Usar")}
               </Button>
             </div>
-            <p id="ajuda-do-encaixe" className="text-[11px] leading-4 text-text-subtle">
-              {t("Vale fora dos horários publicados. A agenda só recusa se o horário já estiver ocupado.")}
-            </p>
-          </div>
+          </Campo>
         )}
       </div>
     ) : null;
 
   if (tempo === "marcado" && marcado) {
     return (
-      <div
-        data-testid="painel-de-marcacao"
-        data-tempo="marcado"
-        className={cn("rounded-lg border border-border bg-surface p-6", className)}
-      >
-        <div className="flex flex-col items-center text-center">
-          <CheckCircle size={32} weight="duotone" className="text-success" aria-hidden />
-          {/* "Marcado." — ponto final. Exclamação em sucesso é anti-pattern
-              declarado do design system deste produto, e emoji em UI funcional
-              também. */}
-          <h3 className="mt-3 text-base font-semibold">{t("Marcado.")}</h3>
-          <p className="mt-1 text-sm text-text-muted">
-            {format(parede(marcado.instante), t("EEEE, d 'de' MMMM 'às' HH:mm"), { locale: localeDaData })}
-          </p>
-          <p className="mt-0.5 text-xs text-text-subtle">
-            {tipo} · {duracaoConfirmada ?? duracaoMin} {t("min · com")} {responsavel.nome}
-          </p>
-          {quemSeraAtendido && !quemSeraAtendido.aceitaMensagem && (
-            // Repetido aqui de propósito: o aviso do passo anterior sumiu da
-            // tela junto com o formulário, e quem fecha o painel agora não tem
-            // como saber que aquele agendamento não terá lembrete.
-            <p data-testid="aviso-sem-lembrete-no-resumo" className="mt-2 text-xs text-warning">
-              {t("Sem lembrete automático —")} {quemSeraAtendido.nome} {t("pediu para não receber mensagens.")}
+      <div data-testid="painel-de-marcacao" data-tempo="marcado" className={className}>
+        <div className="quina-p flex items-start gap-3 bg-cta-leve p-4">
+          <CheckCircle size={28} weight="fill" className="shrink-0 text-cta-forte" aria-hidden />
+          <div>
+            <h3 className="font-display text-xl leading-tight font-semibold">{t("Horário marcado")}</h3>
+            <p className="mt-1 first-letter:uppercase">
+              {dataEHora(parede(marcado.instante), t, localeDaData)}
             </p>
-          )}
-          <div className="mt-5 flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setMarcado(null);
-                setHorario(null);
-                setDia(null);
-                setEncaixeAberto(false);
-                setHoraDoEncaixe("");
-              }}
-            >
-              {t("Marcar outro")}
-            </Button>
-            {/*
-              ⚠️ ESTE BOTÃO NÃO TINHA `onClick` NENHUM.
-
-              Não ficava cinza — parecia perfeitamente ativo, com cursor de
-              mãozinha —, e o clique não fazia nada. O dono do produto marcou um
-              compromisso na v1.8.0, clicou aqui, e o relato foi exatamente
-              "nada acontece": ele não tinha o que reportar além disso.
-
-              É a SEGUNDA forma de controle decorativo, e a varredura que esta
-              base tem para essa classe (`tests/unit/controle-decorativo.test.ts`)
-              era cega para ela: procurava `disabled={!callback}`, e botão mudo
-              não tem `disabled`. A varredura passou a cobrir as duas.
-
-              Sem `onVerNaAgenda` ele some, em vez de ficar decorativo: um
-              caminho que não existe não deve ser oferecido.
-            */}
-            {onVerNaAgenda && (
-              <Button
-                size="sm"
-                data-testid="ver-na-agenda"
-                onClick={() => onVerNaAgenda(marcado.instante)}
-              >
-                {t("Ver na agenda")}
-              </Button>
+            <p className="text-text-muted">
+              {tipo}, {duracaoConfirmada ?? duracaoMin} {t("minutos com")} {responsavel.nome === t("Você") ? t("você") : responsavel.nome}
+            </p>
+            {quemSeraAtendido && !quemSeraAtendido.aceitaMensagem && (
+              <p data-testid="aviso-sem-lembrete-no-resumo" className="mt-2 text-warning-fg">
+                {t("Sem lembrete automático:")} {quemSeraAtendido.nome} {t("pediu para não receber mensagens.")}
+              </p>
             )}
           </div>
         </div>
+        <DialogFooter className="mt-5">
+          <Button
+            variant="outline"
+            onClick={() => {
+              setMarcado(null);
+              setHorario(null);
+              setDia(null);
+              setEncaixeAberto(false);
+              setHoraDoEncaixe("");
+              onMarcarOutro?.();
+            }}
+          >
+            {t("Marcar outro")}
+          </Button>
+          {/* Sem `onVerNaAgenda` o botão some, em vez de ficar mudo. */}
+          {onVerNaAgenda && (
+            <Button data-testid="ver-na-agenda" onClick={() => onVerNaAgenda(marcado.instante)}>
+              {t("Ver na agenda")}
+            </Button>
+          )}
+        </DialogFooter>
       </div>
     );
   }
 
+  const mesAberto = calendarioAberto ?? (dia === null || motivoDoBloqueio !== null);
+
+  const nomeDoBotaoDeMudar = horario
+    ? t("Mudar para {quando}").replace("{quando}", diaEHora(parede(horario.instante), t, localeDaData))
+    : t("Mudar o horário");
+
   return (
-    <div
-      data-testid="painel-de-marcacao"
-      data-tempo={tempo}
-      className={cn(
-        // `md:w-fit` é o que faz o painel CRESCER quando a coluna entra, em vez de
-        // redistribuir o espaço por dentro. Medido: esticado à largura do
-        // container ele ficava em 1104px nos dois estados, e a coluna só
-        // aparecia às custas do corpo encolher — o mini-calendário diminuía na
-        // frente de quem tinha acabado de clicar nele, que é o oposto da
-        // sensação de "abriu" que a máquina de três tempos existe para dar.
-        //
-        // No celular continua ocupando tudo: lá não há para onde crescer, e os
-        // três tempos empilham.
-        // ⚠️ `lg:` E NÃO `md:` — a conta, que nunca tinha sido feita.
-        //
-        // As três colunas somam 980px (280 + 420 + 280). Em `md` o container é
-        // um Sheet de 768px, então elas transbordavam 239px e o
-        // `overflow-hidden` logo abaixo cortava EM SILÊNCIO: sem barra de
-        // rolagem, sem aviso. Medido em 1280, 1440 e 1920 — o mesmo transbordo
-        // nas três, porque o Sheet é fixo e ancorado à direita. O defeito não
-        // "sumia em tela grande"; ele nunca dependeu da tela.
-        //
-        // De `lg` para cima o Sheet abre para 1040px (`_client.tsx`) e as três
-        // colunas cabem com folga. Abaixo disso o painel EMPILHA — os horários
-        // viram uma seção sob o calendário, que é o que o cal.com faz e o que
-        // esta base já fazia no celular.
-        // `lg:min-h-0`: de `lg` para cima o painel tem a altura do conteúdo e
-        // quem rola é o Sheet (`_client.tsx`); o piso de 450px é do empilhado.
-        empilhado
-          ? "flex flex-col overflow-hidden rounded-lg border border-border bg-surface"
-          : "flex min-h-[450px] flex-col overflow-hidden rounded-lg border border-border bg-surface lg:min-h-0 lg:w-fit lg:flex-row",
-        className,
-      )}
-    >
-      {/* CONTEXTO — o que se está marcando. Sem esta coluna o painel vira
-          formulário cego: a pessoa escolhe um horário sem lembrar de quê. */}
-      <aside
-        data-testid="contexto-da-marcacao"
-        className={
-          empilhado
-            ? "shrink-0 border-b border-border bg-surface-elevated/50 p-4"
-            : "shrink-0 border-b border-border bg-surface-elevated/50 p-4 lg:w-[280px] lg:border-b-0 lg:border-r"
-        }
-      >
-        <div className="flex items-center gap-2">
-          <AvatarDaPessoa pessoa={responsavel} tamanho="sm" />
-          <span className="truncate text-sm font-semibold">{responsavel.nome}</span>
+    <div data-testid="painel-de-marcacao" data-tempo={tempo} className={cn("grid gap-4", className)}>
+      {/* O DIA: um campo com a data, que abre o mês com os dias livres pintados. */}
+      <div>
+        <span id="nome-do-dia" className={NOME_DO_CAMPO}>
+          {t("Dia")}
+        </span>
+        <button
+          type="button"
+          data-testid="abrir-calendario"
+          aria-labelledby="nome-do-dia dia-escolhido"
+          aria-expanded={mesAberto}
+          onClick={() => setCalendarioAberto(!mesAberto)}
+          className={cn(CAMPO, "flex items-center justify-between gap-3 text-left focus-visible:border-cta focus-visible:ring-[3px] focus-visible:ring-cta-leve")}
+        >
+          <span id="dia-escolhido" className="first-letter:uppercase">
+            {dia ? diaCurto(format(dia, t("EEEE, d 'de' MMMM"), { locale: localeDaData })) : t("Escolha um dia")}
+          </span>
+          <CaretDown size={16} weight="bold" aria-hidden className={cn("text-cta-forte", mesAberto && "rotate-180")} />
+        </button>
+        <div
+          data-testid="corpo-da-marcacao"
+          hidden={!mesAberto}
+          className="quina-p mt-2 border border-border p-3"
+        >
+          <div className="mb-2 flex items-center justify-between">
+            <span className="font-display text-lg font-semibold first-letter:uppercase">
+              {format(mes, t("MMMM 'de' yyyy"), { locale: localeDaData })}
+            </span>
+            <div className="flex items-center gap-1">
+              <Button variant="ghost" size="icon" aria-label={t("Mês anterior")} data-testid="mes-anterior" onClick={() => irParaOMes(-1)}>
+                <CaretLeft size={16} weight="bold" aria-hidden />
+              </Button>
+              <Button variant="ghost" size="icon" aria-label={t("Próximo mês")} data-testid="mes-seguinte" onClick={() => irParaOMes(32)}>
+                <CaretRight size={16} weight="bold" aria-hidden />
+              </Button>
+            </div>
+          </div>
+          <div className="grid grid-cols-7 gap-1 text-center">
+            {semanas[0]?.map((d) => (
+              <span key={`c-${d.toISOString()}`} className="pb-1 text-sm font-semibold text-text-muted first-letter:uppercase">
+                {format(d, "EEE", { locale: localeDaData }).replace(".", "").slice(0, 3)}
+              </span>
+            ))}
+            {semanas.flat().map((d) => {
+              const chave = format(d, "yyyy-MM-dd");
+              const livres = horariosPorDia[chave] ?? [];
+              const disponivel = temHorario(d);
+              const clicavel = diaClicavel(d);
+              const soEncaixe = clicavel && !disponivel;
+              const escolhido = dia !== null && isSameDay(d, dia);
+              const nomeDoDia = format(d, t("d 'de' MMMM"), { locale: localeDaData });
+              return (
+                <button
+                  key={chave}
+                  type="button"
+                  data-testid={`dia-${chave}`}
+                  data-disponivel={disponivel}
+                  data-encaixe={soEncaixe || undefined}
+                  disabled={!clicavel}
+                  aria-pressed={escolhido}
+                  aria-label={`${nomeDoDia}, ${
+                    disponivel
+                      ? `${livres.length} ${t("horários")}`
+                      : soEncaixe
+                        ? t("nenhum horário publicado neste dia")
+                        : razaoDoDia(isSameMonth(d, mes))
+                  }`}
+                  title={clicavel ? undefined : razaoDoDia(isSameMonth(d, mes))}
+                  onClick={() => {
+                    setDia(d);
+                    setHorario(null);
+                    setCalendarioAberto(false);
+                  }}
+                  className={cn(
+                    "flex h-10 items-center justify-center rounded-[3px_10px_3px_10px] font-display text-[17px] font-semibold tabular-nums max-md:h-11",
+                    "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                    disponivel && !escolhido && "bg-accent-50 dark:bg-accent-soft hover:bg-cta-leve",
+                    soEncaixe && !escolhido && "font-normal hover:bg-accent-soft",
+                    escolhido && "bg-cta text-cta-foreground",
+                    !clicavel && "cursor-default font-normal text-text-subtle",
+                    isSameDay(d, agora) && !escolhido && "ring-1 ring-border-control ring-inset",
+                  )}
+                >
+                  {format(d, "d")}
+                </button>
+              );
+            })}
+          </div>
         </div>
-        <h3 className="mt-3 break-words text-base font-semibold leading-tight">{t("Agendar")} {tipo}</h3>
-        <dl className="mt-3 space-y-2 text-xs text-text-muted">
-          {permiteEscolherDuracao ? null : (
-            <div className="flex items-center gap-1.5">
-              <Clock size={14} aria-hidden />
-              <dd className="tabular-nums">{duracaoMin} minutos</dd>
+      </div>
+
+      {motivoDoBloqueio === "sem-jornada" && (
+        <div data-testid="sem-jornada-publicada" className="quina-p bg-warning-bg p-3.5">
+          <AvisoDeJornadaNaoPublicada quemLeEhODono={responsavel.nome === "Você"} />
+          <Link href="/app/team?aba=atendimento" data-testid="ir-configurar-horarios" className={cn("mt-2 inline-block", LINK)}>
+            {t("Configurar meus horários de atendimento")}
+          </Link>
+        </div>
+      )}
+      {/* Testid próprio para os outros dois motivos: a spec do kit conta com
+          `sem-jornada-publicada` ausente quando o caso é outro. */}
+      {motivoDoBloqueio === "erro" && (
+        <div data-testid="motivo-do-bloqueio" data-motivo="erro" className="quina-p bg-warning-bg p-3.5">
+          <p className="font-semibold">{t("Não consegui carregar os horários")}</p>
+          <p className="mt-1 text-text-muted">
+            {t("Os dias ficam bloqueados até a lista carregar, para não oferecer um horário que não existe.")}
+          </p>
+          <Link href="/app/team?aba=atendimento" data-testid="ir-configurar-horarios" className={cn("mt-2 inline-block", LINK)}>
+            {t("Configurar meus horários de atendimento")}
+          </Link>
+        </div>
+      )}
+      {motivoDoBloqueio === "sem-vaga" && (
+        <div data-testid="motivo-do-bloqueio" data-motivo="sem-vaga" className="quina-p bg-accent-50 dark:bg-accent-soft p-3.5">
+          <p className="font-semibold">
+            {t("Nenhum horário livre em")} {format(mes, "MMMM", { locale: localeDaData })}
+          </p>
+          <p className="mt-1 text-text-muted">{t("Não há horário livre publicado neste mês.")}</p>
+        </div>
+      )}
+      {googleCoberturaParcial && (
+        <p role="status" className="text-sm text-warning-fg">
+          {t("Ocupação da agenda externa ainda não verificada neste período.")}
+        </p>
+      )}
+      {fontesDefasadas && fontesDefasadas.length > 0 && (
+        <p data-testid="fontes-defasadas" className="text-sm text-warning-fg">
+          {fontesDefasadas.length === 1
+            ? t(
+                "A agenda conectada {nome} não atualiza desde {desde}. Os horários dela seguem bloqueados por precaução.",
+              )
+                .replace("{nome}", () => fontesDefasadas[0]?.nome ?? "Google")
+                .replace("{desde}", () =>
+                  formatarDesdeDaConexao(fontesDefasadas[0]?.desde ?? null, agora, localeDaData, t, fuso),
+                )
+            : t(
+                "{n} agendas conectadas não estão atualizando. Os horários delas seguem bloqueados por precaução.",
+              ).replace("{n}", () => String(fontesDefasadas.length))}
+        </p>
+      )}
+
+      {dia && (
+        <div data-testid="coluna-de-horarios">
+          <h3 className="mb-2 font-display text-lg font-semibold">{t("Horários livres")}</h3>
+          {(doDiaLivres.length > 0 || encaixeEscolhido) && (
+            <div data-testid="lista-de-horarios" className="mb-1 flex flex-wrap gap-2">
+              {doDiaLivres.map((h) => (
+                <button
+                  key={h.instante}
+                  type="button"
+                  data-testid={`horario-${h.rotulo}`}
+                  aria-pressed={horario?.instante === h.instante}
+                  onClick={() => setHorario(h)}
+                  className={cn(
+                    CHIP,
+                    horario?.instante === h.instante ? "bg-cta text-cta-foreground" : "bg-accent-50 dark:bg-accent-soft hover:bg-cta-leve",
+                  )}
+                >
+                  {h.rotulo}
+                </button>
+              ))}
+              {encaixeEscolhido && (
+                <span data-testid="encaixe-escolhido" className={cn(CHIP, "bg-cta text-cta-foreground")}>
+                  {encaixeEscolhido.rotulo}
+                </span>
+              )}
             </div>
           )}
-          {local ? (
-            <div className="flex items-center gap-1.5">
-              <MapPin size={14} aria-hidden />
-              <dd className="truncate">{local}</dd>
-            </div>
-          ) : null}
-        </dl>
-        {/*
-          A DURAÇÃO DEIXOU DE SER SÓ DO SERVIÇO (issue #3709).
+          {blocoDoEncaixe}
+          {fusoSuposto && (
+            <p data-testid="fuso-suposto" className="mt-2 text-sm text-text-muted">
+              {t("Estes horários supõem o fuso")} {(fuso ?? "").replace("_", " ")}, {t("porque ninguém escolheu um ainda.")}{" "}
+              {t("Confira em Ajustes antes de marcar.")}
+            </p>
+          )}
+        </div>
+      )}
 
-          O campo nasce com o valor do serviço — o padrão continua sendo ele — e
-          existe porque um atendimento técnico externo não dura o mesmo que
-          outro. O que ele NÃO é: um número solto que viaja até o banco. Cada
-          tecla válida é anunciada a quem calcula os horários
-          (`onDuracaoMudar`), e a lista ao lado passa a exigir aquele tanto de
-          tempo livre; valor fora de 5…1440 não é anunciado, limpa a escolha de
-          horário e trava o Confirmar.
-        */}
+      <MaisOpcoes testId="mais-opcoes-da-marcacao">
+        {/* A duração nasce com a do tipo; mudar refaz a lista de horários acima. */}
         {permiteEscolherDuracao ? (
-          <div className="mt-3">
-            <label
-              htmlFor="duracao-do-atendimento"
-              className="block text-xs font-medium text-text-muted"
-            >
-              {t("Duração (minutos)")}
-            </label>
-            <Input
+          <Campo
+            nome={t("Duração (minutos)")}
+            para="duracao-do-atendimento"
+            ajuda={
+              <span
+                id="ajuda-da-duracao"
+                data-testid={duracaoOk ? "ajuda-da-duracao" : "duracao-invalida"}
+                role={duracaoOk ? undefined : "alert"}
+                className={duracaoOk ? undefined : "text-error-fg"}
+              >
+                {duracaoOk
+                  ? t("Mude se este atendimento precisar de mais ou menos tempo.")
+                  : t("Escolha uma duração entre 5 e 1440 minutos.")}
+              </span>
+            }
+          >
+            <input
               id="duracao-do-atendimento"
               data-testid="duracao-do-atendimento"
               type="number"
@@ -946,423 +1007,69 @@ export function PainelDeMarcacao({
               onChange={(e) => mudarDuracao(e.target.value)}
               aria-describedby="ajuda-da-duracao"
               aria-invalid={duracaoOk ? undefined : true}
-              className="mt-1 h-9 w-24 px-2 tabular-nums"
+              className={cn(CAMPO, "tabular-nums")}
             />
-            <p
-              id="ajuda-da-duracao"
-              data-testid={duracaoOk ? "ajuda-da-duracao" : "duracao-invalida"}
-              role={duracaoOk ? undefined : "alert"}
-              className={cn(
-                "mt-1 text-[11px] leading-4",
-                duracaoOk ? "text-text-subtle" : "text-warning",
-              )}
-            >
-              {duracaoOk
-                ? t("O padrão é a duração do serviço — ou, ao remarcar, o comprimento que o bloco já tem. Mude se este atendimento precisar de mais ou menos tempo.")
-                : t("Escolha uma duração entre 5 e 1440 minutos.")}
-            </p>
-          </div>
+          </Campo>
         ) : null}
-        {fuso ? (
-          <p className="mt-4 border-t border-border pt-3 text-[11px] leading-4 text-text-subtle">
-            {t("Horários no fuso")} <span className="font-mono">{fuso.replace("_", " ")}</span>.
-          </p>
-        ) : null}
-      </aside>
+        {maisOpcoes}
+      </MaisOpcoes>
+      {!duracaoOk && (
+        <p role="status" className="text-error-fg">
+          {t("Confira a duração em Mais opções.")}
+        </p>
+      )}
 
-      {/* CORPO — o mês. 420–480px é a faixa medida no cal.com; aqui ela é
-          `min-width` e não largura fixa, porque no celular a coluna ocupa tudo. */}
-      {/*
-        ⚠️ SEM rolagem própria — o corpo cresce e quem rola é o Sheet.
-
-        Em 2026-09-15 o Confirmar ficou fora da caixa (1280×800: começava em
-        840px) porque o painel tinha a altura do Sheet e o Sheet não rolava; o
-        remendo foi dar `lg:overflow-y-auto` a este corpo. Não bastou: a altura
-        que sobrava para o painel era o que o formulário acima deixava, e em
-        janela baixa (1280×500, 1024×560), pela conta das alturas do formulário,
-        isso é quase nada — o corpo rolava dentro de uma fresta. Agora o Sheet
-        rola (`_client.tsx`), e um segundo rolador aqui dentro só prenderia a
-        roda do mouse no de dentro.
-      */}
-      <div
-        data-testid="corpo-da-marcacao"
-        className={empilhado ? "flex min-w-0 flex-1 flex-col p-4" : "flex min-w-0 flex-1 flex-col p-4 lg:min-w-[420px]"}
-      >
-        <div className="mb-3 flex items-center justify-between">
-          <span className="text-sm font-semibold first-letter:uppercase">
-            {format(mes, t("MMMM 'de' yyyy"), { locale: localeDaData })}
-          </span>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t("Mês anterior")}
-              data-testid="mes-anterior"
-              onClick={() => irParaOMes(-1)}
-            >
-              <CaretLeft size={16} weight="bold" aria-hidden />
+      <div ref={confirmacaoRef} data-testid="confirmacao" className="grid gap-3">
+        {horario && recusa?.instante === horario.instante && (
+          <div data-testid="recusa-da-marcacao" role="alert" className="quina-p flex gap-2 bg-warning-bg p-3.5">
+            <Warning size={18} weight="fill" className="mt-0.5 shrink-0 text-warning-fg" aria-hidden />
+            <p>{recusa.mensagem}</p>
+          </div>
+        )}
+        {quemSeraAtendido && !quemSeraAtendido.aceitaMensagem && (
+          <div data-testid="aviso-sem-lembrete" role="status" className="quina-p flex gap-2 bg-warning-bg p-3.5">
+            <Warning size={18} weight="fill" className="mt-0.5 shrink-0 text-warning-fg" aria-hidden />
+            <p>
+              <b className="font-semibold">
+                {quemSeraAtendido.nome} {t("pediu para não receber mensagens.")}
+              </b>{" "}
+              {t("O lembrete não será enviado. Combine por telefone.")}
+            </p>
+          </div>
+        )}
+        <DialogFooter>
+          {onCancelar && (
+            <Button variant="outline" onClick={onCancelar}>
+              {t("Cancelar")}
             </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t("Próximo mês")}
-              data-testid="mes-seguinte"
-              onClick={() => irParaOMes(32)}
-            >
-              <CaretRight size={16} weight="bold" aria-hidden />
-            </Button>
-          </div>
-        </div>
-
-        {motivoDoBloqueio === "sem-jornada" && (
-          // Não é estado vazio: é estado NÃO CONFIGURADO, e o texto diz o
-          // próximo passo em vez de constatar a ausência.
-          <div
-            data-testid="sem-jornada-publicada"
-            className="mb-3 rounded-sm border border-warning/40 bg-warning-bg p-3"
+          )}
+          <Button
+            data-testid="confirmar-marcacao"
+            disabled={!horario || !duracaoOk || enviando}
+            onClick={async () => {
+              if (!horario) return;
+              setEnviando(true);
+              try {
+                await onConfirmar?.(horario.instante, duracaoDigitada);
+                setRecusa(null);
+                setDuracaoConfirmada(duracaoDigitada);
+                setMarcado(horario);
+              } catch (err) {
+                setRecusa({
+                  instante: horario.instante,
+                  mensagem:
+                    err instanceof ApiError && err.status >= 400 && err.status < 500
+                      ? err.message
+                      : t("Não foi marcado. Tente de novo."),
+                });
+              } finally {
+                setEnviando(false);
+              }
+            }}
           >
-            <AvisoDeJornadaNaoPublicada quemLeEhODono={responsavel.nome === "Você"} />
-            {/*
-              O AVISO VIRA PORTA.
-
-              Ele dizia "Configure a sua disponibilidade" e não levava a lugar
-              nenhum — e a tela EXISTE: é a aba "Atendimento" de Equipe, atrás de
-              um botão só de ícone que nada nomeia como "meus horários". O dono do
-              produto procurou e não achou; concluiu que a tela não existia, e o
-              comentário do registro de navegação dizia o mesmo, por estar vencido.
-
-              Instrução sem caminho é acusação: ela diz ao usuário que ele deixou
-              de fazer algo e não mostra onde fazer.
-            */}
-            <Link
-              href="/app/team?aba=atendimento"
-              data-testid="ir-configurar-horarios"
-              className="mt-2 inline-block text-xs font-medium text-accent underline underline-offset-2 hover:text-accent-strong"
-            >
-              {t("Configurar meus horários de atendimento")}
-            </Link>
-          </div>
-        )}
-
-        {/*
-          Os outros dois motivos ganham testid PRÓPRIO, e isso não é capricho: a
-          spec do kit visual assere `sem-jornada-publicada` VISÍVEL na seção
-          "não configurado" e `toHaveCount(0)` na seção normal. Reusar o mesmo
-          testid aqui deixaria a segunda asserção vermelha no dia em que o mês
-          visível da vitrine não tivesse dia livre.
-        */}
-        {motivoDoBloqueio === "erro" && (
-          <div
-            data-testid="motivo-do-bloqueio"
-            data-motivo="erro"
-            className="mb-3 rounded-sm border border-warning/40 bg-warning-bg p-3"
-          >
-            <p className="text-sm font-semibold text-text">{t("Não consegui carregar os horários")}</p>
-            <p className="mt-1 text-xs leading-4 text-text-muted">
-              {t("Os dias ficam bloqueados até eu conseguir — é mais seguro que oferecer um horário que talvez não exista. Numa instalação nova, isso costuma ser a jornada de atendimento que ainda não foi publicada.")}
-            </p>
-            <Link
-              href="/app/team?aba=atendimento"
-              data-testid="ir-configurar-horarios"
-              className="mt-2 inline-block text-xs font-medium text-accent underline underline-offset-2 hover:text-accent-strong"
-            >
-              {t("Configurar meus horários de atendimento")}
-            </Link>
-          </div>
-        )}
-
-        {motivoDoBloqueio === "sem-vaga" && (
-          <div
-            data-testid="motivo-do-bloqueio"
-            data-motivo="sem-vaga"
-            className="mb-3 rounded-sm border border-border bg-surface-elevated p-3"
-          >
-            <p className="text-sm font-semibold text-text">
-              {t("Nenhum horário livre em")} {format(mes, "MMMM", { locale: localeDaData })}
-            </p>
-            <p className="mt-1 text-xs leading-4 text-text-muted">
-              {t("Não há horário livre publicado neste mês.")}
-            </p>
-          </div>
-        )}
-
-        {googleCoberturaParcial && <p role="status" className="mb-2 text-xs text-warning">{t("Ocupação da agenda externa ainda não verificada neste período.")}</p>}
-        {fusoSuposto && (
-          <p data-testid="fuso-suposto" className="mb-2 text-[11px] leading-4 text-text-subtle">
-            {t("Estamos supondo o fuso")} <span className="font-mono">{(fuso ?? "").replace("_", " ")}</span> {t("— ninguém escolheu ainda. O agente oferece horário usando ele.")}
-          </p>
-        )}
-
-        {fontesDefasadas && fontesDefasadas.length > 0 && (
-          // Falhar fechado na AÇÃO (o horário fica bloqueado de qualquer jeito)
-          // e aberto na INFORMAÇÃO (a tela diz desde quando). O contrário —
-          // bloquear em silêncio — faz a pessoa achar que a agenda está errada.
-          <p data-testid="fontes-defasadas" className="mb-2 text-[11px] leading-4 text-warning">
-            {fontesDefasadas.length === 1
-              ? t(
-                  "A agenda conectada {nome} não atualiza desde {desde}. Os horários dela seguem bloqueados por precaução.",
-                )
-                  .replace("{nome}", () => fontesDefasadas[0]?.nome ?? "Google")
-                  .replace("{desde}", () =>
-                    formatarDesdeDaConexao(fontesDefasadas[0]?.desde ?? null, agora, localeDaData, t, fuso),
-                  )
-              : t(
-                  "{n} agendas conectadas não estão atualizando. Os horários delas seguem bloqueados por precaução.",
-                ).replace("{n}", () => String(fontesDefasadas.length))}
-          </p>
-        )}
-
-        <div className="grid grid-cols-7 gap-1 text-center">
-          {semanas[0]?.map((d) => (
-            <span key={`c-${d.toISOString()}`} className="pb-1 text-[10px] font-semibold uppercase text-text-subtle">
-              {format(d, "EEEEEE", { locale: localeDaData }).replace(".", "")}
-            </span>
-          ))}
-          {semanas.flat().map((d) => {
-            const chave = format(d, "yyyy-MM-dd");
-            const livres = horariosPorDia[chave] ?? [];
-            // Dia sem horário nasce apagado E não clicável. Oferecer o clique e
-            // depois dizer "não tem nada" gasta uma interação para entregar a
-            // mesma informação que a cor já dava.
-            //
-            // A exceção é o ENCAIXE: ali o clique entrega outra coisa — o campo
-            // de hora —, e o dia sem grade fica clicável mas SEM a cor de vaga.
-            // `data-disponivel` segue dizendo "tem horário publicado".
-            const disponivel = temHorario(d);
-            const clicavel = diaClicavel(d);
-            const soEncaixe = clicavel && !disponivel;
-            const escolhido = dia !== null && isSameDay(d, dia);
-            return (
-              <button
-                key={chave}
-                type="button"
-                data-testid={`dia-${chave}`}
-                data-disponivel={disponivel}
-                data-encaixe={soEncaixe || undefined}
-                disabled={!clicavel}
-                // O DIA DIZ POR QUÊ. O rótulo era `— sem horário` para tudo:
-                // dia de outro mês, dia sem vaga e dia com a consulta quebrada
-                // liam igual, e quem usa leitor de tela recebia a constatação da
-                // ausência sem a causa. O `title` é o mesmo texto — e é EXTRA, não
-                // a única via: atributo de hover não existe para quem usa toque,
-                // e é por isso que o motivo também está em texto no bloco acima.
-                aria-label={
-                  disponivel
-                    ? `${format(d, t("d 'de' MMMM"), { locale: localeDaData })} — ${livres.length} ${t("horários")}`
-                    : soEncaixe
-                      ? `${format(d, t("d 'de' MMMM"), { locale: localeDaData })} — ${t("nenhum horário publicado neste dia")}`
-                      : `${format(d, t("d 'de' MMMM"), { locale: localeDaData })} — ${razaoDoDia(isSameMonth(d, mes))}`
-                }
-                title={clicavel ? undefined : razaoDoDia(isSameMonth(d, mes))}
-                onClick={() => { setDia(d); setHorario(null); }}
-                className={cn(
-                  "flex h-9 items-center justify-center rounded-sm text-sm tabular-nums transition-colors duration-fast ease-out",
-                  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
-                  !isSameMonth(d, mes) && "text-text-subtle",
-                  disponivel && !escolhido && "bg-accent-soft text-text hover:bg-accent hover:text-accent-foreground",
-                  soEncaixe && !escolhido && "text-text hover:bg-accent-soft",
-                  escolhido && "bg-accent font-semibold text-accent-foreground",
-                  !clicavel && "cursor-default text-text-subtle",
-                  isSameDay(d, agora) && !escolhido && "ring-1 ring-inset ring-border-control",
-                )}
-              >
-                {format(d, "d")}
-              </button>
-            );
-          })}
-        </div>
-
-        {tempo === "confirmando" && horario && (
-          <div ref={confirmacaoRef} className="mt-4 border-t border-border pt-4" data-testid="confirmacao">
-            <p className="text-sm">
-              <span className="text-text-muted">{t("Confirmar")} </span>
-              <span className="font-semibold">
-                {format(parede(horario.instante), t("EEEE, d 'de' MMMM 'às' HH:mm"), { locale: localeDaData })}
-              </span>
-            </p>
-
-            {recusa?.instante === horario.instante && (
-              // A RECUSA FICA AQUI, ao lado do botão que a produziu. O toast do
-              // `showApiError` também a diz, mas some em segundos e mora no canto
-              // da tela — e quem marcou por cima de um compromisso precisa ler o
-              // motivo enquanto corrige a hora.
-              //
-              // `lg:w-0 lg:min-w-full`: a frase ocupa a largura do corpo SEM
-              // entrar na conta da largura dele. O painel é `lg:w-fit`, e a
-              // frase numa linha só pedia mais espaço — medido: ao aparecer a
-              // recusa, a coluna de horários pulava 9px para a direita.
-              <div
-                data-testid="recusa-da-marcacao"
-                role="alert"
-                className="mt-3 flex gap-2 rounded-sm border border-warning/40 bg-warning-bg p-2.5 lg:w-0 lg:min-w-full"
-              >
-                <Warning size={16} weight="fill" className="mt-0.5 shrink-0 text-warning" aria-hidden />
-                <p className="text-xs leading-4 text-text">{recusa.mensagem}</p>
-              </div>
-            )}
-
-            {quemSeraAtendido && !quemSeraAtendido.aceitaMensagem && (
-              // Aviso, não bloqueio: o botão de confirmar continua ativo logo
-              // abaixo. E ele diz o que FAZER no lugar ("combine por telefone"),
-              // porque uma tela que só informa a restrição deixa a pessoa parada
-              // decidindo sozinha o que fazer com a informação.
-              <div
-                data-testid="aviso-sem-lembrete"
-                role="status"
-                className="mt-3 flex gap-2 rounded-sm border border-warning/40 bg-warning-bg p-2.5"
-              >
-                <Warning size={16} weight="fill" className="mt-0.5 shrink-0 text-warning" aria-hidden />
-                <p className="text-xs leading-4 text-text">
-                  <span className="font-semibold">{quemSeraAtendido.nome} {t("pediu para não receber mensagens.")}</span>{" "}
-                  {t("O lembrete não será enviado — combine por telefone.")}
-                </p>
-              </div>
-            )}
-            <div className="mt-3 flex items-center justify-end gap-2">
-              <Button variant="ghost" size="sm" onClick={() => setHorario(null)}>
-                {t("Voltar")}
-              </Button>
-              <Button
-                size="sm"
-                data-testid="confirmar-marcacao"
-                // Sem duração válida não há o que confirmar: os horários em tela
-                // foram calculados para OUTRA régua (ver `mudarDuracao`).
-                disabled={!duracaoOk}
-                onClick={async () => {
-                  // ⚠️ ERA `setMarcado(horario); onConfirmar?.(...)` — nesta ordem
-                  // e sem esperar. A vista de sucesso aparecia por estado local do
-                  // React, ANTES de o servidor responder, e continuava aparecendo
-                  // quando o POST falhava. Medido: a rota devolvia 422
-                  // `agenda_disponibilidade_invalida` e a tela dizia "Marcado ✓".
-                  //
-                  // Dizer que marcou é uma AFIRMAÇÃO sobre o mundo, não sobre a
-                  // tela. Ela agora espera o servidor; se der erro, o toast do
-                  // `showApiError` aparece e o painel fica onde estava, com o
-                  // horário ainda escolhido para tentar de novo.
-                  try {
-                    await onConfirmar?.(horario.instante, duracaoDigitada);
-                    setRecusa(null);
-                    setDuracaoConfirmada(duracaoDigitada);
-                    setMarcado(horario);
-                  } catch (err) {
-                    // A mensagem da ROTA só quando ela é uma recusa com motivo
-                    // (4xx). Rede e 5xx chegam como "HTTP 500", que não é frase
-                    // para a tela — e inventar um motivo seria pior que admitir
-                    // que não marcou.
-                    setRecusa({
-                      instante: horario.instante,
-                      mensagem:
-                        err instanceof ApiError && err.status >= 400 && err.status < 500
-                          ? err.message
-                          : t("Não foi marcado. Tente de novo."),
-                    });
-                  }
-                }}
-              >
-                {avisaOCliente && !(quemSeraAtendido && !quemSeraAtendido.aceitaMensagem)
-                  ? t("Marcar e avisar")
-                  : t("Confirmar")}
-              </Button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* HORÁRIOS — a coluna que não estava lá. */}
-      <div
-        data-testid="coluna-de-horarios"
-        data-aberta={tempo !== "escolhendo-dia"}
-        // `shrink-0` só a partir de `lg`, que é onde ela É uma coluna. Abaixo
-        // disso ela ocupa a largura toda EMPILHADA e precisa poder encolher,
-        // senão empurra o painel para fora — e o `overflow-hidden` corta o
-        // excedente em silêncio, sem barra de rolagem.
-        //
-        // Era `md:`, e é o que punha 980px de colunas dentro de um Sheet de
-        // 768px em toda tela de notebook.
-        className={empilhado ? "agenda-coluna-horarios border-t border-border" : "agenda-coluna-horarios lg:shrink-0"}
-        // Empilhado, a coluna ocupa a largura toda também de `lg` para cima e
-        // não desenha a borda de coluna (o CSS da casca põe 280px + borda
-        // esquerda em `lg`; o estilo em linha vence).
-        style={
-          empilhado
-            ? ({ "--agenda-largura-horarios-lg": "100%", "--agenda-largura-horarios": "100%", borderLeftWidth: 0 } as React.CSSProperties)
-            : undefined
-        }
-      >
-        {/* `w-full` empilhado, largura fixa só quando é coluna de verdade. A
-            largura fixa em qualquer breakpoint era o que impedia o painel de
-            caber: o conteúdo segurava 240px mesmo quando o pai não os tinha. */}
-        <div className={empilhado ? "flex h-full w-full flex-col p-3" : "flex h-full w-full flex-col p-3 lg:w-[280px]"}>
-          <p className="mb-2 shrink-0 text-xs font-semibold text-text-muted first-letter:uppercase">
-            {dia ? format(dia, t("EEEE, d 'de' MMM"), { locale: localeDaData }) : ""}
-          </p>
-          {doDia.length === 0 && blocoDoEncaixe}
-          {/*
-            `data-testid` para a lista poder ser MEDIDA, e não só vista. O
-            `overflow-y-auto` aqui sempre esteve certo e era INERTE: um
-            `overflow-y-auto` cujo pai tem altura `auto` não rola, porque o filho
-            cresce e `scrollHeight === clientHeight`.
-
-            ## Por que o teto mora AQUI, e não mais na cadeia de alturas
-
-            Este comentário dizia "quem fecha a cadeia é o `_client.tsx`, que dá
-            teto ao Sheet". Era verdade e virou o defeito seguinte: para a janela
-            parar de CORTAR os botões em tela baixa, o teto do Sheet foi removido
-            — e a lista, sem pai com altura, voltou a crescer sem fim. Medido numa
-            instalação real em 2026-09-12: um tipo de 45 minutos rendeu treze
-            horários e uma janela que não cabia na tela. Trocamos "corta" por
-            "estica", que é o mesmo erro pelo avesso.
-
-            `lg:max-h` resolve sem cadeia: `max-height` + `overflow-y-auto` rola
-            por conta própria, sem depender de o pai ter altura definida — que é
-            a condição frágil que já falhou nos dois sentidos. Abaixo de `lg` não
-            há teto de propósito: ali quem rola é o diálogo inteiro, e dois
-            roladores aninhados no celular prendem o dedo no de dentro.
-
-            O teto tem DUAS partes, e cada uma cobre o que a outra não cobre:
-
-            - `42vh` para a janela BAIXA — em 1366×768 sobram ~520px reais, e um
-              teto em pixel escolhido num monitor grande volta a cortar
-              exatamente onde o defeito original aparecia;
-            - `380px` para a janela ALTA — sem ele, numa tela de 1440px de altura
-              a lista teria 600px de teto, o que não é teto nenhum: a janela
-              volta a ficar maior que o calendário ao lado, que é o que se está
-              tentando evitar.
-
-            ⚠️ A primeira tentativa foi `60vh` sozinho, e ela FALHOU na prova de
-            tela: a barra de rolagem apareceu — o mecanismo estava certo —, mas
-            numa janela de ~950px isso ainda dava 570px de lista, e o relato foi
-            "scroll de horas ainda gigante". Rolar não era o objetivo; caber era.
-            Fica escrito porque o erro não foi o mecanismo, foi o NÚMERO — e é o
-            tipo de coisa que nenhum gate mede e só a tela mostra.
-          */}
-          <div
-            data-testid="lista-de-horarios"
-            className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto pr-1 lg:max-h-[min(42vh,380px)]"
-          >
-            {doDia.map((h) => (
-              <button
-                key={h.instante}
-                type="button"
-                data-testid={`horario-${h.rotulo}`}
-                onClick={() => setHorario(h)}
-                className={cn(
-                  // Alvo de toque generoso: quem marca consulta faz isso no
-                  // celular, com o cliente esperando na frente.
-                  "h-11 shrink-0 rounded-sm border text-sm tabular-nums transition-colors duration-fast ease-out",
-                  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
-                  horario?.instante === h.instante
-                    ? "border-accent bg-accent font-semibold text-accent-foreground"
-                    : "border-border bg-surface text-text hover:border-accent hover:bg-accent-soft",
-                )}
-              >
-                {h.rotulo}
-              </button>
-            ))}
-          </div>
-
-          {doDia.length > 0 && blocoDoEncaixe}
-        </div>
+            {remarcando ? nomeDoBotaoDeMudar : t("Marcar horário")}
+          </Button>
+        </DialogFooter>
       </div>
     </div>
   );

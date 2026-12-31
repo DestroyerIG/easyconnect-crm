@@ -6857,10 +6857,12 @@ export type Database = {
           created_by: string | null;
           district: string | null;
           email: string | null;
+          employees: number | null;
           enriched_at: string | null;
           enrichment_error: string | null;
           enrichment_status: string;
           id: string;
+          industry: string | null;
           legal_name: string | null;
           legal_nature: string | null;
           main_cnae_code: string | null;
@@ -6870,6 +6872,7 @@ export type Database = {
           number: string | null;
           opened_at: string | null;
           organization_id: string;
+          owner_user_id: string | null;
           phone: string | null;
           place_id: string | null;
           registration_status: string | null;
@@ -6893,10 +6896,12 @@ export type Database = {
           created_by?: string | null;
           district?: string | null;
           email?: string | null;
+          employees?: number | null;
           enriched_at?: string | null;
           enrichment_error?: string | null;
           enrichment_status?: string;
           id?: string;
+          industry?: string | null;
           legal_name?: string | null;
           legal_nature?: string | null;
           main_cnae_code?: string | null;
@@ -6906,6 +6911,7 @@ export type Database = {
           number?: string | null;
           opened_at?: string | null;
           organization_id: string;
+          owner_user_id?: string | null;
           phone?: string | null;
           place_id?: string | null;
           registration_status?: string | null;
@@ -6928,10 +6934,12 @@ export type Database = {
           created_by?: string | null;
           district?: string | null;
           email?: string | null;
+          employees?: number | null;
           enriched_at?: string | null;
           enrichment_error?: string | null;
           enrichment_status?: string;
           id?: string;
+          industry?: string | null;
           legal_name?: string | null;
           legal_nature?: string | null;
           main_cnae_code?: string | null;
@@ -6941,6 +6949,7 @@ export type Database = {
           number?: string | null;
           opened_at?: string | null;
           organization_id?: string;
+          owner_user_id?: string | null;
           phone?: string | null;
           place_id?: string | null;
           registration_status?: string | null;
@@ -6965,6 +6974,7 @@ export type Database = {
       };
       company_people: {
         Row: {
+          buying_role: string | null;
           company_id: string;
           created_at: string;
           department: string | null;
@@ -6979,6 +6989,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          buying_role?: string | null;
           company_id: string;
           created_at?: string;
           department?: string | null;
@@ -6992,6 +7003,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          buying_role?: string | null;
           company_id?: string;
           created_at?: string;
           department?: string | null;

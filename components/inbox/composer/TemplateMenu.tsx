@@ -67,12 +67,12 @@ export function TemplateMenu({ open, query, templates, grupos = [], onPick, onCl
   const filtered = filtrarRespostas(templates, query, grupos ?? []);
   return (
     <div
-      className="absolute bottom-14 left-3 z-20 max-h-64 w-80 overflow-y-auto rounded-lg border border-border bg-popover p-1 shadow-lg"
+      className="quina absolute bottom-full left-[22px] mb-1 max-md:left-3 z-20 max-h-64 w-80 overflow-y-auto border border-border bg-popover p-1 shadow-lg"
       role="listbox"
-      aria-label={t("Templates de script")}
+      aria-label={t("Respostas rápidas")}
     >
       {filtered.length === 0 ? (
-        <div className="px-3 py-2 text-xs text-muted-foreground">{t("Nenhum template. Crie em Configurações.")}</div>
+        <div className="px-3 py-2 text-xs text-muted-foreground">{t("Nenhuma resposta rápida com esse nome. Crie em Ajustes.")}</div>
       ) : (
         filtered.map((tpl) => {
           // O grupo aparece como DICA ao lado do título: quem procura "prazo"
@@ -83,7 +83,7 @@ export function TemplateMenu({ open, query, templates, grupos = [], onPick, onCl
             <button
               key={tpl.id}
               type="button"
-              className="flex w-full flex-col items-start gap-0.5 rounded-md px-3 py-2 text-left hover:bg-muted"
+              className="flex w-full flex-col items-start gap-0.5 min-h-11 px-3 py-2 text-left hover:bg-muted"
               onClick={() => onPick(tpl)}
             >
               <span className="flex w-full items-baseline justify-between gap-2">

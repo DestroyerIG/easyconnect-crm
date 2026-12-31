@@ -28,13 +28,13 @@ export function ProgressoDosLotes({
         aria-valuemax={totalDeLotes}
         aria-valuenow={lotesFeitos}
         aria-label={t("Progresso da importação")}
-        className="h-2 w-full overflow-hidden rounded-full bg-surface"
+        className="h-2 w-full overflow-hidden rounded-full bg-accent-soft"
       >
-        <div className="h-full bg-primary transition-[width]" style={{ width: `${pct}%` }} />
+        <div className="h-full bg-cta transition-[width]" style={{ width: `${pct}%` }} />
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-text-muted">
         {enviando ? t("Enviando lote") : t("Lotes enviados:")}{" "}
-        {Math.min(lotesFeitos + (enviando ? 1 : 0), totalDeLotes)} {t("de")} {totalDeLotes} ·{" "}
+        {Math.min(lotesFeitos + (enviando ? 1 : 0), totalDeLotes)} {t("de")} {totalDeLotes},{" "}
         {totalDeLinhas} {t("linhas na planilha")}
       </p>
     </div>

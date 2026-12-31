@@ -39,7 +39,7 @@ export function DraftReplyButton({ conversationId, onDraft, disabled, className 
       }}
     >
       <Sparkle size={16} weight={mutation.isPending ? "duotone" : "regular"} aria-hidden />
-      <span>{t("Sugerir resposta")}</span>
+      <span className="max-md:sr-only">{t("Sugerir resposta")}</span>
     </Button>
   );
 }

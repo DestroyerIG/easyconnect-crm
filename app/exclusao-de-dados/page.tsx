@@ -9,11 +9,11 @@ import { idiomaDoVisitante } from "@/lib/i18n/idiomaAnonimo";
 import type { Idioma } from "@/lib/i18n/idiomas";
 
 /**
- * Exclusão de dados do usuário (crm.arvisx.com.br/exclusao-de-dados).
+ * Exclusão de dados do usuário (crm.easyconnectcg.com.br/exclusao-de-dados).
  *
- * Texto aprovado no protótipo (docs/arvisx/prototipo/landing/exclusao-de-dados.html),
+ * Texto aprovado no protótipo (docs/easyconnect/prototipo/landing/exclusao-de-dados.html),
  * idêntico; os dois campos `[CANAL DE CONTATO…]` do protótipo viraram o e-mail de
- * suporte (suporte@arvisx.com.br, decisão do Lucas em 06/11/2026). É a URL de
+ * suporte (suporte@easyconnectcg.com.br, decisão do Lucas em 06/11/2026). É a URL de
  * "instruções de exclusão de dados" que o App Review da Meta pede para o login
  * do Facebook da conexão direta do Instagram e do Messenger.
  *
@@ -22,15 +22,15 @@ import type { Idioma } from "@/lib/i18n/idiomas";
  * carrega a hora e a contagem do que foi feito — não há dado a consultar.
  */
 export const metadata: Metadata = {
-  title: "Exclusão de dados | Arvisx CRM",
+  title: "Exclusão de dados | EasyConnect CRM",
   description:
-    "Como solicitar a exclusão de dados pessoais tratados pelo Arvisx CRM, incluindo os dados da integração com a Meta.",
+    "Como solicitar a exclusão de dados pessoais tratados pelo EasyConnect CRM, incluindo os dados da integração com a Meta.",
   robots: { index: false },
 };
 
 export const dynamic = "force-dynamic";
 
-const CONTATO = "suporte@arvisx.com.br";
+const CONTATO = "suporte@easyconnectcg.com.br";
 
 /** A data sai no idioma de quem visita; o fuso é sempre o de Brasília. */
 function quando(data: Date, locale: Idioma): string {
@@ -68,7 +68,7 @@ export default async function ExclusaoDeDadosPage({
                   : t(
                       "As autorizações da sua conta do Facebook foram apagadas e {n} conexões foram desligadas.",
                     ).replace("{n}", String(status.conexoes))
-                : t("Não havia autorização da sua conta do Facebook guardada no Arvisx CRM.")}{" "}
+                : t("Não havia autorização da sua conta do Facebook guardada no EasyConnect CRM.")}{" "}
               {t("Código de confirmação:")} <code>{codigo}</code>.
             </>
           ) : (
@@ -84,18 +84,18 @@ export default async function ExclusaoDeDadosPage({
       <h2>{t("1. O que esta página cobre")}</h2>
       <p>
         {t(
-          "Esta página explica como solicitar a exclusão de dados pessoais tratados pelo Arvisx CRM, incluindo dados da integração com a API do WhatsApp Business Platform (Meta). Aplica-se a:",
+          "Esta página explica como solicitar a exclusão de dados pessoais tratados pelo EasyConnect CRM, incluindo dados da integração com a API do WhatsApp Business Platform (Meta). Aplica-se a:",
         )}
       </p>
       <ul>
         <li>
           {t(
-            "Titulares de conta (proprietários ou membros das equipes de empresas que usam o Arvisx CRM);",
+            "Titulares de conta (proprietários ou membros das equipes de empresas que usam o EasyConnect CRM);",
           )}
         </li>
         <li>
           {t(
-            "Clientes finais que trocaram mensagens via WhatsApp com empresas usuárias do Arvisx CRM.",
+            "Clientes finais que trocaram mensagens via WhatsApp com empresas usuárias do EasyConnect CRM.",
           )}
         </li>
       </ul>

@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { CRMSidePanel } from "@/components/inbox/CRMSidePanel";
 
 /**
  * O botão que abre as tags DO CONTATO dizia só "Tag" (#852, item 4), enquanto o
- * mesmo painel tem a seção "Tags da conversa" logo abaixo. Quem atende não sabia
+ * mesmo painel tem a seção "Etiquetas da conversa" logo abaixo. Quem atende não sabia
  * em qual dos dois estava mexendo — relatado por quem usa. O rótulo é a única
  * coisa que distingue os dois lugares na tela.
  *
@@ -45,7 +45,8 @@ vi.mock("@/hooks/contacts/useUpdateContact", () => ({
 // A seção de tarefas do painel (#4630) aparece em toda conversa com contato e tem
 // testes próprios (tarefa-da-demanda-no-inbox, tarefas-da-demanda-no-painel).
 vi.mock("@/components/inbox/TarefasDaDemanda", () => ({ TarefasDaDemanda: () => null }));
-vi.mock("@/hooks/auth/AuthProvider", () => ({ useAuth: () => ({ user: { support: null } }) }));
+vi.mock("@/hooks/auth/AuthProvider", () => ({
+  usePermission: () => true, useAuth: () => ({ user: { support: null } }) }));
 
 beforeEach(() => {
   get.mockReset();
@@ -60,10 +61,11 @@ describe("painel do inbox — o botão de tags diz de quem é a tag", () => {
       </QueryClientProvider>,
     );
 
-    expect(await screen.findByRole("button", { name: "Adicionar tag ao contato" })).toBeTruthy();
-    expect(screen.getByText("Tags do contato")).toBeTruthy();
+    fireEvent.click(await screen.findByRole("tab", { name: "Cliente" }));
+    expect(await screen.findByRole("button", { name: /Adicionar etiqueta/ })).toBeTruthy();
+    expect(screen.getByText("Etiquetas do cliente")).toBeTruthy();
     // E a seção da conversa se chama pelo dono dela.
-    expect(screen.getByRole("button", { name: "Tags da conversa" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Etiquetas da conversa" })).toBeTruthy();
     // Guarda contra a volta do rótulo ambíguo: "Tag" exato, não o prefixo.
     expect(screen.queryByRole("button", { name: "Tag" })).toBeNull();
   });

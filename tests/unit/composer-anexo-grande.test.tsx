@@ -76,7 +76,7 @@ describe("Composer: anexo acima de 50 MB", () => {
     expect(h.erro).toHaveBeenCalledWith("O arquivo excede o limite de 50 MB.");
     // Sem prévia: o diálogo do anexo (com o seu "Enviar") NÃO abriu. O Enviar
     // da caixa do compositor existe sempre, desabilitado com o campo vazio.
-    expect(screen.queryByRole("heading", { name: "Enviar anexo" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /^Enviar (foto|vídeo|arquivo)$/ })).not.toBeInTheDocument();
     expect(uploadMock).not.toHaveBeenCalled();
   });
 
@@ -85,7 +85,7 @@ describe("Composer: anexo acima de 50 MB", () => {
     escolher(arquivoDe(MAX_MEDIA_BYTES));
 
     expect(h.erro).not.toHaveBeenCalled();
-    const previa = (await screen.findByRole("heading", { name: "Enviar anexo" })).closest(
+    const previa = (await screen.findByRole("heading", { name: /^Enviar (foto|vídeo|arquivo)$/ })).closest(
       '[role="dialog"]',
     ) as HTMLElement;
     expect(within(previa).getByRole("button", { name: /^enviar$/i })).toBeInTheDocument();
@@ -96,7 +96,7 @@ describe("Composer: anexo acima de 50 MB", () => {
     escolher(arquivoDe(40 * MB));
 
     expect(h.erro).not.toHaveBeenCalled();
-    const previa = (await screen.findByRole("heading", { name: "Enviar anexo" })).closest(
+    const previa = (await screen.findByRole("heading", { name: /^Enviar (foto|vídeo|arquivo)$/ })).closest(
       '[role="dialog"]',
     ) as HTMLElement;
     expect(within(previa).getByRole("button", { name: /^enviar$/i })).toBeInTheDocument();

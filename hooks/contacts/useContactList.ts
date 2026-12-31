@@ -32,6 +32,16 @@ export interface ContactListFilters {
    * exclui. Viaja como `?pessoais=true` — só o ligado viaja, como o `modo=ou`.
    */
   pessoais?: boolean;
+  /** Só quem pediu para não receber mensagens. */
+  bloqueados?: boolean;
+  /** Só quem já comprou ou já foi atendido. */
+  clientes?: boolean;
+  /** Só quem entrou a partir deste instante (ISO). */
+  criado_desde?: string;
+  /** Só quem está sem atividade desde este instante (ISO). */
+  sem_atividade_desde?: string;
+  /** Traz situação, quem cuidou e compras de cada contato. */
+  resumo?: boolean;
   order_by?: ContactOrderBy;
   order_dir?: "asc" | "desc";
   limit?: number;
@@ -55,6 +65,11 @@ export function useContactList(filters: ContactListFilters) {
       // Só o ligado viaja: desligado é o padrão do servidor, e um
       // `&pessoais=false` colado num link de hoje mudaria a URL sem mudar nada.
       if (filters.pessoais) qs.set("pessoais", "true");
+      if (filters.bloqueados) qs.set("blocked", "yes");
+      if (filters.clientes) qs.set("clientes", "true");
+      if (filters.criado_desde) qs.set("criado_desde", filters.criado_desde);
+      if (filters.sem_atividade_desde) qs.set("sem_atividade_desde", filters.sem_atividade_desde);
+      if (filters.resumo) qs.set("resumo", "true");
       if (filters.order_by) qs.set("order_by", filters.order_by);
       if (filters.order_dir) qs.set("order_dir", filters.order_dir);
       if (filters.limit) qs.set("limit", String(filters.limit));

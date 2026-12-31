@@ -13,6 +13,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
+import { CAMPO, Campo } from "@/components/tela/Campo";
+import { chaveDoQuadro } from "@/hooks/kanban/useBoard";
+import type { BoardData } from "@/lib/kanban/types";
+import { ordenarEtapasDoFunil } from "@/lib/kanban/ordem-das-etapas";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 
 interface RetomarComoNovoNegocioDialogProps {
@@ -22,6 +26,10 @@ interface RetomarComoNovoNegocioDialogProps {
   /** A etapa em que o operador soltou o card — onde a nova tentativa nasce. */
   stageId: string;
   pipelineId: string;
+  /** As etapas onde o novo pode começar; sem elas, saem do quadro já carregado. */
+  etapas?: { id: string; name: string }[];
+  /** O negócio NOVO já existe: quem está na página do antigo vai para ele. */
+  aoCriar?: (leadId: string) => void;
 }
 
 /**
@@ -45,18 +53,32 @@ export function RetomarComoNovoNegocioDialog({
   leadId,
   stageId,
   pipelineId,
+  etapas,
+  aoCriar,
 }: RetomarComoNovoNegocioDialogProps) {
   const t = useT();
   const qc = useQueryClient();
   const [criando, setCriando] = useState(false);
+  const [escolhida, setEscolhida] = useState(stageId);
+  const opcoes =
+    etapas ??
+    ordenarEtapasDoFunil(qc.getQueryData<BoardData>(chaveDoQuadro(pipelineId))?.stages ?? []).filter(
+      (e) => !e.is_archived && !e.is_won && !e.is_lost,
+    );
+  // A lista só vale se tem a etapa de partida; senão, nasce onde o cartão foi solto.
+  const podeEscolher = opcoes.some((e) => e.id === stageId);
 
   const handleSubmit = async () => {
     if (criando) return;
     setCriando(true);
     try {
-      await apiClient.post(`/api/v1/leads/${leadId}/retomar`, { stage_id: stageId });
+      const resposta = await apiClient.post<{ data: { lead: { id: string } } }>(`/api/v1/leads/${leadId}/retomar`, {
+        stage_id: podeEscolher ? escolhida : stageId,
+      });
       await qc.invalidateQueries({ queryKey: ["board", pipelineId] });
       onOpenChange(false);
+      const novo = resposta?.data?.lead?.id;
+      if (novo) aoCriar?.(novo);
     } catch (erro) {
       if (erro instanceof ApiError) showApiError(erro);
       else throw erro;
@@ -69,19 +91,33 @@ export function RetomarComoNovoNegocioDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t("Retomar como novo negócio")}</DialogTitle>
+          <DialogTitle>{t("Abrir um novo negócio")}</DialogTitle>
           <DialogDescription>
-            {t(
-              "Este funil não reabre negócios encerrados. Retomar cria um negócio novo com o mesmo contato, copiando campos e tags, e guarda a ligação com este — o negócio original fica intacto, com o motivo dele.",
-            )}
+            {t("Copia o contato, os campos e as etiquetas. O negócio encerrado fica como está.")}
           </DialogDescription>
         </DialogHeader>
+        {podeEscolher && (
+          <Campo nome={t("Etapa")} para="etapa-do-novo-negocio">
+            <select
+              id="etapa-do-novo-negocio"
+              className={CAMPO}
+              value={escolhida}
+              onChange={(e) => setEscolhida(e.target.value)}
+            >
+              {opcoes.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.name}
+                </option>
+              ))}
+            </select>
+          </Campo>
+        )}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={criando}>
             {t("Cancelar")}
           </Button>
           <Button onClick={() => void handleSubmit()} disabled={criando}>
-            {criando ? t("Retomando…") : t("Retomar")}
+            {criando ? t("Abrindo…") : t("Abrir negócio")}
           </Button>
         </DialogFooter>
       </DialogContent>

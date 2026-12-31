@@ -4,7 +4,7 @@
  * Cada tupla é o par TypeScript de um CHECK do banco, e o invariante
  * `tests/invariants/vocabulario-banco-x-typescript.test.ts` compara os dois
  * lados lendo ESTE arquivo: um valor novo entra aqui e na migration no mesmo
- * commit. Spec: `docs/arvisx/specs/agente-de-comentarios.md`.
+ * commit. Spec: `docs/easyconnect/specs/agente-de-comentarios.md`.
  */
 
 /** `ai_agents.channel` do agente de comentários. */

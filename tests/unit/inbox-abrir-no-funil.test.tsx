@@ -47,6 +47,7 @@ vi.mock("@/hooks/contacts/useUpdateContact", () => ({
 // testes próprios (tarefa-da-demanda-no-inbox, tarefas-da-demanda-no-painel).
 vi.mock("@/components/inbox/TarefasDaDemanda", () => ({ TarefasDaDemanda: () => null }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
+  usePermission: () => true,
   useAuth: () => ({
     user: { support: null, is_platform_admin: false },
     activeOrg: { orgId: "org-1", name: "Org", role: "agent" },
@@ -103,14 +104,13 @@ describe("painel do contato — Abrir no funil (#3004)", () => {
     // Fundir a rota da página com a identificação do card: é o `?lead=` que o
     // quadro lê para abrir o negócio certo (medido em `KanbanBoard.leadInicial`).
     expect(atalho).toHaveAttribute("href", "/app/pipelines/p-1?lead=l-1");
-    expect(atalho.textContent).toContain("Abrir no funil");
+    expect(atalho.textContent).toContain("Abrir negócio");
   });
 
   it("sem negócio no contato não inventa atalho", async () => {
     renderPainel([]);
-    // Controle de vacuidade: o painel desenhou (o cabeçalho do contato está lá).
-    // O nome mora no topo do painel (protótipo), no título do contato.
-    expect(await within(await screen.findByTestId("inbox-identidade-do-contato")).findByRole("heading", { name: "Fulana" })).toBeInTheDocument();
+    // Controle de vacuidade: o painel desenhou e disse que não há negócio.
+    expect(await screen.findByText("Nenhum negócio com este cliente.")).toBeInTheDocument();
     expect(screen.queryByTestId("inbox-abrir-no-funil")).toBeNull();
   });
 });

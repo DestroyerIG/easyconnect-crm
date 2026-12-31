@@ -14,16 +14,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { useT } from "@/hooks/i18n/useT";
 import { etapasAbertasDoDestino, useDestinosDeFunil } from "@/hooks/kanban/useDestinosDeFunil";
 import { apiClient } from "@/lib/api/client";
+import { DestinoDoNegocio } from "./DestinoDoNegocio";
 import { levarEmLote, MAXIMO_DO_LOTE_ENTRE_FUNIS, type ResultadoDoLote } from "@/lib/kanban/levar-em-lote";
 
 /**
@@ -119,10 +113,11 @@ export function LevarLoteParaOutroFunilDialog({
       await qc.invalidateQueries({ queryKey: ["board", destinoId] });
     }
     if (r.levados.length > 0) {
-      // Mesmo mecanismo de plural do rótulo da barra (#5235): a contagem manda,
-      // a palavra vai na forma certa — "1 levado", "2 levados".
       toast.success(
-        `${r.levados.length} ${t(r.levados.length === 1 ? "levado para" : "levados para")} ${destino?.name ?? ""}`.trim(),
+        (r.levados.length === 1
+          ? t("1 negócio levado para {funil}.")
+          : t("{n} negócios levados para {funil}.").replace("{n}", () => String(r.levados.length))
+        ).replace("{funil}", () => destino?.name ?? ""),
       );
     }
   }
@@ -131,44 +126,42 @@ export function LevarLoteParaOutroFunilDialog({
     <Dialog open={open} onOpenChange={fechar}>
       <DialogContent data-testid="levar-lote-para-outro-funil">
         <DialogHeader>
-          <DialogTitle>{t("Levar selecionados para outro funil")}</DialogTitle>
+          <DialogTitle>
+            {leadIds.length === 1
+              ? t("Levar 1 negócio para outro funil")
+              : t("Levar {n} negócios para outro funil").replace("{n}", () => String(leadIds.length))}
+          </DialogTitle>
           <DialogDescription>
             {t(
-              'Cada negócio é recriado no funil escolhido e encerra aqui como perdido, com o motivo "Levado para outro funil" — o mesmo que acontece ao levar um card só.',
+              "Cada um é criado de novo lá, e o daqui termina com o motivo “Levado para outro funil”.",
             )}
           </DialogDescription>
         </DialogHeader>
 
         {resultado ? (
-          <div className="space-y-2 text-sm" data-testid="resultado-do-lote">
+          <div className="grid gap-3" data-testid="resultado-do-lote">
             <p>
-              {resultado.levados.length} {t("de")}{" "}
-              {resultado.levados.length + resultado.recusados.length}{" "}
-              {/* Com um só, "1 de 1 negócios levados." é plural em cima de um
-                  número ímpar (#5232). A contagem continua dizendo tudo: muda
-                  só a palavra, e o par singular mora no dicionário — nada de
-                  plural por heurística sobre palavra livre. */}
-              {t(
-                resultado.levados.length + resultado.recusados.length === 1
-                  ? "negócio levado."
-                  : "negócios levados.",
-              )}
+              {(resultado.levados.length + resultado.recusados.length === 1
+                ? t("{x} de 1 negócio levado.")
+                : t("{x} de {n} negócios levados.")
+              )
+                .replace("{x}", () => String(resultado.levados.length))
+                .replace("{n}", () => String(resultado.levados.length + resultado.recusados.length))}
             </p>
             {resultado.recusados.length > 0 ? (
               <div>
-                <p className="font-medium">{t("Não foram levados:")}</p>
-                <ul className="mt-1 max-h-48 list-disc space-y-1 overflow-y-auto pl-5">
+                <p className="font-semibold">{t("Não foram levados:")}</p>
+                <ul className="mt-1 max-h-60 overflow-y-auto">
                   {resultado.recusados.map((r) => (
-                    <li key={r.leadId}>
-                      <span className="font-medium">{tituloDe?.(r.leadId) ?? r.leadId}</span>
-                      {" — "}
-                      {r.motivo}
+                    <li key={r.leadId} className="border-b border-border py-2.5 last:border-b-0">
+                      <span className="block font-semibold wrap-anywhere">{tituloDe?.(r.leadId) ?? r.leadId}</span>
+                      <span className="block text-sm text-text-muted">{r.motivo}</span>
                       {r.cloneId && (
-                        <p className="mt-1">
-                          {t("O negócio já foi criado no funil de destino. Confira-o antes de tentar novamente.")}{" "}
+                        <p className="mt-1 text-sm">
+                          {t("O negócio já foi criado no outro funil. Confira antes de tentar de novo.")}{" "}
                           <Link
                             href={`/app/leads/${encodeURIComponent(r.cloneId)}`}
-                            className="font-medium text-primary underline underline-offset-2"
+                            className="font-semibold text-cta-forte underline underline-offset-4"
                           >
                             {t("Abrir negócio")}
                           </Link>
@@ -181,73 +174,35 @@ export function LevarLoteParaOutroFunilDialog({
             ) : null}
             {resultado.foraDoTeto.length > 0 ? (
               <p className="text-text-muted">
-                {resultado.foraDoTeto.length}{" "}
-                {t("ficaram de fora pelo limite de 50 por vez. Selecione-os de novo para levar.")}
+                {t("{n} ficaram de fora pelo limite de 50 por vez. Selecione de novo para levar.").replace(
+                  "{n}",
+                  () => String(resultado.foraDoTeto.length),
+                )}
               </p>
             ) : null}
           </div>
         ) : levando ? (
-          <p className="text-sm" role="status" data-testid="progresso-do-lote">
-            {t("Levando")} {progresso?.feitos ?? 0} {t("de")} {progresso?.total ?? 0}…
+          <p role="status" data-testid="progresso-do-lote">
+            {t("Levando {x} de {n}…")
+              .replace("{x}", () => String(progresso?.feitos ?? 0))
+              .replace("{n}", () => String(progresso?.total ?? 0))}
           </p>
         ) : (
-          <>
-            <p className="text-sm">
-              {leadIds.length === 1
-                ? `1 ${t("negócio")} ${t("selecionado")}.`
-                : `${leadIds.length} ${t("negócios selecionados.")}`}
-              {acimaDoTeto
-                ? ` ${t("Só os 50 primeiros serão levados nesta vez.")}`
-                : null}
-            </p>
-            {destinos.data?.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                {t("Este é o único funil. Crie outro funil para poder levar o negócio até ele.")}
-              </p>
-            ) : (
-              <Select
-                value={destinoId}
-                onValueChange={(next) => {
-                  setDestinoId(next);
-                  setEtapaId(""); // a etapa é do funil: a anterior seria recusada (422)
-                }}
-              >
-                <SelectTrigger aria-label={t("Funil de destino")}>
-                  <SelectValue placeholder={t("Escolha o funil de destino")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {(destinos.data ?? []).map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      {p.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-            {funilSemEtapaAberta ? (
-              <p className="text-sm text-destructive" role="alert">
-                {t("Este funil não tem etapa aberta para receber o negócio. Escolha outro funil.")}
-              </p>
-            ) : destino ? (
-              <div className="space-y-1">
-                <Select value={etapaId} onValueChange={setEtapaId}>
-                  <SelectTrigger aria-label={t("Etapa de entrada")}>
-                    <SelectValue placeholder={t("Primeira etapa aberta (padrão)")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {etapas.map((e) => (
-                      <SelectItem key={e.id} value={e.id}>
-                        {e.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-muted-foreground">
-                  {t("Sem escolha, o negócio entra na primeira etapa aberta do funil.")}
-                </p>
-              </div>
-            ) : null}
-          </>
+          <div className="grid gap-4">
+            {acimaDoTeto && <p>{t("Só os 50 primeiros serão levados nesta vez.")}</p>}
+            <DestinoDoNegocio
+              destinos={destinos.data}
+              funilId={destinoId}
+              etapaId={etapaId}
+              etapas={etapas}
+              semEtapaAberta={funilSemEtapaAberta}
+              aoMudarFunil={(id) => {
+                setDestinoId(id);
+                setEtapaId(""); // a etapa é do funil: a anterior seria recusada (422)
+              }}
+              aoMudarEtapa={setEtapaId}
+            />
+          </div>
         )}
 
         <DialogFooter>

@@ -285,7 +285,7 @@ export async function rodarUmaRodadaDeCampanha(
   const numerosQueFalaram = new Set<string>();
   const total: ResultadoDaRodada = { ...VAZIA, promovidas, detalhe: "" };
   const detalhes: string[] = [];
-  // PLANO SEM CAMPANHAS (ArvisX, migration 9802): a campanha da empresa cujo
+  // PLANO SEM CAMPANHAS (EasyConnect, migration 9802): a campanha da empresa cujo
   // plano não libera `/app/campaigns` fica como está (`running`, nada apagado) e
   // simplesmente não envia; ao voltar para um plano com campanhas, ela segue.
   // Uma leitura por organização na rodada (o cache atravessa as páginas da

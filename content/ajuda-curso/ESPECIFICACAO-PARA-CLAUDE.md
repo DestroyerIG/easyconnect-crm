@@ -1,9 +1,9 @@
-# Especificação: página de treinamento do Arvisx CRM (para o Claude montar)
+# Especificação: página de treinamento do EasyConnect CRM (para o Claude montar)
 
 Só a **montagem** fica com você (a tarefa completa está em `TAREFA-CLAUDE.md`, na raiz deste pacote). Conteúdo, fotos e textos já estão prontos neste pacote (checados por validação de esquema, varredura automática de imagens e amostras visuais; não houve revisão humana imagem a imagem). Não reescreva texto, não refotografe, não mude o escopo.
 
 ## 1. O que é
-Uma página de ajuda/treinamento **dentro do CRM, para o cliente** tirar dúvidas de uso (PT-BR apenas), com 58 módulos de lições passo a passo e 26 histórias por nicho. O escopo é tudo que o cliente usa no CRM; o que é de quem administra a instalação ficou de fora (seção 5). Reaproveita as **informações** do curso de referência. **Não copie o layout dele**: use o visual do Arvisx (preto-grafite, degradê quente, branco, dourado `#D6B32C`).
+Uma página de ajuda/treinamento **dentro do CRM, para o cliente** tirar dúvidas de uso (PT-BR apenas), com 58 módulos de lições passo a passo e 26 histórias por nicho. O escopo é tudo que o cliente usa no CRM; o que é de quem administra a instalação ficou de fora (seção 5). Reaproveita as **informações** do curso de referência. **Não copie o layout dele**: use o visual do EasyConnect (preto-grafite, degradê quente, branco, dourado `#D6B32C`).
 
 ## 2. Conteúdo do pacote
 | Pasta/arquivo | O que tem |
@@ -27,7 +27,7 @@ Os destaques estão só como medidas em `capturas.json` (coordenadas na base 144
 - Admin de plataforma e atualização de servidor.
 - Módulos de quem administra a instalação, já removidos do pacote: Extensões, Servidor MCP externo e Dados externos. **Plano e cobrança** está em espera até as condições comerciais serem definidas. As 4 jornadas que dependiam deles também saíram (contabilidade-situacao-guia, e-commerce-consultar-pedido, seguros-renovacao, servicos-retirada).
 - Se o Perfil ou outra tela citar um desses itens (ex.: cartão "Servidor MCP externo" em Dados e acesso), é só a descrição do que a tela mostra; não crie link para uma lição que não existe.
-- Nuvemshop e Trunk SIP: só citar como serviços de terceiros que **não fazem parte** do que o Arvisx vende.
+- Nuvemshop e Trunk SIP: só citar como serviços de terceiros que **não fazem parte** do que o EasyConnect vende.
 - Não prometer RGPD pronto, hospedagem na Europa, IA externa ilimitada ou homologação. IA depende da conta/chave e dos custos do cliente.
 
 ## 6. Onde vive no produto (proposta, não implantado)

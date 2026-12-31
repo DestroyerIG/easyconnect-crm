@@ -6,12 +6,14 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { CAMPO } from "@/components/tela/Campo";
 import { useT } from "@/hooks/i18n/useT";
+import { cn } from "@/lib/utils";
 
 export interface Opcao {
   id: string;
@@ -23,6 +25,7 @@ interface Props {
   aberto: boolean;
   onAbertoChange: (aberto: boolean) => void;
   titulo: string;
+  frase?: string;
   /** Rota de listagem que aceita `?search=` e devolve `{ data: [...] }`. */
   endpoint: string;
   mapear: (linha: Record<string, unknown>) => Opcao;
@@ -58,6 +61,7 @@ export function BuscarEEscolher({
   aberto,
   onAbertoChange,
   titulo,
+  frase,
   endpoint,
   mapear,
   ocultar = [],
@@ -167,12 +171,14 @@ export function BuscarEEscolher({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{titulo}</DialogTitle>
+          {frase ? <DialogDescription>{frase}</DialogDescription> : null}
         </DialogHeader>
-        <div className="grid gap-3 py-1">
+        <div className="grid gap-4">
           <div className="relative">
-            <MagnifyingGlass className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-            <Input
-              className="pl-8"
+            <MagnifyingGlass size={18} className="absolute top-3.5 left-3 text-text-subtle" aria-hidden />
+            <input
+              className={cn(CAMPO, "pl-10")}
+              aria-label={placeholder}
               value={busca}
               onChange={(e) => {
                 setBusca(e.target.value);
@@ -185,11 +191,11 @@ export function BuscarEEscolher({
               autoFocus
             />
           </div>
-          <ul className="max-h-60 space-y-1 overflow-y-auto" aria-label={titulo}>
+          <ul className="m-0 grid max-h-60 list-none gap-1 overflow-y-auto p-0" aria-label={titulo}>
             {carregando ? (
-              <li className="px-2 py-1 text-sm text-muted-foreground">{t("Carregando…")}</li>
+              <li className="px-3 py-2 text-text-muted">{t("Carregando…")}</li>
             ) : opcoes.length === 0 ? (
-              <li className="px-2 py-1 text-sm text-muted-foreground">
+              <li className="px-3 py-2 text-text-muted">
                 {vaiCriar ? t("Nada encontrado. Confirme para criar.") : t("Nada encontrado.")}
               </li>
             ) : (
@@ -199,13 +205,14 @@ export function BuscarEEscolher({
                     type="button"
                     aria-pressed={escolhida?.id === o.id}
                     onClick={() => setEscolhida(o)}
-                    className={`w-full rounded-md border px-3 py-2 text-left text-sm hover:bg-muted ${
-                      escolhida?.id === o.id ? "border-primary bg-muted" : "border-transparent"
-                    }`}
+                    className={cn(
+                      "quina-p min-h-11 w-full border px-3 py-2 text-left hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
+                      escolhida?.id === o.id ? "border-cta bg-cta-leve" : "border-transparent",
+                    )}
                   >
-                    <span className="font-medium">{o.titulo}</span>
+                    <span className="font-semibold wrap-anywhere">{o.titulo}</span>
                     {o.detalhe ? (
-                      <span className="block text-xs text-muted-foreground">{o.detalhe}</span>
+                      <span className="block text-sm text-text-muted">{o.detalhe}</span>
                     ) : null}
                   </button>
                 </li>
@@ -214,7 +221,7 @@ export function BuscarEEscolher({
           </ul>
           {children}
           {erro ? (
-            <p className="text-sm text-destructive" role="alert">
+            <p className="text-error-fg" role="alert">
               {erro}
             </p>
           ) : null}

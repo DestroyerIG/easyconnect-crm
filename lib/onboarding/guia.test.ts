@@ -1,5 +1,5 @@
 /**
- * O roteiro guiado dentro do CRM (ArvisX, `ONBOARDING_GUIADO`).
+ * O roteiro guiado dentro do CRM (EasyConnect, `ONBOARDING_GUIADO`).
  *
  * O que estes casos seguram:
  *  - desligado é o padrão, e só `on` liga — instalação que não pediu o guia

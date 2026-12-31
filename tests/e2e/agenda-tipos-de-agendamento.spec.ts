@@ -124,7 +124,7 @@ test("crio um tipo COM responsável, e ele passa a ser marcável na Agenda", asy
   await expect(page.getByTestId("form-novo-tipo")).toBeVisible();
   // Start from the keyboard so :focus-visible applies to native selects too.
   await page.getByTestId("novo-tipo-categoria").press("Shift+Tab");
-  // ArvisX: o "Onde acontece" do ArvisX tem o campo de detalhes do local logo
+  // EasyConnect: o "Onde acontece" do EasyConnect tem o campo de detalhes do local logo
   // depois do select, então o Tab passa por `local-detalhes` antes do responsável.
   for (const id of ["nome", "categoria", "duracao", "local", "local-detalhes", "dono"]) {
     const field = page.getByTestId(`novo-tipo-${id}`);

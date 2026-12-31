@@ -842,7 +842,7 @@ export const crmMoveLeadStage: McpToolDefinition<typeof moveInputShape> = {
     // lado. A tool de clone é fatia própria; até lá, a saída honesta é o humano.
     "Levar o negócio para OUTRO funil é proibido aqui e ainda não é uma ferramenta sua: " +
     "não prometa ao cliente que você vai mudar o funil — diga que vai passar para a equipe. " +
-    // ArvisX: a continuação do ganho (#2769) já existe como REGRA da empresa
+    // EasyConnect: a continuação do ganho (#2769) já existe como REGRA da empresa
     // (gatilho `lead.won` → `create_or_move_lead` noutro funil): o negócio fica
     // ganho e o card novo nasce no pós-venda. Sem esta frase o agente via só o
     // "proibido" acima e fazia a troca de funil por fora, encerrando a venda.
@@ -1079,7 +1079,7 @@ const listarAnexosInputShape = {
   campo: z.string().trim().min(1).max(60).optional(),
 };
 
-// ⚠️ NÃO REGISTRADA no ArvisX: `crm_list_lead_attachments` registrada é a de
+// ⚠️ NÃO REGISTRADA no EasyConnect: `crm_list_lead_attachments` registrada é a de
 // `anexos-do-negocio.ts` (lista os mesmos anexos, com `id` e link assinado), e
 // dois handlers com o mesmo nome se sombreariam. Fica exportada para os testes
 // do Deskcomm; o `crm_get_lead_attachment` abaixo lê o `id` que qualquer das duas devolve.

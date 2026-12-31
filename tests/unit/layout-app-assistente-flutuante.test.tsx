@@ -69,7 +69,7 @@ async function layout() {
 }
 
 beforeEach(() => {
-  // ArvisX: a janela só existe com a variável ligada (o Vix é o assistente).
+  // EasyConnect: a janela só existe com a variável ligada (o Vix é o assistente).
   vi.stubEnv("ASSISTENTE_GERENCIAL_JANELA", "on");
   estado.capacidades = ["assistente_do_crm"];
   estado.role = "manager";
@@ -95,7 +95,7 @@ describe("layout de /app × assistente flutuante", () => {
     expect(await layout()).toBe(false);
   });
 
-  it("ArvisX: sem ASSISTENTE_GERENCIAL_JANELA=on a janela não monta, nem com capacidade e manager", async () => {
+  it("EasyConnect: sem ASSISTENTE_GERENCIAL_JANELA=on a janela não monta, nem com capacidade e manager", async () => {
     vi.stubEnv("ASSISTENTE_GERENCIAL_JANELA", "");
     expect(await layout()).toBe(false);
   });

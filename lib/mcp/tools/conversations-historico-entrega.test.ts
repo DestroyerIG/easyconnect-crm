@@ -1,5 +1,5 @@
 /**
- * ArvisX — O HISTÓRICO PELO MCP DIZ SE A MENSAGEM CHEGOU.
+ * EasyConnect — O HISTÓRICO PELO MCP DIZ SE A MENSAGEM CHEGOU.
  *
  * ═══ O que este arquivo prende ═══
  *
@@ -163,7 +163,7 @@ beforeEach(() => {
   NOMES["u-thamyres"] = "Thamyres";
 });
 
-describe("ArvisX — entrega da mensagem no histórico MCP", () => {
+describe("EasyConnect — entrega da mensagem no histórico MCP", () => {
   it("template entregue e lido: status, delivered_at e read_at saem; error_code nulo", async () => {
     const out = await historico(ctx, [
       msg({

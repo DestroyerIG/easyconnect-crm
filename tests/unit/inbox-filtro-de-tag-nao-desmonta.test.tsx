@@ -21,7 +21,6 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 
 import { InboxFilters, type InboxFiltersValue } from "@/components/inbox/InboxFilters";
 import type * as CanaisModule from "@/hooks/channels/useChannelSessions";
@@ -39,6 +38,7 @@ function abrirGavetaDeFiltros(): void {
 
 const activeOrgRef: { current: ActiveOrg | null } = { current: null };
 vi.mock("@/hooks/auth/AuthProvider", () => ({
+  usePermission: () => true,
   useAuth: () => ({ activeOrg: activeOrgRef.current }),
 }));
 vi.mock("@/hooks/channels/useChannelSessions", async (original) => {
@@ -59,25 +59,10 @@ vi.mock("@/hooks/inbox/useConversationCounts", () => ({
 }));
 
 const VALUE: InboxFiltersValue = { tab: "unassigned", search: "", onlyUnread: false };
-const GATILHO = "Filtrar por tag";
+const GATILHO = "Etiqueta";
 
-/**
- * ⚠️ O GATILHO DEIXOU DE SER UM `Select` (#1274) — e com ele mudou o PAPEL que a
- * tela de reading usa.
- *
- * O `Select` do Radix é `role="combobox"` e as opções dele são `role="option"`.
- * O `DropdownMenu` é `role="menu"` com `role="menuitemcheckbox"`, porque é
- * multi-seleção: o item MARCA e NÃO fecha, que é o defeito que o `Select`
- * tinha (a segunda escolha exigiria reabrir o menu).
- *
- * O que este arquivo continua vigando é o defeito, não o elemento: com o menu
- * ABERTO, uma oscilação do vocabulário não pode DESMONTAR o gatilho. Por isso
- * a busca é por NOME ACESSÍVEL (`Filtrar por tag`), que o botão continua tendo
- * — o rótulo não mudou, e mudar o rótulo quebraria quem procura o controle
- * (e a tradução no dicionário).
- */
-const gatilho = (comMenuAberto = false) =>
-  screen.queryByRole("button", { name: GATILHO, ...(comMenuAberto ? { hidden: true } : {}) });
+/** As etiquetas são um grupo de opções no painel de filtros: não há menu para derrubar, há um grupo que não pode sumir. */
+const gatilho = (_aberto = false) => screen.queryByRole("group", { name: GATILHO });
 
 beforeEach(() => {
   // Radix Select em jsdom: o gatilho usa captura de ponteiro e o conteúdo rola
@@ -93,16 +78,10 @@ beforeEach(() => {
 afterEach(cleanup);
 
 async function abreOMenu() {
-  // `delay: null` porque o padrão do user-event espera de verdade entre os
-  // eventos de ponteiro, e sob a suíte inteira em paralelo essa espera estoura
-  // os 15 s do vitest — o arquivo passa sozinho e cai no conjunto, que é o
-  // vermelho que não ensina nada.
-  const user = userEvent.setup({ delay: null });
   const tela = render(<InboxFilters value={VALUE} onChange={() => {}} />);
   abrirGavetaDeFiltros();
-  await user.click(screen.getByRole("button", { name: GATILHO }));
-  expect(screen.getByRole("menuitemcheckbox", { name: /vip/ })).toBeInTheDocument();
-  expect(screen.getByRole("menuitemcheckbox", { name: /retorno/ })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /vip/ })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /retorno/ })).toBeInTheDocument();
   return tela;
 }
 
@@ -114,14 +93,8 @@ describe("o menu de etiqueta aberto sobrevive à oscilação do vocabulário", (
     tagsDoContatoRef.current = undefined;
     rerender(<InboxFilters value={VALUE} onChange={() => {}} />);
 
-    // Com o menu aberto o Radix marca o resto da árvore com `aria-hidden`, e é
-    // por `hidden: true` que o gatilho é alcançável — o que se afirma aqui é que
-    // ele não DESMONTOU, não que esteja exposto à leitura de tela.
-    // Com o menu aberto o Radix marca o resto da árvore com `aria-hidden`, e é
-    // por isso que se procura o gatilho com `hidden: true`: o que se afirma aqui
-    // é que ele não DESMONTOU, e não que esteja exposto à leitura de tela.
     expect(gatilho(true)).toBeInTheDocument();
-    expect(screen.getByRole("menuitemcheckbox", { name: /vip/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /vip/ })).toBeInTheDocument();
   });
 
   it("vocabulário voltando VAZIO por um render não derruba o menu", async () => {
@@ -131,14 +104,8 @@ describe("o menu de etiqueta aberto sobrevive à oscilação do vocabulário", (
     tagsDoContatoRef.current = [];
     rerender(<InboxFilters value={VALUE} onChange={() => {}} />);
 
-    // Com o menu aberto o Radix marca o resto da árvore com `aria-hidden`, e é
-    // por `hidden: true` que o gatilho é alcançável — o que se afirma aqui é que
-    // ele não DESMONTOU, não que esteja exposto à leitura de tela.
-    // Com o menu aberto o Radix marca o resto da árvore com `aria-hidden`, e é
-    // por isso que se procura o gatilho com `hidden: true`: o que se afirma aqui
-    // é que ele não DESMONTOU, e não que esteja exposto à leitura de tela.
     expect(gatilho(true)).toBeInTheDocument();
-    expect(screen.getByRole("menuitemcheckbox", { name: /vip/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /vip/ })).toBeInTheDocument();
   });
 });
 
@@ -190,29 +157,27 @@ describe("não-regressão: o que a condicional protegia", () => {
 describe("o modo E/OU marca só o modo ativo (#1274)", () => {
   // O ✓ manual usava a MESMA condição (`tagMode === "ou"`) nos dois itens: com OU
   // os dois apareciam marcados, com E nenhum. O rádio marca um só e expõe
-  // `aria-checked`, que é o que este caso mede.
-  async function abreComDuas(tagMode?: "ou") {
-    const user = userEvent.setup({ delay: null });
+  // `aria-pressed`, que é o que este caso mede.
+  function abreComDuas(tagMode?: "ou") {
     render(
       <InboxFilters value={{ ...VALUE, tag: ["vip", "retorno"], tagMode }} onChange={() => {}} />,
     );
     abrirGavetaDeFiltros();
-    await user.click(screen.getByRole("button", { name: GATILHO }));
     return {
-      e: screen.getByRole("menuitemradio", { name: "Todas (E)" }),
-      ou: screen.getByRole("menuitemradio", { name: "Qualquer uma (OU)" }),
+      e: screen.getByRole("button", { name: "Tem todas" }),
+      ou: screen.getByRole("button", { name: "Tem qualquer uma" }),
     };
   }
 
-  it("com OU ativo, só o OU está marcado", async () => {
-    const { e, ou } = await abreComDuas("ou");
-    expect(ou).toHaveAttribute("aria-checked", "true");
-    expect(e).toHaveAttribute("aria-checked", "false");
+  it("com OU ativo, só o OU está marcado", () => {
+    const { e, ou } = abreComDuas("ou");
+    expect(ou).toHaveAttribute("aria-pressed", "true");
+    expect(e).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("sem modo (E, o padrão), só o E está marcado", async () => {
-    const { e, ou } = await abreComDuas();
-    expect(e).toHaveAttribute("aria-checked", "true");
-    expect(ou).toHaveAttribute("aria-checked", "false");
+  it("sem modo (E, o padrão), só o E está marcado", () => {
+    const { e, ou } = abreComDuas();
+    expect(e).toHaveAttribute("aria-pressed", "true");
+    expect(ou).toHaveAttribute("aria-pressed", "false");
   });
 });

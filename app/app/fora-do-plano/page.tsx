@@ -14,7 +14,7 @@ import { NAV_CATALOG } from "@/lib/navigation/catalogo";
 export const dynamic = "force-dynamic";
 
 /**
- * "ISSO NÃO ESTÁ NO SEU PLANO" (ArvisX, telas do plano — migration 9802).
+ * "ISSO NÃO ESTÁ NO SEU PLANO" (EasyConnect, telas do plano — migration 9802).
  *
  * Não tem porta no menu de propósito: quem chega aqui é o `proxy.ts`, que
  * REESCREVE a página pedida para esta quando o plano da empresa não a libera

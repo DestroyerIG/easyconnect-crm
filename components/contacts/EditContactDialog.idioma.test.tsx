@@ -41,7 +41,7 @@ describe("diálogo Editar contato acompanha o idioma (#4904)", () => {
     expect(screen.getByText("Correo")).toBeInTheDocument();
   });
 
-  it("em português: mantém os rótulos 'Nome' e 'Email'", () => {
+  it("em português: mantém os rótulos 'Nome' e 'E-mail'", () => {
     render(
       <IdiomaProvider locale="pt-BR">
         <EditContactDialog contact={contato} open={true} onOpenChange={() => {}} />
@@ -49,6 +49,6 @@ describe("diálogo Editar contato acompanha o idioma (#4904)", () => {
     );
 
     expect(screen.getByText("Nome")).toBeInTheDocument();
-    expect(screen.getByText("Email")).toBeInTheDocument();
+    expect(screen.getByText("E-mail")).toBeInTheDocument();
   });
 });

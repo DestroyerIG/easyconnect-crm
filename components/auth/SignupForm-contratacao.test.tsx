@@ -11,7 +11,7 @@ function preencher() {
   fireEvent.change(screen.getByLabelText("Email"), { target: { value: "pessoa@example.test" } });
   fireEvent.change(screen.getByLabelText("Senha", { exact: true }), { target: { value: "SenhaTeste2026!" } });
   fireEvent.change(screen.getByLabelText("Confirmar senha", { exact: true }), { target: { value: "SenhaTeste2026!" } });
-  // ArvisX: o cadastro exige o aceite dos Termos.
+  // EasyConnect: o cadastro exige o aceite dos Termos.
   fireEvent.click(screen.getByRole("checkbox"));
 }
 beforeEach(() => { vi.clearAllMocks(); h.signup.mockResolvedValue({ ok: true, sessao_ativa: false }); });

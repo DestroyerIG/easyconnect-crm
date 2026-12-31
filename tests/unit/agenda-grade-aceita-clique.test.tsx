@@ -211,8 +211,8 @@ describe("a geometria é a régua da grade, e o teste mede contra ela", () => {
     // 96px e 104px são indistinguíveis.
     montar({ interacao: interacao() });
     const bloco = screen.getByTestId(`bloco-${DIA}-09:00`);
-    expect(bloco.style.top).toBe("112px");
-    expect(bloco.style.height).toBe("28px");
+    expect(bloco.style.top).toBe("100px");
+    expect(bloco.style.height).toBe("25px");
   });
 });
 

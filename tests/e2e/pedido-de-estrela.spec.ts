@@ -1,7 +1,7 @@
 /**
  * Pedido de estrela no GitHub — prova pela TELA (DoD item 12).
  *
- * ArvisX: o pedido está DESLIGADO aqui (ver o caso abaixo); o texto a seguir
+ * EasyConnect: o pedido está DESLIGADO aqui (ver o caso abaixo); o texto a seguir
  * descreve o desenho do upstream.
  *
  * O dono da instalação, numa instalação com a marca do produto, abre a tela de
@@ -74,11 +74,11 @@ test.beforeAll(async () => {
   }
 });
 
-// ArvisX: o pedido de estrela do upstream fica desligado (regra d5b7391e84,
+// EasyConnect: o pedido de estrela do upstream fica desligado (regra d5b7391e84,
 // "instalação sem upstream por padrão"). O caso pela tela passa a afirmar o
 // contrário do upstream: nem o dono, com a marca do produto nos dois níveis e
 // num navegador que nunca respondeu, vê o pedido na tela de Atualização.
-test("na ArvisX o dono não vê o pedido de estrela na tela de Atualização", async ({ page, request }) => {
+test("na EasyConnect o dono não vê o pedido de estrela na tela de Atualização", async ({ page, request }) => {
   const batida = await request.post("/api/v1/system/agent", {
     headers: { Authorization: `Bearer ${SECRET}` },
     data: {

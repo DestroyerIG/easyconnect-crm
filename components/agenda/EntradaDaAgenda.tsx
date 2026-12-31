@@ -5,8 +5,13 @@ import { useEffect } from "react";
 import { DetalheDoCompromisso } from "./DetalheDoCompromisso";
 export function EntradaDaAgenda({
   onContext,
+  onRemarcar,
+  podeRemarcar,
 }: {
   onContext: (contact: string, conversation: string) => void;
+  onRemarcar?: (id: string) => void;
+  /** Só o que está carregado na grade tem a revisão para mudar de horário. */
+  podeRemarcar?: (id: string) => boolean;
 }) {
   const podeEditar = usePermission("inbox.reply");
   const params = useSearchParams();
@@ -25,20 +30,27 @@ export function EntradaDaAgenda({
   useEffect(() => {
     onContext(contact ?? "", conversation ?? "");
   }, [contact, conversation, onContext]);
+  const aberto = params.get("compromisso");
+  // O `?tipo=` escolhido na grade atravessa o fecho do detalhe (#1657): sem ele o
+  // F5 seguinte voltava ao primeiro tipo. Os demais parâmetros ficam de fora.
+  function fechar() {
+    const tipo = params.get("tipo");
+    router.replace(tipo ? `/app/agenda?tipo=${encodeURIComponent(tipo)}` : "/app/agenda");
+  }
   return (
     <DetalheDoCompromisso
-      key={params.get("compromisso")}
+      key={aberto}
       podeEditar={podeEditar}
-      id={params.get("compromisso")}
-      onClose={() => {
-        // O `?tipo=` escolhido na grade ATRAVESSA o fecho do detalhe: sem
-        // esta linha, abrir um compromisso e fechar apagava a query inteira —
-        // inclusive o tipo — e o F5 seguinte voltava ao primeiro (#1657).
-        // Os demais parâmetros continuam fora, como sempre: fechar é voltar
-        // para a agenda limpa.
-        const tipo = params.get("tipo");
-        router.replace(tipo ? `/app/agenda?tipo=${encodeURIComponent(tipo)}` : "/app/agenda");
-      }}
+      id={aberto}
+      onClose={fechar}
+      onRemarcar={
+        onRemarcar && aberto && podeRemarcar?.(aberto)
+          ? (id) => {
+              fechar();
+              onRemarcar(id);
+            }
+          : undefined
+      }
     />
   );
 }

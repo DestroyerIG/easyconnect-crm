@@ -1,173 +1,155 @@
 "use client";
 
-/**
- * FUNIL ARQUIVADO (protótipo `#/funil/arquivado`, rodada de fidelidade 22/12/2026).
- *
- * O "Abrir" da gaveta "Funis arquivados" leva a esta página: "‹ Funis", o nome
- * do funil com "Funil arquivado · somente leitura", o aviso e a tabela Lead ·
- * Etapa · Valor · Última atividade. Antes o endereço abria o quadro inteiro em
- * modo leitura (#1298); a promessa continua a mesma — abrir é OLHAR, nada aqui
- * grava. Tirar do arquivo é em Funis.
- *
- * A leitura é a do quadro (`useBoard`): a mesma rota, a mesma RLS, sem consulta nova.
- */
-import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
-import { Aviso } from "@/components/ui/aviso";
+import { FotoDoContato } from "@/components/contacts/CabecaDoContato";
+import { TirarFunil, textoDoErroDoFunil } from "@/components/kanban/JanelasDoFunil";
+import { QuadroDaTela } from "@/components/tela/QuadroDaTela";
+import { Selo } from "@/components/tela/Selo";
+import { TabelaDaTela } from "@/components/tela/TabelaDaTela";
+import { TopoDaTela } from "@/components/tela/TopoDaTela";
 import { Button } from "@/components/ui/button";
-import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
-import { Card } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { VoltarPara } from "@/components/crm-b2b/kit-da-ficha";
-import { BotaoConfigurarDaArea } from "@/components/shell/BotaoConfigurarDaArea";
-import { useBoard } from "@/hooks/kanban/useBoard";
+import { useDataEscrita } from "@/hooks/i18n/useDataEscrita";
 import { useT } from "@/hooks/i18n/useT";
-import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
-import type { Lead } from "@/lib/types/leads";
+import { useBoard } from "@/hooks/kanban/useBoard";
+import { useEditarFunil } from "@/hooks/pipelines/usePipelines";
+import { MOEDA_PADRAO, formatValorDoNegocio } from "@/lib/money";
 
-function valorDoLead(lead: Lead): string {
-  if (lead.value_cents == null) return "—";
-  try {
-    return (lead.value_cents / 100).toLocaleString("pt-BR", {
-      style: "currency",
-      currency: lead.currency || "BRL",
-      maximumFractionDigits: 0,
-    });
-  } catch {
-    return (lead.value_cents / 100).toLocaleString("pt-BR");
-  }
-}
-
-export function FunilArquivado({ pipelineId, nome }: { pipelineId: string; nome: string }) {
+/**
+ * Um funil arquivado, para OLHAR (#1298): quem estava nele e como terminou. Decidir
+ * entre tirar do arquivo e excluir de vez exige ver o que ficou dentro, e as duas
+ * ações moram aqui. A leitura é a do quadro: a mesma rota, a mesma RLS.
+ */
+export function FunilArquivado({
+  pipelineId,
+  nome,
+  podeGerenciar,
+  destinos,
+}: {
+  pipelineId: string;
+  nome: string;
+  podeGerenciar: boolean;
+  /** Os funis em uso, para onde os negócios podem ir antes de excluir. */
+  destinos: { id: string; name: string }[];
+}) {
   const t = useT();
-  const { data, isLoading, error } = useBoard(pipelineId, null);
-  const recarregar = () => window.location.reload();
-  // Celular (protótipo `mobile-novo`, `#/funil/arquivado`): barra da sub-tela
-  // com o nome, a lista em cartão ("etapa · valor · data") e o Configurar preso
-  // embaixo. Os mesmos dados e a mesma leitura do computador.
-  const celular = useTelaDeCelular();
-  const dataDe = (lead: Lead) =>
-    new Date(lead.last_activity_at ?? lead.updated_at).toLocaleDateString(undefined, {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    });
+  const escrita = useDataEscrita();
+  const router = useRouter();
+  const editar = useEditarFunil();
+  const { data, isLoading, error, refetch } = useBoard(pipelineId, null);
+  const [excluindo, setExcluindo] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
 
-  const etapaDe = (lead: Lead): string => {
-    if (lead.status === "won") return t("Ganho");
-    if (lead.status === "lost") return t("Perdido");
-    return data?.stages.find((s) => s.id === lead.stage_id)?.name ?? "—";
-  };
+  function tirarDoArquivo() {
+    setErro(null);
+    editar.mutate(
+      { id: pipelineId, patch: { is_archived: false } },
+      {
+        onSuccess: () => router.push("/app/kanban?lista=1"),
+        onError: (e) => setErro(textoDoErroDoFunil(e, t)),
+      },
+    );
+  }
+
+  const voltar = podeGerenciar
+    ? { href: "/app/kanban/arquivados", nome: t("Funis arquivados") }
+    : { href: "/app/kanban?lista=1", nome: t("Funis") };
 
   return (
-    <div className={celular ? "flex flex-col gap-3.5 pb-20" : "flex flex-col gap-6"}>
-      <CabecalhoDaPagina
-        antes={<VoltarPara href="/app/kanban?lista=1" rotulo={t("Funis")} />}
-        voltar={{ href: "/app/kanban?lista=1", rotulo: t("Funis") }}
-        titulo={data?.pipeline.name ?? nome}
-        sub={celular ? undefined : t("Funil arquivado · somente leitura")}
-        acoes={<BotaoConfigurarDaArea area="funil" className="max-lg:hidden" />}
-      />
-      <Aviso tipo="warning" titulo={t("Este funil está arquivado")} data-testid="funil-arquivado-aviso">
-        {t("Você pode olhar os leads, mas não mover nem criar.")}{" "}
-        <Link href="/app/kanban?lista=1" className="underline" data-testid="funil-arquivado-ir-para-funis">
-          {t("Ir para Funis")}
-        </Link>{" "}
-        {t("para tirar do arquivo.")}
-      </Aviso>
-
-      {error ? (
-        <Aviso
-          tipo="danger"
-          titulo={t("Não consegui carregar este funil")}
-          acoes={
-            <Button size="sm" variant="outline" onClick={recarregar}>
-              {t("Tentar novamente")}
+    <>
+      <TopoDaTela
+        voltar={voltar}
+        titulo={nome}
+        frase={<span data-testid="funil-arquivado-aviso">{t("Arquivado. Você pode olhar, mas não mudar nada.")}</span>}
+      >
+        {podeGerenciar && (
+          <>
+            <Button variant="outline" onClick={() => setExcluindo(true)} data-testid={`excluir-arquivado-${pipelineId}`}>
+              {t("Excluir de vez")}
             </Button>
-          }
-        >
-          {t("Verifique a conexão.")}
-        </Aviso>
-      ) : isLoading || !data ? (
-        <p className="flex items-center gap-2 text-[13px] text-text-subtle" role="status">
-          <span className="size-4 animate-spin rounded-full border-2 border-border border-t-text-muted" aria-hidden />
-          {t("Carregando…")}
-        </p>
-      ) : celular ? (
-        data.leads.length === 0 ? (
-          <p className="rounded-[16px] border border-border bg-surface p-4 text-[14.5px] text-text-muted">
-            {t("Nenhum lead neste funil.")}
+            <Button onClick={tirarDoArquivo} disabled={editar.isPending} data-testid={`desarquivar-${pipelineId}`}>
+              {t("Tirar do arquivo")}
+            </Button>
+          </>
+        )}
+      </TopoDaTela>
+
+      <div className="mt-[22px] grid gap-4 max-md:mt-4">
+        {erro && (
+          <p role="alert" className="font-semibold text-error-fg" data-testid={`erro-arquivado-${pipelineId}`}>
+            {erro}
           </p>
+        )}
+        {error ? (
+          <QuadroDaTela titulo={t("Não consegui carregar este funil")} frase={t("Verifique a conexão.")} role="alert">
+            <Button variant="outline" className="mt-3" onClick={() => void refetch()}>
+              {t("Tentar de novo")}
+            </Button>
+          </QuadroDaTela>
+        ) : isLoading || !data ? (
+          <p role="status" className="py-10 text-center text-text-muted">
+            {t("Carregando…")}
+          </p>
+        ) : data.leads.length === 0 ? (
+          <QuadroDaTela titulo={t("Nenhum negócio neste funil")} />
         ) : (
-          <ul
-            className="divide-y divide-border rounded-[16px] border border-border bg-surface px-4"
-            data-testid="funil-arquivado-em-cartao"
-          >
-            {data.leads.map((lead) => (
-              <li key={lead.id} className="grid gap-0.5 py-3">
-                <span className="text-[16px] font-semibold wrap-anywhere">
-                  {lead.title || t("Lead sem título")}
-                </span>
-                <span className="text-[13.5px] text-text-muted">
-                  {[etapaDe(lead), lead.value_cents == null ? null : valorDoLead(lead), dataDe(lead)]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )
-      ) : (
-        <Card className="overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("Lead")}</TableHead>
-                <TableHead>{t("Etapa")}</TableHead>
-                <TableHead className="text-right">{t("Valor")}</TableHead>
-                <TableHead>{t("Última atividade")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.leads.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={4} className="text-text-muted">
-                    {t("Nenhum lead neste funil.")}
-                  </TableCell>
-                </TableRow>
-              ) : (
-                data.leads.map((lead) => (
-                  <TableRow key={lead.id}>
-                    <TableCell>{lead.title || t("Lead sem título")}</TableCell>
-                    <TableCell>{etapaDe(lead)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{valorDoLead(lead)}</TableCell>
-                    <TableCell>{dataDe(lead)}</TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </Card>
-      )}
-      {celular && (
-        // O "Configurar" preso embaixo, logo acima da barra de abas.
-        <div
-          className="fixed inset-x-0 z-30 flex justify-end border-t border-border bg-surface px-4 py-3"
-          style={{ bottom: "max(var(--rodape-ocupado, 0px), env(safe-area-inset-bottom, 0px))" }}
-        >
-          <BotaoConfigurarDaArea
-            area="funil"
-            className="h-11 rounded-[12px] border border-border-control px-4 text-[15px]"
+          <TabelaDaTela
+            rotulo={t("Negócios do funil")}
+            testId="negocios-do-arquivado"
+            linhas={data.leads}
+            chave={(l) => l.id}
+            colunas={[
+              {
+                nome: t("Cliente"),
+                celula: (l) => {
+                  const cliente = l.contact_label?.trim() || l.title;
+                  return (
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <FotoDoContato
+                        contato={{ id: l.contact_id ?? l.id, avatar_updated_at: l.contact_id && l.contact_has_avatar ? "1" : null }}
+                        nome={cliente}
+                      />
+                      <span className="min-w-0">
+                        <b className="font-semibold wrap-anywhere">{cliente}</b>
+                        {cliente !== l.title && <small className="block text-sm text-text-muted">{l.title}</small>}
+                      </span>
+                    </span>
+                  );
+                },
+              },
+              {
+                nome: t("Como terminou"),
+                celula: (l) => {
+                  const etapa = data.stages.find((s) => s.id === l.stage_id)?.name;
+                  if (l.status === "won") return <Selo tom="ok">{etapa ?? t("Ganho")}</Selo>;
+                  if (l.status === "lost") return <Selo>{t("Perdido")}</Selo>;
+                  return <Selo tom="equipe">{etapa ? t("Aberto em {etapa}").replace("{etapa}", etapa) : t("Aberto")}</Selo>;
+                },
+              },
+              {
+                nome: t("Valor"),
+                numero: true,
+                celula: (l) =>
+                  l.value_cents == null
+                    ? t("Sem valor")
+                    : formatValorDoNegocio(l.value_cents, l.currency ?? MOEDA_PADRAO, { semCentavos: true }),
+              },
+              { nome: t("Última atividade"), celula: (l) => escrita(l.last_activity_at ?? l.updated_at) },
+            ]}
           />
-        </div>
+        )}
+      </div>
+
+      {excluindo && (
+        <TirarFunil
+          modo="excluir"
+          funil={{ id: pipelineId, name: nome }}
+          destinos={destinos}
+          aoFechar={() => setExcluindo(false)}
+          aoMudar={() => router.push("/app/kanban/arquivados")}
+        />
       )}
-    </div>
+    </>
   );
 }

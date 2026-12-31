@@ -39,7 +39,7 @@ import {
 } from "./defasagem-dos-readmes.leitura";
 
 const RAIZ = path.resolve(__dirname, "..");
-// ArvisX: o README.md da raiz é o do fork; o par do README.en.md é a cópia do upstream.
+// EasyConnect: o README.md da raiz é o do fork; o par do README.en.md é a cópia do upstream.
 const ORIGINAL_PADRAO = "docs/upstream/README.md";
 const TRADUCAO_PADRAO = "README.en.md";
 

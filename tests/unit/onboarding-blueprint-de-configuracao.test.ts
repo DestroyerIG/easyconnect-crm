@@ -454,7 +454,7 @@ describe("pular o passo opcional", () => {
 
 describe("o onboarding existente não muda para quem não usar", () => {
   it("não ganha etapa em PASSOS nem linha no resumo final", () => {
-    // ArvisX: "modelo" (Modelos prontos) abre o onboarding antes do "welcome".
+    // EasyConnect: "modelo" (Modelos prontos) abre o onboarding antes do "welcome".
     expect(PASSOS.map((p) => p.segmento)).toEqual([
       "modelo",
       "welcome",

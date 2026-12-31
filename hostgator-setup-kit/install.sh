@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# ArvisX CRM — instalador self-host para VPS (HostGator).
+# EasyConnect CRM — instalador self-host para VPS (HostGator).
 #
 # Idempotente: pode rodar de novo sem estragar nada. Dependências no host:
 # só docker, docker compose, git, openssl, curl. psql/bootstrap rodam via Docker.
@@ -18,12 +18,12 @@ set -euo pipefail
 # de qualquer 'cd' (step 2 pode entrar num repo clonado à parte).
 KIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 
-# Fork ArvisX (privado: o clone pede credencial do GitHub com acesso ao repo).
-REPO_URL="${REPO_URL:-https://github.com/BarrosPL/arvisx-crm.git}"
-# ArvisX: o link da comunidade do upstream (de terceiro) saiu do fim da
-# instalação; quem trava fala com o suporte da ArvisX (SUPORTE_ARVISX). O
+# Fork EasyConnect (privado: o clone pede credencial do GitHub com acesso ao repo).
+REPO_URL="${REPO_URL:-https://github.com/DestroyerIG/easyconnect-crm.git}"
+# EasyConnect: o link da comunidade do upstream (de terceiro) saiu do fim da
+# instalação; quem trava fala com o suporte da EasyConnect (SUPORTE_EASYCONNECT). O
 # comecar.sh tem a gêmea.
-SUPORTE_ARVISX="suporte@arvisx.com.br"
+SUPORTE_EASYCONNECT="suporte@easyconnectcg.com.br"
 # O nome da pasta fica `deskcommcrm` de propósito: ele vira o nome do projeto do
 # Docker Compose e as marcas de cron/contêiner de instalações existentes.
 REPO_DIR="${REPO_DIR:-deskcommcrm}"
@@ -34,14 +34,14 @@ COMPOSE_CLOUDFLARED="docker-compose.cloudflared.yml"
 NONINTERACTIVE=0
 [ "${1:-}" = "--yes" ] && NONINTERACTIVE=1
 
-# Nomes ArvisX: as quatro variáveis que o operador digita também valem com o
-# prefixo ARVISX_ (e o ARVISX_ vence). Gêmeo do bloco no topo de _common.sh —
+# Nomes EasyConnect: as quatro variáveis que o operador digita também valem com o
+# prefixo EASYCONNECT_ (e o EASYCONNECT_ vence). Gêmeo do bloco no topo de _common.sh —
 # repetido aqui porque o _i18n.sh (que lê DESKCOMM_IDIOMA_CLI) é sourced logo
 # abaixo, antes de _common.sh existir no disco. Se mexer num, mexa no outro.
-if [ -n "${ARVISX_BUILD_LOCAL:-}" ]; then export DESKCOMM_BUILD_LOCAL="${ARVISX_BUILD_LOCAL:-${DESKCOMM_BUILD_LOCAL:-}}"; fi
-if [ -n "${ARVISX_IDIOMA_CLI:-}" ]; then export DESKCOMM_IDIOMA_CLI="${ARVISX_IDIOMA_CLI:-${DESKCOMM_IDIOMA_CLI:-}}"; fi
-if [ -n "${ARVISX_RELEASES_LATEST_URL:-}" ]; then export DESKCOMM_RELEASES_LATEST_URL="${ARVISX_RELEASES_LATEST_URL:-${DESKCOMM_RELEASES_LATEST_URL:-}}"; fi
-if [ -n "${ARVISX_ASSUMIR_PROJETO:-}" ]; then export DESKCOMM_ASSUMIR_PROJETO="${ARVISX_ASSUMIR_PROJETO:-${DESKCOMM_ASSUMIR_PROJETO:-}}"; fi
+if [ -n "${EASYCONNECT_BUILD_LOCAL:-}" ]; then export DESKCOMM_BUILD_LOCAL="${EASYCONNECT_BUILD_LOCAL:-${DESKCOMM_BUILD_LOCAL:-}}"; fi
+if [ -n "${EASYCONNECT_IDIOMA_CLI:-}" ]; then export DESKCOMM_IDIOMA_CLI="${EASYCONNECT_IDIOMA_CLI:-${DESKCOMM_IDIOMA_CLI:-}}"; fi
+if [ -n "${EASYCONNECT_RELEASES_LATEST_URL:-}" ]; then export DESKCOMM_RELEASES_LATEST_URL="${EASYCONNECT_RELEASES_LATEST_URL:-${DESKCOMM_RELEASES_LATEST_URL:-}}"; fi
+if [ -n "${EASYCONNECT_ASSUMIR_PROJETO:-}" ]; then export DESKCOMM_ASSUMIR_PROJETO="${EASYCONNECT_ASSUMIR_PROJETO:-${DESKCOMM_ASSUMIR_PROJETO:-}}"; fi
 
 # t()/IDIOMA_CLI — ver o cabeçalho de _i18n.sh. Sourced aqui (e não só depois
 # do clone) porque este script já fala com o operador antes de _common.sh
@@ -1687,7 +1687,7 @@ if [ -z "${SENTRY_DSN+x}" ]; then
     # Automação não consente por ninguém. Sem valor explícito, fica desligado.
     SENTRY_DSN="off"
   else
-    # ArvisX CRM: não existe Sentry da comunidade (lib/sentry/dsn.ts) — vazio
+    # EasyConnect CRM: não existe Sentry da comunidade (lib/sentry/dsn.ts) — vazio
     # já é desligado. A única escolha é mandar os erros para o SEU Sentry.
     step "Relatórios de erro (opcional)"
     printf '%s\n' "Se você tem um projeto no Sentry, cole o DSN dele para receber os erros"
@@ -1979,7 +1979,7 @@ esac
   envq TENANT_PROVISIONING_SECRET "${TENANT_PROVISIONING_SECRET:-}"
   printf '# Telemetria de erros (você escolheu isto durante a instalação).\n'
   printf '#   "off"  = não envia nada.\n'
-  printf '#   vazio  = também desligado (no ArvisX CRM não há Sentry da comunidade).\n'
+  printf '#   vazio  = também desligado (no EasyConnect CRM não há Sentry da comunidade).\n'
   printf '#   <dsn>  = manda pro SEU Sentry (aí com performance e replay).\n'
   envq SENTRY_DSN "${SENTRY_DSN:-}"
   envq INTERNAL_SECRET "$INTERNAL_SECRET"
@@ -2670,9 +2670,9 @@ $(c_ylw "═══════════════════════�
   $(t "Quando der 307, rode de novo o mesmo comando de instalação: ele confere")
   $(t "o que falta e termina, sem apagar nada.")
 
-  Travou? Mande o log para o suporte da ArvisX:
+  Travou? Mande o log para o suporte da EasyConnect:
 
-       ${SUPORTE_ARVISX}
+       ${SUPORTE_EASYCONNECT}
 
 SEM_CADEADO
     trap apaga_temporarios EXIT
@@ -2701,9 +2701,9 @@ $(c_ylw "═══════════════════════�
 
        docker compose $(dc_files) up -d
 
-  Travou? Mande o log para o suporte da ArvisX:
+  Travou? Mande o log para o suporte da EasyConnect:
 
-       ${SUPORTE_ARVISX}
+       ${SUPORTE_EASYCONNECT}
 
 INCOMPLETO
   # Sai != 0 para que automação (e o --yes) saiba que não terminou saudável,
@@ -2764,9 +2764,9 @@ $(pendencia_da_ia)
        $(t "Perdeu o celular?") bash hostgator-setup-kit/reset-mfa.sh ${OWNER_EMAIL}
 $(pedido_de_estrela instalacao)
 
-$(c_grn "  ─── Suporte ArvisX ──────────────────────────────────────")
+$(c_grn "  ─── Suporte EasyConnect ──────────────────────────────────────")
 
-       ${SUPORTE_ARVISX}
+       ${SUPORTE_EASYCONNECT}
 
 $(telemetria_no_banner)
 

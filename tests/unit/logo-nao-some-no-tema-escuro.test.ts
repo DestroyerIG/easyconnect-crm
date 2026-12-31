@@ -14,7 +14,7 @@
  * três superfícies, e as três precisam concordar — consertar uma só devolve o
  * defeito nas outras duas:
  *
- *   1. a barra lateral do app          (`components/shell/Sidebar.tsx`)
+ *   1. o menu do app                  (`components/shell/MarcaDoTopo.tsx`)
  *   2. a tela de entrada               (`components/auth/LogoDaEntrada.tsx`, que
  *      `app/(public)/layout.tsx` e as telas de entrada de fora do grupo desenham)
  *   3. a PRÉVIA da tela de marca       (`components/branding/CampoDeLogo.tsx`)
@@ -73,16 +73,12 @@ function imgDoLogoEstaDentroDoChip(fonte: string, classeDoChip: RegExp): boolean
 }
 
 describe("o logo do operador não some no tema escuro", () => {
-  it("a BARRA LATERAL desenha o logo sobre um chip claro quando o tema é escuro", () => {
-    const fonte = semComentario(leia("components/shell/Sidebar.tsx"));
-
-    // O chip existe...
-    expect(fonte, "sumiu o chip `dark:bg-white` da barra lateral").toMatch(/dark:bg-white/);
-    // ...e o `<img>` do logo está DENTRO dele. Sem esta segunda asserção, mover
-    // a classe para um irmão deixaria a cerca verde com o logo cru de novo.
+  it("o MENU, escuro nos dois temas, desenha a arte sem versão escura sobre um selo branco", () => {
+    const fonte = semComentario(leia("components/shell/MarcaDoTopo.tsx"));
+    expect(fonte, "sumiu o selo branco do menu").toMatch(/!logoEscuro && "[^"]*\bbg-white\b/);
     expect(
-      imgDoLogoEstaDentroDoChip(fonte, /dark:bg-white/),
-      "o `<img>` do logo saiu de dentro do chip `dark:bg-white`",
+      imgDoLogoEstaDentroDoChip(fonte, /!logoEscuro && "[^"]*\bbg-white\b/),
+      "o `<img>` do logo saiu de dentro do selo branco",
     ).toBe(true);
   });
 
@@ -116,7 +112,7 @@ describe("o logo do operador não some no tema escuro", () => {
     // chutado: em 2026-09-11, na prévia do merge do PR #659, `logoUrl`/`logo`
     // chegava a um `<img>` em exatamente três arquivos.
     const SUPERFICIES = [
-      "components/shell/Sidebar.tsx",
+      "components/shell/MarcaDoTopo.tsx",
       // Até 23/12/2026 era `app/(public)/layout.tsx`; o desenho do logo foi para
       // `LogoDaEntrada` quando a casca D passou a servir também às telas de
       // entrada de fora do grupo. A fachada segue desenhando-o (marca-na-fachada-de-acesso).

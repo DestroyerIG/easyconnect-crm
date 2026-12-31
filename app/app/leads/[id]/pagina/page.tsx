@@ -1,30 +1,11 @@
 /**
- * A PÁGINA INTEIRA DE UM NEGÓCIO (#4151).
+ * A PÁGINA DO NEGÓCIO: o que abre ao tocar num cartão do funil, e para onde o link
+ * estável `/app/leads/<id>` leva.
  *
- * ─── Por que ela mora em `/app/leads/<id>/pagina` ───────────────────────────
- *
- * `/app/leads/<id>` é o link estável do negócio e CONTINUA sendo um resolvedor
- * de funil: redireciona para `/app/pipelines/[id]?lead=` e abre o painel. É
- * para lá que tarefas, agenda, relatório de atividades, captação e avisos de
- * passagem apontam, e esse hábito não muda. A página inteira ganhou caminho
- * próprio, alcançado pelo botão Expandir do painel (`hrefDaPaginaDoNegocio`).
- *
- * Aqui a rota RENDERIZA o negócio em página: cabeçalho com nome e etapa, dados
- * e descrição à esquerda, tarefas e linha do tempo à direita no desktop, uma
- * coluna na tela estreita. Os blocos são OS MESMOS do dossiê (`LeadDossier`,
- * `variante="pagina"`) — nada foi reimplementado.
- *
- * ─── Por que o funil continua fora da URL ──────────────────────────────────
- *
- * O funil é o lugar onde o lead está AGORA, e leads mudam de funil. Um link com
- * o funil dentro apontaria para o quadro errado no dia seguinte. O que entra na
- * URL é o `?voltar=` — a URL do quadro de origem, com o filtro de quem clicou em
- * Expandir —, e ela é validada em `lib/leads/pagina-do-negocio` antes de virar
- * link.
- *
- * Sem `notFound()` para lead inexistente é a RLS quem responde: a consulta já
- * filtra pela organização ativa, e o 404 do app é a resposta certa tanto para
- * "não existe" quanto para "não é seu" — sem revelar a diferença entre os dois.
+ * O funil não entra no endereço: ele é onde o negócio está AGORA, e negócios mudam de
+ * funil. O que entra é o `?voltar=`, a URL do quadro com o filtro de quem clicou,
+ * validada em `lib/leads/pagina-do-negocio`. Negócio que não existe e negócio de outra
+ * organização respondem o mesmo 404.
  */
 import { notFound } from "next/navigation";
 
@@ -35,6 +16,8 @@ import { ocultarProvaMetaNaResposta } from "@/lib/leads/prova-meta-lead-submitte
 import type { Lead } from "@/lib/types/leads";
 import type { Pipeline, Stage } from "@/lib/kanban/types";
 import { anexarDadosDoContato, type LinhaDoContatoNoQuadro } from "@/lib/kanban/dados-do-contato";
+import { completarNegocio } from "@/lib/leads/completar-negocio";
+import { abaDoNegocio } from "@/lib/leads/abas-do-negocio";
 import { PaginaDoNegocio } from "./_pagina";
 
 export const dynamic = "force-dynamic";
@@ -49,14 +32,14 @@ export default async function LeadPage({
    * rota monta a página sem ele. Ler `?.voltar` é mais barato que a página
    * explodir num call site que não é o framework.
    */
-  searchParams?: Promise<{ voltar?: string }>;
+  searchParams?: Promise<{ voltar?: string; aba?: string }>;
 }) {
   const user = await requireAuth();
   const activeOrg = await resolveActiveOrg(user);
   if (!activeOrg) notFound();
 
   const { id } = await params;
-  const voltar = (await searchParams)?.voltar;
+  const { voltar, aba } = (await searchParams) ?? {};
 
   const supabase = await createClient();
   // A RLS enxerga TODAS as organizações do usuário (`fn_user_org_ids()`), então
@@ -180,10 +163,11 @@ export default async function LeadPage({
 
   return (
     <PaginaDoNegocio
-      lead={negocioComContato}
+      lead={await completarNegocio(supabase, activeOrg.orgId, negocioComContato)}
       pipeline={pipeline as unknown as Pipeline}
       etapas={(etapas ?? []) as unknown as Stage[]}
       voltarHref={hrefDeVoltar(voltar, linha.pipeline_id)}
+      abaInicial={abaDoNegocio(aba)}
     />
   );
 }

@@ -13,6 +13,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { useT } from "@/hooks/i18n/useT";
+import { cn } from "@/lib/utils";
 
 import "./mapa-da-busca.css";
 
@@ -107,10 +108,12 @@ export function MapaDaBusca({
   centro,
   raioKm,
   aoEscolherPonto,
+  className,
 }: {
   centro: PontoDoMapa | null;
   raioKm: number;
   aoEscolherPonto: (p: PontoDoMapa) => void;
+  className?: string;
 }) {
   const t = useT();
   const caixa = useRef<HTMLDivElement>(null);
@@ -183,7 +186,7 @@ export function MapaDaBusca({
 
   return (
     <div
-      className="mapa-da-busca relative isolate h-64 overflow-hidden rounded-md border"
+      className={cn("mapa-da-busca relative isolate h-64 overflow-hidden rounded-md border", className)}
       data-testid="prospecting-mapa"
     >
       <div ref={caixa} className="h-full w-full" />

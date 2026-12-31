@@ -54,6 +54,7 @@ import {
   Trophy,
   Wallet,
   Star,
+  Sun,
   Pulse,
   List,
 } from "@/lib/ui/icons";
@@ -82,6 +83,7 @@ const ICONS = {
   Trophy,
   Wallet,
   Star,
+  Sun,
   Pulse,
   List,
   ArrowSquareOut,

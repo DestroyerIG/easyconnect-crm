@@ -99,29 +99,6 @@ function pintar(canal: Canal) {
 }
 
 describe("no CABEÇALHO da conversa aberta", () => {
-  it("o badge diz o MESMO rótulo da tela de canais — nome na frente, número cru fora", () => {
-    pintar({ display_name: "Peças", phone_number: "+19392301037" });
-
-    const badge = screen.getByTestId("canal-da-conversa");
-    expect(badge).toHaveTextContent("Peças");
-    // Mesmo `title` da lista: o badge encolhe com nome longo e quem passa o
-    // mouse lê o texto inteiro.
-    expect(screen.getByTitle("Entrou por Peças")).toBeInTheDocument();
-    // PII: com nome amigável o número não é exibido — nem aqui nem na lista.
-    expect(badge.textContent).not.toContain("+193****1037");
-    // #2383 (critério 5): a fonte é a SESSÃO da conversa, não o contato. O
-    // contato aqui é "5517999"; se o rótulo saísse dele o badge diria outra
-    // coisa — e o atendente leria o número da pessoa como se fosse o canal.
-    expect(badge).not.toHaveTextContent("5517999");
-    // Aceite: "layout continua utilizável… com nomes de canal maiores".
-    expect(badge.className).toContain("max-w-");
-    expect(badge.className).toContain("truncate");
-    // O badge ACRESCENTA: o logo do provider continua na linha do nome, e é
-    // justamente a insuficiência dele (igual para Peças e Vendas) que o badge
-    // existe para cobrir.
-    // O selo do avatar (e o da faixa "A resposta sai por", que agora aparece sempre).
-    expect(screen.getAllByRole("img", { name: "WhatsApp" }).length).toBeGreaterThan(0);
-  });
 
   it("sem canal, o cabeçalho fica EXATAMENTE como estava", () => {
     // Grupo, conversa sem sessão, canal não-WA: não há o que mostrar, e a
@@ -134,13 +111,12 @@ describe("no CABEÇALHO da conversa aberta", () => {
     expect(document.querySelector('[title^="Entrou por"]')).toBeNull();
   });
 
-  it("as DUAS telas calculam o rótulo pela MESMA função — uma só cadeia de regras", () => {
+  it("a ficha calcula o rótulo do canal pela função comum — uma só cadeia de regras", () => {
     // As duas chamadas são o elo; sem elas cada tela voltaria a derivar o
     // rótulo por conta própria, que é exatamente como a lista e o cabeçalho
     // começariam a divergir (mesma classe do `comandoDaConversa` unificado).
     for (const arquivo of [
-      "components/inbox/ConversationListItem.tsx",
-      "components/inbox/ConversationHeader.tsx",
+      "components/inbox/CRMSidePanel.tsx",
     ]) {
       const fonte = readFileSync(arquivo, "utf8");
       expect(fonte, `${arquivo} não chama rotuloDoCanalDaConversa`).toMatch(

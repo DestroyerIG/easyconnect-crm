@@ -37,7 +37,6 @@ import {
   CENAS_DO_HERO,
   JORNADA_DA_IA,
   NICHOS_DO_SETOR,
-  PROVA_DO_HERO,
   TELAS_DO_SETOR,
   TEXTOS_DO_FONE,
 } from "@/lib/landing/demonstracao";
@@ -57,13 +56,13 @@ import "./landing-v2.css";
 import "./landing-v3.css";
 
 /**
- * Página inicial pública de crm.arvisx.com.br: a landing v2 aprovada pelo dono
- * em 22/12/2026 (docs/arvisx/prototipo/landing-v2/index.html), com o mesmo
+ * Página inicial pública de crm.easyconnectcg.com.br: a landing v2 aprovada pelo dono
+ * em 22/12/2026 (docs/easyconnect/prototipo/landing-v2/index.html), com o mesmo
  * conteúdo, ordem, textos e visual. A base do CSS é `app/landing.css` (a página
  * anterior, escopada sob `.lp`); o que é novo está em `app/landing-v2.css`.
  *
  * Em 26/12/2026 o dono aprovou a versão seguinte (hero com o iPhone e a conversa
- * animada, faixa de prova, logos do grupo logo abaixo da hero, a jornada da IA,
+ * animada, a jornada da IA,
  * a seção "no seu setor", o selo "Configuramos para você" e 7 dias de teste):
  * o CSS dela está em `app/landing-v3.css`, os textos das demonstrações em
  * `lib/landing/demonstracao.ts` e as animações em `HeroWhatsApp` e `NoSeuSetor`.
@@ -77,20 +76,20 @@ import "./landing-v3.css";
  */
 export const dynamic = "force-dynamic";
 
-const TITULO = "Arvisx CRM | Seu WhatsApp vendendo sozinho. Sua equipe só fecha.";
+const TITULO = "EasyConnect CRM | Seu WhatsApp vendendo sozinho. Sua equipe só fecha.";
 
 export const metadata: Metadata = {
   title: TITULO,
   description:
-    "Conversas, funil, agenda, propostas e chamadas de voz e vídeo num só lugar. Três planos, do atendimento à operação inteira com IA, todos com 7 dias de teste grátis. Agentes de IA sob medida são um serviço à parte, os Agentes Arvisx.",
-  alternates: { canonical: "https://crm.arvisx.com.br/" },
+    "Conversas, funil, agenda, propostas e chamadas de voz e vídeo num só lugar. Três planos, do atendimento à operação inteira com IA, todos com 7 dias de teste grátis. Agentes de IA sob medida são um serviço à parte, os Agentes EasyConnect.",
+  alternates: { canonical: "https://crm.easyconnectcg.com.br/" },
   openGraph: {
     type: "website",
     title: TITULO,
     description:
       "Conversas, funil, agenda, propostas e chamadas de voz e vídeo num só lugar. Três planos, do atendimento à operação inteira com IA.",
-    url: "https://crm.arvisx.com.br/",
-    images: ["https://crm.arvisx.com.br/og-arvisx.jpg"],
+    url: "https://crm.easyconnectcg.com.br/",
+    images: ["https://crm.easyconnectcg.com.br/og-easyconnect.jpg"],
     locale: "pt_BR",
   },
   twitter: { card: "summary_large_image" },
@@ -140,7 +139,7 @@ function BotaoDeCadastro({
   );
 }
 
-/** O botão dourado da navbar flutuante ("Começar o teste grátis ↗"), no padrão do arvisx.com.br. */
+/** O botão azul da navbar flutuante ("Começar o teste grátis ↗"), no padrão do easyconnectcg.com.br. */
 function CtaDaNavbar({ className, t }: { className: string; t: Tradutor }) {
   return CADASTRO_ABERTO ? (
     <a className={className} href={LINKS.cadastro}>
@@ -162,7 +161,7 @@ const faixa = (precos: number[], moeda: string) => ({
 
 /**
  * A resposta de "Quanto custa?": os preços do cadastro (o mensal mais barato e o
- * mais caro; os anuais, quando existem), o pacote extra e os Agentes Arvisx.
+ * mais caro; os anuais, quando existem), o pacote extra e os Agentes EasyConnect.
  */
 function textoDoQuantoCusta(v: VitrineDePlanos, g: GradeDaVitrine, t: Tradutor): string {
   const trial = t(OFERTA.trial);
@@ -204,7 +203,7 @@ function textoDoQuantoCusta(v: VitrineDePlanos, g: GradeDaVitrine, t: Tradutor):
       { iva: v.iva ? ", + IVA" : "" },
     ),
   );
-  partes.push(t("Os Agentes Arvisx são um serviço à parte, orçado na reunião; nos planos, você configura e gerencia os seus agentes."));
+  partes.push(t("Os Agentes EasyConnect são um serviço à parte, orçado na reunião; nos planos, você configura e gerencia os seus agentes."));
   return partes.join(" ");
 }
 
@@ -283,7 +282,7 @@ export default async function HomePage() {
     <div className={`lp ${archivoDaVitrine.variable}`}>
       <header className="topo v2nav" id="topo">
         <a className="marca" href="#inicio" aria-label={`${marca.nome}, ${t("início")}`}>
-          <Image src="/marca/arvisx-crm-escuro.png" alt={marca.nome} width={715} height={85} priority />
+          <Image src="/marca/easyconnect-crm-escuro.png" alt={marca.nome} width={736} height={130} priority />
         </a>
         <button
           type="button"
@@ -342,35 +341,6 @@ export default async function HomePage() {
               <HeroWhatsApp cenas={cenas} textos={textosDoFone} />
             </div>
           </div>
-          <ul className="hz-prova" aria-label={t("Resultados reais")}>
-            {PROVA_DO_HERO.map((p) => (
-              <li key={p.numero}>
-                <b>{p.numero}</b>
-                <span>{t(p.texto)}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="hz-nota">
-            {t("Resultados reais do Arvisx CRM na nossa própria operação, de outubro a dezembro de 2026.")}
-          </p>
-        </section>
-
-        <section className="faixa hz-grupo">
-          <p className="v2-selo-grupo">
-            <span>{t("Usado todos os dias nas empresas do Grupo Arvisx")}</span>
-          </p>
-          <ul className="v2-empresas">
-            {EMPRESAS_DO_GRUPO.map((e) => (
-              <li key={e.nome}>
-                <div className={e.quadrado ? "v2-logo v2-logo-quadrado" : "v2-logo"}>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- selo estático, mesma marcação do protótipo */}
-                  <img src={`${IMG}/grupo/${e.img}`} alt={e.nome} width={e.largura} height={e.altura} loading="lazy" />
-                </div>
-                <b>{e.nome}</b>
-                <span>{t(e.area)}</span>
-              </li>
-            ))}
-          </ul>
         </section>
 
         <section className="faixa claro v2-crm" id="crm">
@@ -440,7 +410,7 @@ export default async function HomePage() {
               <div className="cabeca">
                 <p className="eyebrow">{t("Por dentro")}</p>
                 <h2>{t("Veja o seu novo CRM em ação.")}</h2>
-                <p>{t("Capturas reais do Arvisx CRM. Passe os cards ou escolha uma tela.")}</p>
+                <p>{t("Capturas reais do EasyConnect CRM. Passe os cards ou escolha uma tela.")}</p>
               </div>
               <div className="car-tabs" role="tablist" aria-label={t("Telas do CRM")}>
                 {[...SLIDES.map((s) => s.aba), ABA_DAS_CHAMADAS].map((aba) => t(aba)).map((aba, i) => (
@@ -661,7 +631,7 @@ export default async function HomePage() {
                   <ArrowRight {...negrito} />
                 </span>
                 <div className="nodo destaque">
-                  <b>Arvisx CRM</b>
+                  <b>EasyConnect CRM</b>
                   <small>{t("Liga a IA às conversas e ao funil")}</small>
                 </div>
                 <span className="seta" aria-hidden="true">
@@ -832,12 +802,12 @@ export default async function HomePage() {
           telas={TELAS_DO_SETOR.map((x) => ({ chave: x.chave, titulo: t(x.titulo), texto: t(x.texto) }))}
           textos={{
             eyebrow: t("Por dentro"),
-            titulo: t("Veja o Arvisx CRM funcionando no seu setor."),
+            titulo: t("Veja o EasyConnect CRM funcionando no seu setor."),
             texto: t("Telas reais do sistema, com situações de exemplo. Escolha o setor e veja cada passo."),
             rotuloSetor: t("Setor"),
-            alt: t("Tela do Arvisx CRM"),
+            alt: t("Tela do EasyConnect CRM"),
             nota: t("Dados de exemplo; nomes e telefones desfocados."),
-            endereco: "crm.arvisx.com.br",
+            endereco: "crm.easyconnectcg.com.br",
           }}
         />
 
@@ -929,7 +899,7 @@ export default async function HomePage() {
                 ))}
               </ul>
               <a className="btn secundario v2-extra-btn" href={LINKS.agendar}>
-                <span>{t("Falar com a Arvisx")}</span>
+                <span>{t("Falar com a EasyConnect")}</span>
               </a>
             </div>
             <div className="v2-rodape-planos">
@@ -940,7 +910,7 @@ export default async function HomePage() {
               ) : null}
               <p>
                 {t("Você configura os seus agentes. Quer agentes sob medida?")}{" "}
-                <a href="#agentes">{t("Conheça os Agentes Arvisx.")}</a>
+                <a href="#agentes">{t("Conheça os Agentes EasyConnect.")}</a>
               </p>
             </div>
           </div>
@@ -1005,10 +975,10 @@ export default async function HomePage() {
                 <p>{t(QUEM_CUIDA_DOS_AGENTES.itens[1].texto)}</p>
               </details>
               <details>
-                <summary>{t("O que são os Agentes Arvisx?")}</summary>
+                <summary>{t("O que são os Agentes EasyConnect?")}</summary>
                 <p>
-                  {t("São agentes de IA desenvolvidos pela nossa equipe depois de entender a sua operação, conectados à sua operação, no Arvisx CRM ou em outros sistemas. É um serviço contratado à parte, por reunião e proposta, e não depende de plano. Não é a Equipe pronta: ela traz quatro agentes padrão, que você instala sozinho no CRM.")}{" "}
-                  {t("Tudo começa com uma reunião de 30 minutos com o time Arvisx.")}{" "}
+                  {t("São agentes de IA desenvolvidos pela nossa equipe depois de entender a sua operação, conectados à sua operação, no EasyConnect CRM ou em outros sistemas. É um serviço contratado à parte, por reunião e proposta, e não depende de plano. Não é a Equipe pronta: ela traz quatro agentes padrão, que você instala sozinho no CRM.")}{" "}
+                  {t("Tudo começa com uma reunião de 30 minutos com o time EasyConnect.")}{" "}
                   {t("O escopo, o prazo e o valor são combinados na proposta. O nome do assistente é o que você quiser, e o agente se apresenta como assistente virtual.")}
                 </p>
               </details>
@@ -1027,15 +997,15 @@ export default async function HomePage() {
         <section className="faixa v2-ag" id="agentes">
           <div className="miolo">
             <div className="v2-ag-tx">
-              <p className="eyebrow">{t("Agentes Arvisx · Soluções sob medida")}</p>
+              <p className="eyebrow">{t("Agentes EasyConnect · Soluções sob medida")}</p>
               <h2>{t("Quer ir além do CRM? Agentes de IA feitos para a sua operação.")}</h2>
               <p>
-                <b>{t("Agentes Arvisx")}</b>{" "}
+                <b>{t("Agentes EasyConnect")}</b>{" "}
                 {t("são projetados do zero para o seu processo e podem trabalhar fora do CRM, nos sistemas que você já usa.")}
               </p>
             </div>
             <a className="btn primario" href={LINKS.agendar}>
-              {t("Agendar reunião com o time Arvisx")}
+              {t("Agendar reunião com o time EasyConnect")}
             </a>
           </div>
         </section>
@@ -1045,7 +1015,7 @@ export default async function HomePage() {
         <div className="miolo">
           <div className="colunas">
             <div className="marca-col">
-              <Image src="/marca/arvisx-crm-escuro.png" alt={marca.nome} width={715} height={85} />
+              <Image src="/marca/easyconnect-crm-escuro.png" alt={marca.nome} width={736} height={130} />
               <p>{t("Toda a sua operação de vendas e atendimento em um só CRM.")}</p>
             </div>
             <nav aria-label={t("Rodapé")}>
@@ -1053,7 +1023,7 @@ export default async function HomePage() {
               <a href="#crm">{t("O CRM")}</a>
               <a href="#chamadas">{t("Chamadas de voz e vídeo")}</a>
               <a href="#plano">{t("Preço")}</a>
-              <a href="#agentes">Agentes Arvisx</a>
+              <a href="#agentes">Agentes EasyConnect</a>
               <a href="#modelos">{t("Para quem é")}</a>
               <a href="#faq">{t("Perguntas frequentes")}</a>
             </nav>
@@ -1065,9 +1035,9 @@ export default async function HomePage() {
             </nav>
           </div>
           <div className="base">
-            <span>{t("Arvisx CRM — CRM de vendas e atendimento. © 2026 Arvisx AI. Todos os direitos reservados.")}</span>
+            <span>{t("EasyConnect CRM — CRM de vendas e atendimento. © 2026 EasyConnect. Todos os direitos reservados.")}</span>
             <span>
-              {t("Arvisx CRM é um produto da")} <a href={LINKS.site}>Arvisx AI</a>
+              {t("EasyConnect CRM é um produto da")} <a href={LINKS.site}>EasyConnect</a>
               {t(". O elo inteligente do seu ecossistema.")}
             </span>
           </div>
@@ -1228,7 +1198,7 @@ const SLIDES = [
       "Atendimento humano e IA no mesmo lugar",
     ],
     img: "inbox.webp",
-    alt: "Caixa de entrada compartilhada do Arvisx CRM",
+    alt: "Caixa de entrada compartilhada do EasyConnect CRM",
   },
   {
     aba: "Funis",
@@ -1361,20 +1331,6 @@ const MODELOS_DO_SETOR = [
 /** Quantos cartões de enfeite cada coluna do funil da demonstração mostra. */
 const CARTOES_POR_ETAPA = [3, 2, 2, 1] as const;
 
-/** As empresas do grupo que usam o CRM todos os dias (selos em public/img/landing/grupo). */
-const EMPRESAS_DO_GRUPO = [
-  { nome: "Você na Europa", area: "Imigração", img: "vne-selo.webp", largura: 336, altura: 333, quadrado: false },
-  { nome: "Vem de Visto", area: "Vistos", img: "vemdevisto-selo.webp", largura: 336, altura: 336, quadrado: true },
-  {
-    nome: "Perrotti Sociedade de Advogados",
-    area: "Advocacia",
-    img: "perrotti-selo.webp",
-    largura: 336,
-    altura: 338,
-    quadrado: false,
-  },
-] as const;
-
 /** Os três passos em cima dos cartões de plano (#como-funciona). */
 const PASSOS = [
   { titulo: "Crie a sua conta", texto: "Comece o teste grátis." },
@@ -1399,7 +1355,7 @@ const EM_TODOS_OS_PLANOS = [
 /**
  * Os pacotes extras de conversas com IA (decisão do dono em 22/12/2026). Texto
  * fixo da vitrine, como no protótipo: a venda do pacote é pela conversa com a
- * Arvisx, não há cadastro dele em `cobranca_planos`.
+ * EasyConnect, não há cadastro dele em `cobranca_planos`.
  */
 const PACOTES_EXTRAS = [
   { conversas: "+200", preco: "39 €" },

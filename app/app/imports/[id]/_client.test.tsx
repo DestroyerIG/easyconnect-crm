@@ -20,7 +20,7 @@ it("navega as linhas e preserva o filtro de conflitos", async () => {
       json: async () => ({
         data: {
           batch: { filename: "lista.csv", status: "done" },
-          rows: [{ id: String(page), row_number: page, status: "ok" }],
+          rows: [{ id: String(page), row_number: page, status: "success" }],
         },
         meta: { total: 45 },
       }),
@@ -33,7 +33,7 @@ it("navega as linhas e preserva o filtro de conflitos", async () => {
   await waitFor(() =>
     expect(fetchMock.mock.calls.some(([url]) => url.includes("page=2"))).toBe(true),
   );
-  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: "Já existem ou se repetem" }));
   await waitFor(() =>
     expect(
       fetchMock.mock.calls.some(

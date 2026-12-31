@@ -1,59 +1,48 @@
 "use client";
 /**
- * TAREFAS › PLANOS — onde o plano nasce, cresce e morre (#1752).
+ * TAREFAS › PLANOS — onde o plano nasce, cresce, é aplicado e morre (#1752).
  *
- * ═══ Por que esta tela existe ═══
- *
- * Sem ela, gravar um plano exigia editar `organizations.settings.task_plans`
- * à mão no banco: o motor já lia, mas ninguém numa VPS conseguia CADASTRAR.
- * A tela só fala com a rota `settings/task-plans`, que valida com o mesmo
- * `planosSchema` do motor — o que aparece aqui é exatamente o que
- * `apply_task_plan` vai aplicar, e o que não passa daqui jamais chega ao
- * settings.
- *
- * ═══ O que ela NÃO faz ═══
- *
- * Não aplica o plano a negócio nenhum: aplicar é ação de regra (ou do card do
- * lead, quando ele existir). Aqui se monta a sequência; quem dispara é quem
- * decide o momento — misturar os dois ensinaria o operador a aplicar plano na
- * mão e a confiar na marca de idempotência só metade das vezes.
+ * A tela fala com a rota `settings/task-plans`, que valida com o mesmo
+ * `planosSchema` do motor: o que aparece aqui é exatamente o que a ação de
+ * regra e o botão "Aplicar" vão criar.
  */
-import Link from "next/link";
-import { BarraDaSubtela } from "@/components/shell/BarraDaSubtela";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { CAMPO, Campo, MaisOpcoes, Segmento } from "@/components/tela/Campo";
+import { MaisDaLinha } from "@/components/tela/MaisDaLinha";
+import { QuadroDaTela } from "@/components/tela/QuadroDaTela";
+import { SecaoDaTela } from "@/components/tela/SecaoDaTela";
+import { TopoDaTela } from "@/components/tela/TopoDaTela";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { useT } from "@/hooks/i18n/useT";
 import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
 import { usePipelines } from "@/hooks/webhooks/useWebhookSources";
-import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
-import { randomId } from "@/lib/random-id";
-import { CaretLeft, DotsThree, PencilSimple, Plus, Stack, Trash } from "@/lib/ui/icons";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { camposDeDataDoNegocio } from "@/lib/leads/campos-do-funil";
+import { randomId } from "@/lib/random-id";
 import { LIMITES_DO_PLANO } from "@/lib/tarefas/limites-do-plano";
 import type { PassoDePlano, PlanoDeTarefas } from "@/lib/tarefas/plano";
 import type { PrazoDoPasso } from "@/lib/tarefas/prazo-relativo";
+import { explicarRecusaDoPlano, frasePrazoDoPasso } from "@/lib/tarefas/recusa-do-plano";
+import type { PrioridadeDaTarefa } from "@/lib/tarefas/tipos";
+import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
+
+import { AplicarPlano, CHAVE_DOS_PLANOS, usePlanosDeTarefa } from "../_components/AplicarPlano";
+
+const LISTA = "/app/tasks/planos";
 
 /**
  * A chave gravada (pela API) que nenhum funil declara, para o seletor mostrá-la como é.
@@ -70,19 +59,6 @@ function chaveOrfa(
   const campo = prazo.campo;
   return campos.some((c) => c.chave === campo) ? null : campo;
 }
-import { explicarRecusaDoPlano, frasePrazoDoPasso } from "@/lib/tarefas/recusa-do-plano";
-import { PRIORIDADES_DA_TAREFA, type PrioridadeDaTarefa } from "@/lib/tarefas/tipos";
-import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
-
-const CHAVE_DA_CONSULTA = ["settings", "task-plans"] as const;
-
-function rotuloDaPrioridade(t: (s: string) => string, p: string): string {
-  if (p === "low") return t("Baixa");
-  if (p === "high") return t("Alta");
-  if (p === "urgent") return t("Urgente");
-  return t("Média");
-}
-
 function novoPlano(): PlanoDeTarefas {
   return { id: randomId(), nome: "", descricao: null, passos: [novoPasso()] };
 }
@@ -112,44 +88,20 @@ function prazoNaTela(passo: PassoDePlano): PassoDePlano["prazo"] {
   return passo.prazo ?? { modo: "dias_a_partir_de_hoje", dias: passo.vence_em_dias ?? 0 };
 }
 
-/**
- * O prazo de um passo em UMA linha, para o resumo do plano.
- *
- * Campo de data aparece pelo NOME da chave porque é isso que o operador digita
- * e reconhece; o rótulo bonito do campo mora no funil (`pipelines.settings.fields`),
- * que esta tela não carrega — inventar o rótulo aqui seria mostrar um palpite.
- */
-function resumoDoPrazo(t: (s: string) => string, prazo: PassoDePlano["prazo"]): string {
-  if (prazo.modo === "dias_a_partir_de_hoje") {
-    return `${t("Vence em (dias)")} ${prazo.dias}`;
-  }
-  const dias = Math.abs(prazo.dias);
-  if (prazo.dias === 0) {
-    return t("Vence no dia do campo «{c}»").replace("{c}", prazo.campo);
-  }
-  return (prazo.dias < 0 ? t("{n} dia(s) antes do campo «{c}»") : t("{n} dia(s) depois do campo «{c}»"))
-    .replace("{n}", String(dias))
-    .replace("{c}", prazo.campo);
+/** O prazo do passo em poucas palavras, para o quadro do plano. */
+function resumoDoPrazo(t: (s: string) => string, prazo: PrazoDoPasso): string {
+  // O nome do campo mora no funil, que só a gerência lê: o quadro não mostra a chave interna.
+  if (prazo.modo === "campo_de_data") return t("conta de uma data do negócio");
+  if (prazo.dias === 0) return t("no mesmo dia");
+  if (prazo.dias === 1) return t("em 1 dia");
+  return t("em {n} dias").replace("{n}", String(prazo.dias));
 }
 
-/**
- * O resumo do plano no cartão, como no protótipo: "5 passos · de D+1 a D+30"
- * quando todos os prazos contam do dia em que o plano é aplicado; senão o
- * prazo do primeiro passo preso a um campo de data.
- */
-function resumoDoPlano(t: (s: string) => string, plano: PlanoDeTarefas): string {
-  const n = plano.passos.length;
-  const quantos = n === 1 ? t("1 passo") : t("{n} passos").replace("{n}", String(n));
-  const prazos = plano.passos.map((p) => prazoNaTela(p));
-  const presoACampo = prazos.find((p) => p.modo !== "dias_a_partir_de_hoje");
-  if (presoACampo) return `${quantos} · ${resumoDoPrazo(t, presoACampo)}`;
-  const dias = prazos.map((p) => p.dias);
-  if (dias.length === 0) return quantos;
-  const menor = Math.min(...dias);
-  const maior = Math.max(...dias);
-  return menor === maior
-    ? `${quantos} · D+${menor}`
-    : `${quantos} · ${t("de {a} a {b}").replace("{a}", `D+${menor}`).replace("{b}", `D+${maior}`)}`;
+/** O título guarda {{contact.name}} e {{lead.title}}; fora do campo, eles viram palavras. */
+function tituloLegivel(t: (s: string) => string, titulo: string): string {
+  return titulo
+    .replaceAll("{{contact.name}}", () => t("(nome do cliente)"))
+    .replaceAll("{{lead.title}}", () => t("(nome do negócio)"));
 }
 
 /**
@@ -176,42 +128,44 @@ export function camposDeDataDosFunis(
   }));
 }
 
-export function PlanosDeTarefa() {
+export function PlanosDeTarefa({
+  planoAberto,
+  podeGerir = true,
+  podeAplicar = true,
+}: {
+  /** O plano aberto para editar, ou "novo". Ausente = a lista. */
+  planoAberto?: string;
+  /** `manager`+: criar, editar e excluir. */
+  podeGerir?: boolean;
+  /** `agent`+: aplicar a um negócio. */
+  podeAplicar?: boolean;
+}) {
   const t = useT();
   const qc = useQueryClient();
-  const [rascunho, setRascunho] = useState<PlanoDeTarefas | null>(null);
+  const router = useRouter();
   const [erro, setErro] = useState<string | null>(null);
+  const [aplicando, setAplicando] = useState<PlanoDeTarefas | null>(null);
+  const [excluindo, setExcluindo] = useState<PlanoDeTarefas | null>(null);
 
-  const q = useQuery({
-    queryKey: CHAVE_DA_CONSULTA,
-    queryFn: async () =>
-      (await apiClient.get<{ data: { planos: PlanoDeTarefas[] } }>(
-        "/api/v1/settings/task-plans",
-      )).data,
-  });
-
+  const q = usePlanosDeTarefa();
   const salvar = useMutation({
     mutationFn: async (planos: PlanoDeTarefas[]) =>
-      (
-        await apiClient.patch<{ data: { planos: PlanoDeTarefas[] } }>(
-          "/api/v1/settings/task-plans",
-          { planos },
-        )
-      ).data,
+      (await apiClient.patch<{ data: { planos: PlanoDeTarefas[] } }>("/api/v1/settings/task-plans", { planos })).data,
     onSuccess: (saved) => {
-      // Each PATCH replaces the whole list. Start the next edit from the
-      // confirmed response, even if the background refresh stalls or fails.
-      qc.setQueryData(CHAVE_DA_CONSULTA, saved);
-      // Fechar aqui e não em `guardar`: a mutação é assíncrona, e ler
-      // `isError` logo após `mutate()` mediria o estado do turno ANTERIOR.
+      // Cada PATCH troca a lista inteira: a próxima edição parte da resposta
+      // confirmada, mesmo que a releitura demore ou falhe.
+      qc.setQueryData(CHAVE_DOS_PLANOS, saved);
       setErro(null);
-      setRascunho(null);
-      void qc.invalidateQueries({ queryKey: CHAVE_DA_CONSULTA });
+      setExcluindo(null);
+      void qc.invalidateQueries({ queryKey: CHAVE_DOS_PLANOS });
+      if (planoAberto) router.push(LISTA);
     },
     // O 422 diz QUAL campo passou do teto; "Dados inválidos." sozinho não
     // deixava a pessoa saber o que corrigir.
-    onError: (e: Error) =>
-      setErro((e instanceof ApiError ? explicarRecusaDoPlano(e.details, t) : null) ?? e.message),
+    onError: (e: Error) => {
+      setExcluindo(null);
+      setErro((e instanceof ApiError ? explicarRecusaDoPlano(e.details, t) : null) ?? e.message);
+    },
   });
 
   // O PATCH substitui a lista INTEIRA. Sem a lista lida (carregando ou com erro),
@@ -220,8 +174,8 @@ export function PlanosDeTarefa() {
   const listaLida = q.data !== undefined;
   const planos = q.data?.planos ?? [];
 
-  function guardar() {
-    if (!rascunho || !listaLida || salvar.isPending) return;
+  function guardar(rascunho: PlanoDeTarefas) {
+    if (!listaLida || salvar.isPending) return;
     const nome = rascunho.nome.trim();
     if (!nome) {
       setErro(t("Dê um nome ao plano."));
@@ -282,419 +236,409 @@ export function PlanosDeTarefa() {
     salvar.mutate(planos.filter((p) => p.id !== plano.id));
   }
 
-  return (
-    <div className="w-full space-y-4 lg:space-y-6">
-      {/* Cabeçalho do protótipo: volta para Tarefas, título, frase e Novo plano. */}
-      {/* Celular (protótipo `mobile-novo`, `#/tarefas/planos`): a barra da
-          sub-tela da casca no lugar do "‹ Tarefas" e do título; Novo plano
-          fica preso embaixo, na zona do polegar. */}
-      <BarraDaSubtela voltar={{ href: "/app/tasks", rotulo: t("Tarefas") }} titulo={t("Planos de tarefa")} />
-      <div className="max-lg:hidden">
-        <Link
-          href="/app/tasks"
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-sm px-2 text-sm font-semibold text-text hover:bg-surface-elevated"
-        >
-          <CaretLeft size={14} weight="bold" aria-hidden />
-          {t("Tarefas")}
-        </Link>
+  const aviso = erro ? (
+    <p role="alert" className="quina-p bg-error-bg px-4 py-3 text-error-fg">
+      {erro}
+    </p>
+  ) : null;
+  const semLista = q.isError ? (
+    <QuadroDaTela role="alert">
+      <p className="mb-3">
+        {t(
+          "Não foi possível carregar os planos. Para não apagar os que já existem, criar e salvar ficam desativados até a lista carregar.",
+        )}
+      </p>
+      <Button type="button" variant="outline" onClick={() => void q.refetch()}>
+        {t("Tentar de novo")}
+      </Button>
+    </QuadroDaTela>
+  ) : (
+    <div role="status" aria-label={t("Carregando…")} className="grid gap-[18px] md:grid-cols-3">
+      {[1, 2, 3].map((i) => (
+        <Skeleton key={i} className="quina h-56 w-full" />
+      ))}
+    </div>
+  );
+
+  if (planoAberto && podeGerir) {
+    const achado = planos.find((p) => p.id === planoAberto);
+    if (listaLida && (achado || planoAberto === "novo")) {
+      return (
+        <Editor key={planoAberto} inicial={achado} aviso={aviso} aoGuardar={guardar} ocupado={salvar.isPending} />
+      );
+    }
+    return (
+      <div className="grid gap-[18px]">
+        <TopoDaTela titulo={t("Plano de tarefas")} voltar={{ href: LISTA, nome: t("Planos de tarefa") }} />
+        {listaLida ? <QuadroDaTela titulo={t("Este plano não existe mais")} /> : semLista}
       </div>
+    );
+  }
 
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight max-lg:sr-only lg:text-4xl lg:leading-[1.05]">{t("Planos de tarefa")}</h1>
-          <p className="mt-1.5 text-sm text-muted-foreground lg:text-base">
-            {t(
-              "Monte a sequência uma vez; a ação Aplicar um plano de tarefas aplica o plano ao lead.",
-            )}
-          </p>
-        </div>
-        <Button
-          type="button"
-          disabled={!listaLida || salvar.isPending}
-          className="max-lg:fixed max-lg:right-4 max-lg:bottom-[calc(max(var(--rodape-ocupado,0px),env(safe-area-inset-bottom,0px))+12px)] max-lg:z-30 max-lg:shadow-md"
-          onClick={() => {
-            setErro(null);
-            setRascunho(novoPlano());
-          }}
-        >
-          <Plus size={16} weight="bold" aria-hidden />
-          {t("Novo plano")}
-        </Button>
-      </header>
-
-      {erro && !rascunho ? (
-        <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm">
-          {erro}
-        </p>
-      ) : null}
-
-      {/* Protótipo: o plano abre numa gaveta larga, "Plano de tarefa". */}
-      <Sheet
-        open={rascunho !== null}
-        onOpenChange={(aberto) => {
-          if (!aberto) {
-            setRascunho(null);
-            setErro(null);
-          }
-        }}
+  return (
+    <div className="grid gap-[18px]">
+      <TopoDaTela
+        titulo={t("Planos de tarefa")}
+        frase={t("Monte a sequência uma vez e aplique a cada negócio.")}
+        voltar={{ href: "/app/tasks", nome: t("Tarefas") }}
       >
-        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-2xl">
-          <SheetHeader>
-            <SheetTitle>{t("Plano de tarefa")}</SheetTitle>
-          </SheetHeader>
-          {erro ? (
-            <p role="alert" className="mx-4 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm">
-              {erro}
-            </p>
-          ) : null}
-          {rascunho ? (
-            <div className="px-4 pb-4">
-              <Editor
-                plano={rascunho}
-                onChange={setRascunho}
-                onCancelar={() => {
-                  setRascunho(null);
-                  setErro(null);
-                }}
-                onGuardar={guardar}
-                ocupado={salvar.isPending || !listaLida}
-              />
-            </div>
-          ) : null}
-        </SheetContent>
-      </Sheet>
-
-      {q.isLoading ? <Skeleton className="h-40 w-full" /> : null}
-
-      {q.isError && !listaLida ? (
-        <Card role="alert" className="space-y-2 p-4 text-sm">
-          <p>
-            {t(
-              "Não foi possível carregar os planos. Para não apagar os que já existem, criar e salvar ficam desativados até a lista carregar.",
-            )}
-          </p>
-          <Button type="button" variant="outline" onClick={() => void q.refetch()}>
-            {t("Tentar de novo")}
+        {podeGerir ? (
+          <Button
+            type="button"
+            disabled={!listaLida || salvar.isPending}
+            onClick={() => {
+              setErro(null);
+              router.push(`${LISTA}?plano=novo`);
+            }}
+          >
+            {t("Novo plano")}
           </Button>
-        </Card>
-      ) : null}
+        ) : null}
+      </TopoDaTela>
 
-      {listaLida && planos.length === 0 && !rascunho ? (
-        <Card className="p-4 text-sm text-muted-foreground">
-          {t("Nenhum plano cadastrado ainda.")}
-        </Card>
-      ) : null}
+      {aviso}
 
-      {/* Os planos em grade, como no protótipo: ícone, nome, o resumo
-          ("5 passos · de D+1 a D+30") e o menu "…" com Editar e Excluir. A
-          descrição e os passos por extenso moram no Editar. */}
-      {planos.length > 0 ? (
-        <div className="grid gap-3 sm:grid-cols-[repeat(auto-fill,minmax(270px,1fr))]">
+      {!listaLida ? (
+        semLista
+      ) : planos.length === 0 ? (
+        <QuadroDaTela
+          titulo={t("Nenhum plano ainda")}
+          frase={t("Um plano junta as tarefas que se repetem em todo negócio, já com prazo e responsável.")}
+        />
+      ) : (
+        <div className="grid items-start gap-[18px] md:grid-cols-2 lg:grid-cols-3">
           {planos.map((plano) => (
-            <Card key={plano.id} className="flex items-start gap-3 p-4">
-              <span className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-muted">
-                <Stack size={18} aria-hidden />
-              </span>
-              <div className="min-w-0 flex-1">
-                <h2 className="break-words font-display text-[15px] leading-[1.35] font-[650]">{plano.nome}</h2>
-                <p className="break-words text-[13px] leading-[1.45] text-text-subtle">{resumoDoPlano(t, plano)}</p>
-              </div>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button type="button" variant="ghost" size="icon" aria-label={t("Ações do plano")}>
-                    <DotsThree size={18} weight="bold" aria-hidden />
+            <QuadroDaTela key={plano.id} titulo={plano.nome} data-testid={`plano-${plano.id}`}>
+              {plano.descricao ? <p className="mb-2 text-text-muted wrap-anywhere">{plano.descricao}</p> : null}
+              <ol className="mb-4 list-decimal space-y-1.5 pl-5">
+                {plano.passos.map((passo, i) => (
+                  <li key={i} className="wrap-anywhere">
+                    {tituloLegivel(t, passo.titulo)}{" "}
+                    <span className="text-sm text-text-muted">{resumoDoPrazo(t, prazoNaTela(passo))}</span>
+                  </li>
+                ))}
+              </ol>
+              <div className="flex items-center gap-2.5">
+                {podeAplicar ? (
+                  <Button size="sm" variant="outline" className="max-md:flex-1" onClick={() => setAplicando(plano)}>
+                    {t("Aplicar")}
                   </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem
-                    disabled={salvar.isPending}
-                    onSelect={() => {
-                      setErro(null);
-                      setRascunho({
-                        ...plano,
-                        descricao: plano.descricao,
-                        passos: plano.passos.map((p) => ({ ...p, prazo: prazoNaTela(p) })),
-                      });
-                    }}
-                  >
-                    <PencilSimple size={16} aria-hidden />
-                    {t("Editar")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem className="text-error" disabled={salvar.isPending} onSelect={() => excluir(plano)}>
-                    <Trash size={16} aria-hidden />
-                    {t("Excluir")}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </Card>
+                ) : null}
+                {podeGerir ? (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="max-md:flex-1"
+                      disabled={salvar.isPending}
+                      onClick={() => {
+                        setErro(null);
+                        router.push(`${LISTA}?plano=${encodeURIComponent(plano.id)}`);
+                      }}
+                    >
+                      {t("Editar")}
+                    </Button>
+                    <div className="ml-auto">
+                      <MaisDaLinha
+                        rotulo={t("Ações de {nome}").replace("{nome}", () => plano.nome)}
+                        itens={[{ nome: t("Excluir plano"), perigo: true, aoEscolher: () => setExcluindo(plano) }]}
+                      />
+                    </div>
+                  </>
+                ) : null}
+              </div>
+            </QuadroDaTela>
           ))}
         </div>
-      ) : null}
+      )}
+
+      {aplicando ? <AplicarPlano plano={aplicando} aoFechar={() => setAplicando(null)} /> : null}
+
+      <AlertDialog open={excluindo !== null} onOpenChange={(v) => !v && setExcluindo(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("Excluir este plano?")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("“{nome}” sai da lista. As tarefas que ele já criou continuam nos negócios.").replace(
+                "{nome}",
+                () => excluindo?.nome ?? "",
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("Cancelar")}</AlertDialogCancel>
+            <Button
+              variant="destructive"
+              disabled={salvar.isPending}
+              onClick={() => {
+                if (excluindo) excluir(excluindo);
+              }}
+            >
+              {salvar.isPending ? t("Excluindo…") : t("Excluir plano")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
 
 function Editor({
-  plano,
-  onChange,
-  onCancelar,
-  onGuardar,
+  inicial,
+  aviso,
+  aoGuardar,
   ocupado,
 }: {
-  plano: PlanoDeTarefas;
-  onChange: (p: PlanoDeTarefas) => void;
-  onCancelar: () => void;
-  onGuardar: () => void;
+  /** Ausente = plano novo. */
+  inicial?: PlanoDeTarefas;
+  aviso: React.ReactNode;
+  aoGuardar: (plano: PlanoDeTarefas) => void;
   ocupado: boolean;
 }) {
   const t = useT();
+  const [plano, setPlano] = useState<PlanoDeTarefas>(() => inicial ?? novoPlano());
   const { data: members } = useAssignableMembers(true);
-
-  // O editor nunca lê `passo.prazo` cru: o plano pode ter vindo do servidor no
-  // formato antigo (`vence_em_dias`, sem `prazo`), e o seletor precisa abrir no
-  // modo de sempre em vez de estourar.
-  const passos = plano.passos.map((p) => ({ ...p, prazo: prazoNaTela(p) }));
   const { data: funisRes, isLoading: carregandoFunis } = usePipelines();
   const camposDeData = camposDeDataDosFunis(funisRes?.data ?? []);
 
+  // O editor nunca lê `passo.prazo` cru: o plano pode ter vindo do servidor no
+  // formato antigo (`vence_em_dias`, sem `prazo`).
+  const passos = plano.passos.map((p) => ({ ...p, prazo: prazoNaTela(p) }));
+
   function mudarPasso(indice: number, campo: Partial<PassoDePlano>) {
-    onChange({
-      ...plano,
-      passos: plano.passos.map((p, i) => (i === indice ? { ...p, ...campo } : p)),
-    });
+    setPlano((atual) => ({
+      ...atual,
+      passos: atual.passos.map((p, i) => (i === indice ? { ...p, ...campo } : p)),
+    }));
   }
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-1">
-        <Label htmlFor="plano-nome">{t("Nome do plano")}</Label>
-        <Input
-          id="plano-nome"
-          value={plano.nome}
-          onChange={(e) => onChange({ ...plano, nome: e.target.value })}
-          placeholder={t("Proposta enviada")}
-          maxLength={LIMITES_DO_PLANO.nome}
-        />
-      </div>
-
-      <div className="space-y-1">
-        <Label htmlFor="plano-descricao">{t("Descrição (opcional)")}</Label>
-        <Textarea
-          id="plano-descricao"
-          value={plano.descricao ?? ""}
-          onChange={(e) => onChange({ ...plano, descricao: e.target.value })}
-          maxLength={LIMITES_DO_PLANO.descricao}
-          aria-describedby="plano-descricao-contador"
-        />
-        <p id="plano-descricao-contador" className="text-right text-xs text-muted-foreground">
-          {(plano.descricao ?? "").length}/{LIMITES_DO_PLANO.descricao}
-        </p>
-      </div>
-
-      <div className="space-y-3">
-        <h3 className="text-sm font-medium">{t("Passos do plano")}</h3>
-        {passos.map((passo, indice) => (
-          <div key={indice} className="space-y-2 rounded-md border p-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-medium">
-                {t("Passo")} {indice + 1}
-              </span>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() =>
-                  onChange({ ...plano, passos: plano.passos.filter((_, i) => i !== indice) })
-                }
-              >
-                {t("Remover passo")}
-              </Button>
-            </div>
-
-            <div className="space-y-1">
-              <Label htmlFor={`passo-titulo-${indice}`}>{t("Título")}</Label>
-              <Input
-                id={`passo-titulo-${indice}`}
-                value={passo.titulo}
-                onChange={(e) => mudarPasso(indice, { titulo: e.target.value })}
-                placeholder={t("Ligar para {{contact.name}} sobre {{lead.title}}")}
-                maxLength={LIMITES_DO_PLANO.tituloDoPasso}
-              />
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-3">
-              {/*
-                O PRAZO tem duas réguas (#4717 item 4). A de sempre conta os dias
-                da APLICAÇÃO do plano; a nova conta da DATA DE UM CAMPO do card —
-                é ela que faz "cobrar 7 dias antes da viagem" valer para todo
-                negócio, cada um com a sua data. O passo continua um só: quem lê
-                o JSON vê `prazo.modo` decidindo de onde o número conta.
-              */}
-              <div className="min-w-0 space-y-1">
-                <Label htmlFor={`passo-modo-${indice}`}>{t("O prazo conta de")}</Label>
-                <Select
-                  value={passo.prazo.modo}
-                  onValueChange={(v) =>
-                    mudarPasso(indice, {
-                      // Trocar de régua ZERA o número: 7 dias antes (-7) e 7
-                      // dias depois (7) são números opostos, e herdar o antigo
-                      // inverteria o prazo sem ninguém pedir.
-                      prazo:
-                        v === "dias_a_partir_de_hoje"
-                          ? { modo: "dias_a_partir_de_hoje", dias: 0 }
-                          : { modo: "campo_de_data", campo: "", dias: 0 },
-                    })
-                  }
-                >
-                  <SelectTrigger id={`passo-modo-${indice}`}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="dias_a_partir_de_hoje">{t("Do dia em que o plano é aplicado")}</SelectItem>
-                    <SelectItem value="campo_de_data">{t("De um campo de data do card")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {passo.prazo.modo === "campo_de_data" ? (
-                <div className="min-w-0 space-y-1">
-                  <Label htmlFor={`passo-campo-${indice}`}>{t("Campo de data")}</Label>
-                  {/*
-                    Lista, não chave digitada: quem monta o plano não sabe a
-                    chave interna do campo, e uma letra trocada virava tarefa sem
-                    prazo, em silêncio. Os campos são os de DATA do NEGÓCIO de
-                    todos os funis — o plano vale para qualquer card —, como no
-                    editor da ação "Gravar a data do atendimento num campo do negócio".
-                  */}
-                  <Select
-                    value={passo.prazo.campo}
-                    onValueChange={(v) =>
-                      mudarPasso(indice, {
-                        prazo: { modo: "campo_de_data", campo: v, dias: passo.prazo.dias },
-                      })
-                    }
-                    disabled={carregandoFunis}
-                  >
-                    <SelectTrigger id={`passo-campo-${indice}`}>
-                      <SelectValue placeholder={t("Escolha o campo")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {camposDeData.map((campo) => (
-                        <SelectItem key={campo.chave} value={campo.chave}>
-                          {campo.rotulo}
-                        </SelectItem>
-                      ))}
-                      {/* Plano gravado pela API com uma chave que nenhum funil declara:
-                          mostrada como é, para a pessoa ver e trocar — sumir com
-                          ela deixaria o seletor vazio sem dizer por quê. */}
-                      {chaveOrfa(passo.prazo, camposDeData, carregandoFunis) ? (
-                        <SelectItem value={passo.prazo.campo}>
-                          {t("«{c}» (não está em nenhum funil)").replace("{c}", passo.prazo.campo)}
-                        </SelectItem>
-                      ) : null}
-                    </SelectContent>
-                  </Select>
-                  {!carregandoFunis && camposDeData.length === 0 ? (
-                    <p role="alert" className="text-xs text-destructive">
-                      {t("Nenhum funil tem campo de data do negócio. Crie um nas configurações do funil.")}
-                    </p>
-                  ) : null}
-                </div>
-              ) : null}
-
-              <div className="min-w-0 space-y-1">
-                <Label htmlFor={`passo-prazo-${indice}`}>
-                  {passo.prazo.modo === "campo_de_data" ? t("Dias antes (-) ou depois (+)") : t("Vence em (dias)")}
-                </Label>
-                <Input
-                  id={`passo-prazo-${indice}`}
-                  type="number"
-                  min={passo.prazo.modo === "campo_de_data" ? -LIMITES_DO_PLANO.venceEmDias : 0}
-                  max={LIMITES_DO_PLANO.venceEmDias}
-                  step={1}
-                  value={passo.prazo.dias}
-                  onChange={(e) =>
-                    mudarPasso(indice, {
-                      prazo:
-                        passo.prazo.modo === "campo_de_data"
-                          ? { modo: "campo_de_data", campo: passo.prazo.campo, dias: Number(e.target.value) }
-                          : { modo: "dias_a_partir_de_hoje", dias: Number(e.target.value) },
-                    })
-                  }
-                />
-              </div>
-
-              <div className="space-y-1">
-                <Label>{t("Prioridade")}</Label>
-                <Select
-                  value={passo.prioridade}
-                  onValueChange={(v) => mudarPasso(indice, { prioridade: v as PrioridadeDaTarefa })}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder={rotuloDaPrioridade(t, passo.prioridade)} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PRIORIDADES_DA_TAREFA.map((p) => (
-                      <SelectItem key={p} value={p}>
-                        {rotuloDaPrioridade(t, p)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-1">
-                <Label>{t("Atribuir a")}</Label>
-                <Select
-                  value={
-                    typeof passo.atribuir_a === "object" ? passo.atribuir_a.usuario_id : "dono_do_lead"
-                  }
-                  onValueChange={(v) =>
-                    mudarPasso(indice, {
-                      atribuir_a: v === "dono_do_lead" ? "dono_do_lead" : { usuario_id: v },
-                    })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder={t("Dono do negócio")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="dono_do_lead">{t("Dono do negócio")}</SelectItem>
-                    {(members ?? []).map((m) => (
-                      <SelectItem key={m.user_id} value={m.user_id}>
-                        {rotuloDoMembro(m, t)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </div>
-        ))}
-
+    <form
+      className="grid gap-[18px]"
+      onSubmit={(e) => {
+        e.preventDefault();
+        aoGuardar(plano);
+      }}
+    >
+      <TopoDaTela
+        titulo={inicial?.nome ?? t("Novo plano")}
+        frase={t("A sequência de tarefas que você aplica a um negócio.")}
+        voltar={{ href: LISTA, nome: t("Planos de tarefa") }}
+      >
         <Button
           type="button"
           variant="outline"
           disabled={plano.passos.length >= LIMITES_DO_PLANO.passos}
-          onClick={() => onChange({ ...plano, passos: [...plano.passos, novoPasso()] })}
+          onClick={() => setPlano((p) => ({ ...p, passos: [...p.passos, novoPasso()] }))}
         >
           {t("Adicionar passo")}
         </Button>
-      </div>
-
-      <p className="text-xs text-muted-foreground">
-        {t(
-          "O que é salvo aqui é o que o editor de regras oferece na ação Aplicar um plano de tarefas.",
-        )}
-      </p>
-
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onCancelar}>
-          {t("Cancelar")}
-        </Button>
-        <Button type="button" onClick={onGuardar} disabled={ocupado}>
+        <Button type="submit" disabled={ocupado}>
           {ocupado ? t("Salvando…") : t("Salvar plano")}
         </Button>
-      </div>
-    </div>
+      </TopoDaTela>
+
+      {aviso}
+
+      <SecaoDaTela titulo={t("Plano")} frase={t("Ele também pode ser aplicado sozinho, por uma automação.")}>
+        <Campo nome={t("Nome")} para="plano-nome">
+          <input
+            id="plano-nome"
+            className={CAMPO}
+            value={plano.nome}
+            onChange={(e) => setPlano((p) => ({ ...p, nome: e.target.value }))}
+            placeholder={t("Ex.: primeira consulta")}
+            maxLength={LIMITES_DO_PLANO.nome}
+          />
+        </Campo>
+        <Campo
+          nome={t("Para que serve")}
+          para="plano-descricao"
+          opcional
+          ajuda={
+            (plano.descricao ?? "").length > LIMITES_DO_PLANO.descricao - 60
+              ? t("{n} de {max} letras")
+                  .replace("{n}", String((plano.descricao ?? "").length))
+                  .replace("{max}", String(LIMITES_DO_PLANO.descricao))
+              : undefined
+          }
+        >
+          <textarea
+            id="plano-descricao"
+            rows={1}
+            className={`${CAMPO} field-sizing-content max-h-40 resize-none`}
+            value={plano.descricao ?? ""}
+            onChange={(e) => setPlano((p) => ({ ...p, descricao: e.target.value }))}
+            maxLength={LIMITES_DO_PLANO.descricao}
+          />
+        </Campo>
+      </SecaoDaTela>
+
+      {passos.map((passo, indice) => {
+        const { prazo } = passo;
+        const doCampo = prazo.modo === "campo_de_data";
+        const orfa = chaveOrfa(prazo, camposDeData, carregandoFunis);
+        return (
+          <SecaoDaTela
+            key={indice}
+            testId={`passo-${indice + 1}`}
+            titulo={`${indice + 1}. ${tituloLegivel(t, passo.titulo).trim() || t("Novo passo")}`}
+            frase={
+              passos.length > 1 ? (
+                <button
+                  type="button"
+                  className="min-h-9 rounded-sm font-semibold text-cta-forte underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden max-md:min-h-11"
+                  aria-label={t("Remover o passo {n}").replace("{n}", String(indice + 1))}
+                  onClick={() => setPlano((p) => ({ ...p, passos: p.passos.filter((_, i) => i !== indice) }))}
+                >
+                  {t("Remover passo")}
+                </button>
+              ) : undefined
+            }
+          >
+            <Campo nome={t("O que precisa ser feito")} para={`passo-titulo-${indice}`}>
+              <input
+                id={`passo-titulo-${indice}`}
+                className={CAMPO}
+                value={passo.titulo}
+                onChange={(e) => mudarPasso(indice, { titulo: e.target.value })}
+                placeholder={t("Ex.: confirmar horário")}
+                maxLength={LIMITES_DO_PLANO.tituloDoPasso}
+              />
+            </Campo>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Campo
+                nome={doCampo ? t("Quantos dias antes ou depois") : t("Vence em quantos dias")}
+                para={`passo-prazo-${indice}`}
+                ajuda={doCampo ? t("Use -7 para sete dias antes da data.") : undefined}
+              >
+                <input
+                  id={`passo-prazo-${indice}`}
+                  type="number"
+                  className={CAMPO}
+                  min={doCampo ? -LIMITES_DO_PLANO.venceEmDias : 0}
+                  max={LIMITES_DO_PLANO.venceEmDias}
+                  step={1}
+                  value={prazo.dias}
+                  onChange={(e) => mudarPasso(indice, { prazo: { ...prazo, dias: Number(e.target.value) } })}
+                />
+              </Campo>
+              <Campo nome={t("Quem faz")} para={`passo-quem-${indice}`}>
+                <select
+                  id={`passo-quem-${indice}`}
+                  className={CAMPO}
+                  value={typeof passo.atribuir_a === "object" ? passo.atribuir_a.usuario_id : "dono_do_lead"}
+                  onChange={(e) =>
+                    mudarPasso(indice, {
+                      atribuir_a:
+                        e.target.value === "dono_do_lead" ? "dono_do_lead" : { usuario_id: e.target.value },
+                    })
+                  }
+                >
+                  <option value="dono_do_lead">{t("Responsável do negócio")}</option>
+                  {(members ?? []).map((m) => (
+                    <option key={m.user_id} value={m.user_id}>
+                      {rotuloDoMembro(m, t)}
+                    </option>
+                  ))}
+                  {/* Quem saiu da equipe continua visível: sem isto o seletor mostraria outra pessoa. */}
+                  {members &&
+                  typeof passo.atribuir_a === "object" &&
+                  !members.some((m) => m.user_id === (passo.atribuir_a as { usuario_id: string }).usuario_id) ? (
+                    <option value={passo.atribuir_a.usuario_id}>{t("Fora da equipe")}</option>
+                  ) : null}
+                </select>
+              </Campo>
+            </div>
+            <Segmento<PrioridadeDaTarefa>
+              nome={t("Prioridade")}
+              valor={passo.prioridade}
+              aoMudar={(v) => mudarPasso(indice, { prioridade: v })}
+              opcoes={[
+                { valor: "medium", nome: t("Média") },
+                { valor: "low", nome: t("Baixa") },
+                { valor: "high", nome: t("Alta") },
+                { valor: "urgent", nome: t("Urgente") },
+              ]}
+            />
+            <MaisOpcoes aberto={doCampo || undefined}>
+              {/* Trocar de régua ZERA o número: -7 e 7 são prazos opostos, e
+                  herdar o antigo inverteria o prazo sem ninguém pedir. */}
+              <Campo nome={t("O prazo conta de")} para={`passo-modo-${indice}`}>
+                <select
+                  id={`passo-modo-${indice}`}
+                  className={CAMPO}
+                  value={prazo.modo}
+                  onChange={(e) =>
+                    mudarPasso(indice, {
+                      prazo:
+                        e.target.value === "campo_de_data"
+                          ? { modo: "campo_de_data", campo: "", dias: 0 }
+                          : { modo: "dias_a_partir_de_hoje", dias: 0 },
+                    })
+                  }
+                >
+                  <option value="dias_a_partir_de_hoje">{t("Do dia em que o plano é aplicado")}</option>
+                  <option value="campo_de_data">{t("De uma data do negócio")}</option>
+                </select>
+              </Campo>
+              {prazo.modo === "campo_de_data" ? (
+                <Campo
+                  nome={t("Qual data")}
+                  para={`passo-campo-${indice}`}
+                  ajuda={
+                    !carregandoFunis && camposDeData.length === 0 ? (
+                      <span role="alert" className="text-error-fg">
+                        {t("Nenhum funil tem campo de data do negócio. Crie um nas configurações do funil.")}
+                      </span>
+                    ) : undefined
+                  }
+                >
+                  {/* Lista, não chave digitada: uma letra trocada virava tarefa sem prazo, em silêncio. */}
+                  <select
+                    id={`passo-campo-${indice}`}
+                    className={CAMPO}
+                    value={prazo.campo}
+                    disabled={carregandoFunis}
+                    onChange={(e) =>
+                      mudarPasso(indice, { prazo: { modo: "campo_de_data", campo: e.target.value, dias: prazo.dias } })
+                    }
+                  >
+                    <option value="">{t("Escolha o campo")}</option>
+                    {camposDeData.map((campo) => (
+                      <option key={campo.chave} value={campo.chave}>
+                        {campo.rotulo}
+                      </option>
+                    ))}
+                    {/* Chave gravada pela API que nenhum funil declara: aparece como é, para a pessoa trocar. */}
+                    {orfa ? (
+                      <option value={orfa}>{t("«{c}» (não está em nenhum funil)").replace("{c}", () => orfa)}</option>
+                    ) : null}
+                  </select>
+                </Campo>
+              ) : null}
+              <div className="flex flex-wrap gap-2.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => mudarPasso(indice, { titulo: `${passo.titulo.trimEnd()} {{contact.name}}`.trimStart() })}
+                >
+                  {t("Pôr o nome do cliente na tarefa")}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => mudarPasso(indice, { titulo: `${passo.titulo.trimEnd()} {{lead.title}}`.trimStart() })}
+                >
+                  {t("Pôr o nome do negócio na tarefa")}
+                </Button>
+              </div>
+            </MaisOpcoes>
+          </SecaoDaTela>
+        );
+      })}
+    </form>
   );
 }

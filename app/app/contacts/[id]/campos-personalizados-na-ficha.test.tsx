@@ -106,7 +106,7 @@ function abrirFicha(customFields: Record<string, unknown>) {
   contato = { ...BASE, custom_fields: customFields };
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const comQuery = (ui: ReactNode) => <QueryClientProvider client={qc}>{ui}</QueryClientProvider>;
-  render(comQuery(<ContactDetailClient contactId="c-1" />));
+  render(comQuery(<ContactDetailClient contactId="c-1" abaInicial="dados" />));
   // Controle de vacuidade: a ficha renderizou, então as ausências abaixo são
   // ausências de verdade, e não de uma tela que não montou.
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Joana");
@@ -178,12 +178,10 @@ describe("os campos personalizados na ficha do contato", () => {
     expect(screen.queryByText("Campos personalizados")).toBeNull();
   });
 
-  it("quem edita vê os campos no cartão, com o valor gravado, mesmo sem nada preenchido", () => {
+  it("quem edita vê a mesma leitura; a edição é em Editar contato", () => {
     ORG.role = "admin";
     abrirFicha({ profissao: "Dentista" });
-    const secao = secaoDosCampos();
-    expect(secao).not.toBeNull();
-    expect((screen.getByLabelText(/Profissão/) as HTMLInputElement).value).toBe("Dentista");
-    expect(screen.getByLabelText(/Data de retorno/)).toBeInTheDocument();
+    expect(rotulosDasLinhas(secaoDosCampos() as HTMLElement)).toEqual(["Profissão"]);
+    expect(screen.queryByLabelText(/Profissão/)).toBeNull();
   });
 });

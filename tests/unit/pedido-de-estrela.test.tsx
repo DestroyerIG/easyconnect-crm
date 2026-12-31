@@ -16,10 +16,10 @@ const NOME_DO_REVENDEDOR = { name: "Acme CRM", logoUrl: null };
 const LOGO_DO_REVENDEDOR = { name: DEFAULT_APP_NAME, logoUrl: "https://cdn.acme.test/logo.png" };
 
 describe("quem vê o pedido de estrela", () => {
-  // ArvisX: o pedido de estrela do upstream fica desligado (regra d5b7391e84,
+  // EasyConnect: o pedido de estrela do upstream fica desligado (regra d5b7391e84,
   // "instalação sem upstream por padrão"): nem o dono da instalação, com a marca
   // do produto nos dois níveis, recebe endereço. Os casos abaixo seguem valendo.
-  it("na ArvisX nem o dono da instalação, com a marca do produto, recebe o pedido", () => {
+  it("na EasyConnect nem o dono da instalação, com a marca do produto, recebe o pedido", () => {
     expect(
       enderecoDoPedidoDeEstrela({
         adminDaPlataforma: true,

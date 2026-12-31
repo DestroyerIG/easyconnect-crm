@@ -242,7 +242,7 @@ describe("cadastro com endereço", () => {
     expect(corpoDoPost).toMatchObject({ zip_code: "12345678" });
   });
 
-  it("resposta que chega depois de Cancelar não cai no próximo cadastro", async () => {
+  it("resposta que chega depois de fechar não cai no próximo cadastro", async () => {
     const soltarCep = segurarCep();
     const user = userEvent.setup();
     envolver(<JanelaDoCadastro />);
@@ -250,7 +250,7 @@ describe("cadastro com endereço", () => {
     await user.type(screen.getByLabelText("CEP"), "80000-000");
     await user.tab();
     await waitFor(() => expect(chamadasDeCep).toBe(1));
-    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByLabelText("CEP")).not.toBeInTheDocument());
 
     soltarCep();

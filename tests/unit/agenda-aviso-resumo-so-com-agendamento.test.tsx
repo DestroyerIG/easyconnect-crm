@@ -76,7 +76,7 @@ describe("resumo só quando houver agendamento — a tela", () => {
     montar(estado());
     expect(interruptor().getAttribute("aria-checked")).toBe("false");
 
-    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
     await waitFor(() => expect(salvar).toHaveBeenCalledTimes(1));
     expect(salvar.mock.calls[0]![0]).toMatchObject({ resumo_so_com_agendamento: false });
   });
@@ -86,7 +86,7 @@ describe("resumo só quando houver agendamento — a tela", () => {
     fireEvent.click(interruptor());
     expect(interruptor().getAttribute("aria-checked")).toBe("true");
 
-    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
     await waitFor(() => expect(salvar).toHaveBeenCalledTimes(1));
     expect(salvar.mock.calls[0]![0]).toMatchObject({ ligado: true, resumo_so_com_agendamento: true });
   });
@@ -101,7 +101,7 @@ describe("resumo só quando houver agendamento — a tela", () => {
     expect(interruptor().hasAttribute("disabled")).toBe(true);
     expect(interruptor().getAttribute("aria-checked")).toBe("false");
 
-    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
     await waitFor(() => expect(salvar).toHaveBeenCalledTimes(1));
     expect(salvar.mock.calls[0]![0]).toMatchObject({ ligado: false, resumo_so_com_agendamento: true });
   });

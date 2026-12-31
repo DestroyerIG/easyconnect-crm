@@ -9,13 +9,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import { MagnifyingGlass } from "@/lib/ui/icons";
 
-/**
- * `K.card` do protótipo: `.card.card--pad.stack` com o título (`.card__title`,
- * 16px/650 na fonte de título) e a ação na mesma linha, e o subtítulo
- * (`.small.muted`, 8px mais perto do título) logo abaixo. Diferente do
- * `CartaoDaTela` (que tem o `.card__head` com borda), este é o cartão que as
- * telas da operação usam no protótipo.
- */
+/** O quadro com título das telas. */
 export function CartaoDoKit({
   titulo,
   subtitulo,
@@ -35,8 +29,8 @@ export function CartaoDoKit({
   return (
     <section
       className={cn(
-        "grid gap-4 rounded-md border border-border bg-surface",
-        semRecuo ? "overflow-hidden" : "p-5",
+        "quina grid gap-3 border border-border bg-surface shadow-sm",
+        semRecuo ? "overflow-hidden" : "px-4 py-[18px] md:px-6 md:py-[22px]",
         className,
       )}
       {...resto}
@@ -44,14 +38,14 @@ export function CartaoDoKit({
       {titulo || acao ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
           {titulo ? (
-            <h2 className="font-display text-base font-[650] leading-[1.2]">{titulo}</h2>
+            <h2 className="font-display text-[23px] leading-[1.15] font-semibold">{titulo}</h2>
           ) : (
             <span />
           )}
           {acao}
         </div>
       ) : null}
-      {subtitulo ? <p className="-mt-2 text-[13px] text-text-subtle">{subtitulo}</p> : null}
+      {subtitulo ? <p className="-mt-1 text-text-muted">{subtitulo}</p> : null}
       {children}
     </section>
   );

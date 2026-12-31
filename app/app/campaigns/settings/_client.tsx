@@ -1,300 +1,201 @@
 "use client";
 /**
- * Configuração de campanhas — as três coisas que valem para TODAS elas.
+ * Regras das campanhas: o que vale para TODAS elas, em três abas.
  *
- * ═══ Por que uma tela e não três ═══
- *
- * "Cadê a tela de configuração das campanhas?" foi a pergunta que a criou. Três
- * telas separadas (padrões, textos, exclusões) seriam três lugares para
- * procurar, e a pessoa que pergunta isso está procurando UM. O que as une é o
- * escopo: nada aqui pertence a uma campanha, tudo vale para a próxima também.
- *
- * ═══ O que NÃO está aqui, e onde está ═══
- *
- * A proteção do NÚMERO — intervalo, janela, teto diário e aquecimento — vive em
- * Conexões › Proteção de envio, porque protege o número inteiro, inclusive o
- * que o agente manda. Esta tela guarda o padrão da CAMPANHA, e campanha só sabe
- * ir mais devagar que o número. O link está escrito na própria seção: mandar
- * alguém procurar é o mesmo defeito que criou esta tela.
+ * A proteção do NÚMERO (ritmo, janela, teto e aquecimento) vive em Conexões ›
+ * Proteção de envio, porque vale para tudo que sai por ele. Aqui fica o padrão
+ * da campanha, que só sabe ir mais devagar que o número.
  */
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
+import { AbasDaTela } from "@/components/tela/AbasDaTela";
+import { CAMPO, Campo, MaisOpcoes } from "@/components/tela/Campo";
+import { SecaoDaTela } from "@/components/tela/SecaoDaTela";
+import { TopoDaTela } from "@/components/tela/TopoDaTela";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  useApagarTexto,
-  useConfiguracaoDeCampanhas,
-  useExclusoes,
-  useExcluirNumero,
-  useSalvarConfiguracao,
-  useSalvarTexto,
-  useTextosSalvos,
-  useTirarDaExclusao,
-} from "@/hooks/campanhas/useConfiguracao";
+import { useConfiguracaoDeCampanhas, useSalvarConfiguracao } from "@/hooks/campanhas/useConfiguracao";
 import { useT } from "@/hooks/i18n/useT";
-import { useTelefoneExemplo } from "@/hooks/contacts/useTelefoneExemplo";
-import { CabecalhoDaTela, VoltarPara } from "@/components/operacao/kit";
-import { BarraDaSubtela } from "@/components/shell/BarraDaSubtela";
+import type { ConfiguracaoDeCampanhas as Padroes } from "@/lib/campanhas/configuracao";
 
 import { JanelaDeEnvio, janelaIncompleta } from "../_components/JanelaDeEnvio";
+import { NaoEnviarPara } from "./_components/NaoEnviarPara";
+import { TextosSalvos } from "./_components/TextosSalvos";
+
+type Aba = "ritmo" | "textos" | "fora";
+
+const FORMULARIO = "regras-das-campanhas";
 
 export function ConfiguracaoDeCampanhas() {
   const t = useT();
+  const [aba, setAba] = useState<Aba>("ritmo");
+  const [texto, setTexto] = useState<{ id?: string } | null>(null);
+  const [incluindo, setIncluindo] = useState(false);
+  const padroes = useConfiguracaoDeCampanhas();
+  const salvar = useSalvarConfiguracao();
+  const [incompleta, setIncompleta] = useState(false);
+
   return (
-    <div className="mx-auto max-w-[860px] space-y-6">
-      {/* Celular (protótipo `mobile-novo`): a barra da sub-tela da casca no
-          lugar do "‹ Voltar" e do título grande. */}
-      <BarraDaSubtela voltar={{ href: "/app/campaigns", rotulo: t("Campanhas") }} titulo={t("Configuração de campanhas")} />
-      <div className="max-lg:hidden">
-        <VoltarPara href="/app/campaigns" rotulo={t("Campanhas")} />
-      </div>
-      <CabecalhoDaTela
-        className="max-lg:[&_h1]:sr-only"
-        titulo={t("Configuração de campanhas")}
-        subtitulo={t("O que vale para todas as campanhas, e não para uma só.")}
+    <div className="grid gap-5 md:gap-[22px]">
+      <TopoDaTela
+        titulo={t("Regras das campanhas")}
+        frase={t("O que vale para todas elas.")}
+        voltar={{ href: "/app/campaigns", nome: t("Campanhas") }}
+      >
+        {aba === "ritmo" ? (
+          <Button type="submit" form={FORMULARIO} disabled={!padroes.data || salvar.isPending || incompleta}>
+            {salvar.isPending ? t("Salvando…") : t("Salvar alterações")}
+          </Button>
+        ) : aba === "textos" ? (
+          <Button onClick={() => setTexto({})}>{t("Novo texto")}</Button>
+        ) : (
+          <Button onClick={() => setIncluindo(true)}>{t("Incluir contato")}</Button>
+        )}
+      </TopoDaTela>
+
+      <AbasDaTela
+        rotulo={t("Regras das campanhas")}
+        abas={[
+          { id: "ritmo", nome: t("Ritmo e horário") },
+          { id: "textos", nome: t("Textos salvos") },
+          { id: "fora", nome: t("Não enviar para") },
+        ]}
+        atual={aba}
+        aoMudar={setAba}
       />
 
-      <Padroes />
-      <TextosSalvos />
-      <ListaDeExclusao />
+      {/* Escondida, e não desmontada: trocar de aba não apaga o que foi digitado. */}
+      <div hidden={aba !== "ritmo"}>
+        {padroes.data ? (
+          <RitmoEHorario
+            inicial={padroes.data.configuracao}
+            salvo={salvar.isSuccess && !salvar.isPending}
+            aoMudarJanela={setIncompleta}
+            aoSalvar={(c) => salvar.mutate(c)}
+          />
+        ) : padroes.isError ? (
+          <p role="alert" className="text-error-fg">
+            {t("Não consegui abrir as regras.")}{" "}
+            <button type="button" className="font-semibold underline" onClick={() => void padroes.refetch()}>
+              {t("Tentar de novo")}
+            </button>
+          </p>
+        ) : (
+          <Skeleton className="h-64 w-full" />
+        )}
+      </div>
+      {aba === "textos" && <TextosSalvos aberto={texto} aoAbrir={setTexto} />}
+      {aba === "fora" && <NaoEnviarPara incluindo={incluindo} aoIncluir={setIncluindo} />}
     </div>
   );
 }
 
-function Padroes() {
-  const t = useT();
-  const q = useConfiguracaoDeCampanhas();
-  const salvar = useSalvarConfiguracao();
-  const [atribuicao, setAtribuicao] = useState("");
-  const [intervalo, setIntervalo] = useState("");
-  const [intervaloMax, setIntervaloMax] = useState("");
-  const [tetoDia, setTetoDia] = useState("");
-  const [tetoHora, setTetoHora] = useState("");
-  const [janela, setJanela] = useState({ inicio: "", fim: "" });
-  const [carregado, setCarregado] = useState(false);
-
-  useEffect(() => {
-    const c = q.data?.configuracao;
-    if (!c || carregado) return;
-    setAtribuicao(String(c.atribuicao_horas));
-    setIntervalo(txt(c.intervalo_segundos));
-    setIntervaloMax(txt(c.intervalo_max_segundos));
-    setTetoDia(txt(c.teto_diario));
-    setTetoHora(txt(c.teto_horario));
-    setJanela({ inicio: txt(c.janela_inicio_hora), fim: txt(c.janela_fim_hora) });
-    setCarregado(true);
-  }, [q.data, carregado]);
-
-  if (q.isLoading || !carregado) return <Skeleton className="h-64 w-full" />;
-
-  return (
-    <Card className="space-y-4 rounded-md p-5">
-      <div>
-        <h2 className="font-display text-lg font-semibold leading-tight">{t("Padrões desta organização")}</h2>
-        <p className="text-sm text-muted-foreground">
-          {t("Campo vazio significa herdar o número. Toda campanha nova nasce com estes valores e pode ficar mais devagar, nunca mais rápida.")}
-        </p>
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="atribuicao">{t("Contar como resposta até (horas depois do envio)")}</Label>
-        <Input
-          id="atribuicao"
-          type="number"
-          min={1}
-          max={720}
-          value={atribuicao}
-          onChange={(e) => setAtribuicao(e.target.value)}
-        />
-        <p className="text-sm text-muted-foreground">
-          {t("Uma mensagem que chega depois desse prazo é conversa nova, não resposta à campanha. Isso muda o número de respostas que a tela mostra, inclusive das campanhas já enviadas.")}
-        </p>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Campo id="p-intervalo" rotulo={t("Intervalo mínimo entre mensagens (segundos)")} valor={intervalo} onChange={setIntervalo} />
-        <Campo id="p-intervalo-max" rotulo={t("Intervalo máximo (segundos, opcional)")} valor={intervaloMax} onChange={setIntervaloMax} />
-        <Campo id="p-dia" rotulo={t("Máximo por dia")} valor={tetoDia} onChange={setTetoDia} />
-        <Campo id="p-hora" rotulo={t("Máximo por hora")} valor={tetoHora} onChange={setTetoHora} />
-        <div />
-        <JanelaDeEnvio prefixo="p" valor={janela} onChange={setJanela} />
-      </div>
-
-      <p className="text-sm text-muted-foreground">
-        {t("A proteção do número — ritmo, janela e aquecimento que valem para tudo que sai por ele — fica em")}{" "}
-        <Link href="/app/connections" className="underline">
-          {t("Conexões › Proteção de envio")}
-        </Link>
-        .
-      </p>
-
-      <div className="flex items-center gap-3">
-        <Button
-          size="sm"
-          disabled={salvar.isPending || janelaIncompleta(janela)}
-          onClick={() =>
-            salvar.mutate({
-              atribuicao_horas: Number(atribuicao) || 72,
-              intervalo_segundos: num(intervalo),
-              intervalo_max_segundos: num(intervalo) !== null ? num(intervaloMax) : null,
-              teto_diario: num(tetoDia),
-              teto_horario: num(tetoHora),
-              janela_inicio_hora: num(janela.inicio),
-              janela_fim_hora: num(janela.fim),
-            })
-          }
-        >
-          {salvar.isPending ? t("Salvando…") : t("Salvar padrões")}
-        </Button>
-        {salvar.isSuccess && !salvar.isPending && (
-          <span className="text-sm text-success-fg">{t("Padrões salvos.")}</span>
-        )}
-      </div>
-    </Card>
-  );
-}
-
-function TextosSalvos() {
-  const t = useT();
-  const q = useTextosSalvos();
-  const salvar = useSalvarTexto();
-  const apagar = useApagarTexto();
-  const [nome, setNome] = useState("");
-  const [corpo, setCorpo] = useState("");
-
-  return (
-    <Card className="space-y-4 rounded-md p-5">
-      <div>
-        <h2 className="font-display text-lg font-semibold leading-tight">{t("Textos salvos")}</h2>
-        <p className="text-sm text-muted-foreground">
-          {t("Copy que você reusa entre campanhas. Mudar um texto aqui não muda mensagem que já foi preparada nem que já foi enviada.")}
-        </p>
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="t-nome">{t("Nome")}</Label>
-        <Input id="t-nome" value={nome} onChange={(e) => setNome(e.target.value)} placeholder={t("Ex.: Primeiro contato — produtor")} />
-        <Label htmlFor="t-corpo">{t("Texto")}</Label>
-        <Textarea id="t-corpo" rows={4} value={corpo} onChange={(e) => setCorpo(e.target.value)} />
-        <Button
-          size="sm"
-          disabled={nome.trim() === "" || corpo.trim() === "" || salvar.isPending}
-          onClick={async () => {
-            await salvar.mutateAsync({ name: nome.trim(), body: corpo.trim() });
-            setNome("");
-            setCorpo("");
-          }}
-        >
-          {salvar.isPending ? t("Salvando…") : t("Salvar texto")}
-        </Button>
-      </div>
-
-      <div className="divide-y divide-border">
-        {(q.data ?? []).map((texto) => (
-          <div key={texto.id} className="flex items-start justify-between gap-3 py-2">
-            <div className="min-w-0">
-              <p className="font-medium">{texto.name}</p>
-              <p className="truncate text-sm text-muted-foreground">{texto.body}</p>
-            </div>
-            <Button size="sm" variant="outline" disabled={apagar.isPending} onClick={() => apagar.mutate(texto.id)}>
-              {t("Apagar")}
-            </Button>
-          </div>
-        ))}
-        {(q.data ?? []).length === 0 && !q.isLoading && (
-          <p className="py-2 text-sm text-muted-foreground">{t("Nenhum texto salvo ainda.")}</p>
-        )}
-      </div>
-    </Card>
-  );
-}
-
-function ListaDeExclusao() {
-  const t = useT();
-  const telefoneExemplo = useTelefoneExemplo();
-  const q = useExclusoes();
-  const excluir = useExcluirNumero();
-  const tirar = useTirarDaExclusao();
-  const [telefone, setTelefone] = useState("");
-  const [motivo, setMotivo] = useState("");
-
-  return (
-    <Card className="space-y-4 rounded-md p-5">
-      <div>
-        <h2 className="font-display text-lg font-semibold leading-tight">{t("Lista de exclusão")}</h2>
-        <p className="text-sm text-muted-foreground">
-          {t("Números que nenhuma campanha alcança. Diferente de quem pediu para parar: aqui o atendimento continua normal se a pessoa escrever — isto é uma decisão sua, não dela.")}
-        </p>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-2">
-          <Label htmlFor="x-tel">{t("Telefone com DDI e DDD")}</Label>
-          <Input id="x-tel" value={telefone} onChange={(e) => setTelefone(e.target.value)} placeholder={telefoneExemplo} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="x-motivo">{t("Motivo (opcional)")}</Label>
-          <Input id="x-motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
-        </div>
-      </div>
-      <Button
-        size="sm"
-        disabled={telefone.trim() === "" || excluir.isPending}
-        onClick={async () => {
-          await excluir.mutateAsync({ address: telefone.trim(), reason: motivo.trim() || null });
-          setTelefone("");
-          setMotivo("");
-        }}
-      >
-        {excluir.isPending ? t("Salvando…") : t("Excluir das campanhas")}
-      </Button>
-
-      <div className="divide-y divide-border">
-        {(q.data ?? []).map((e) => (
-          <div key={e.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-            <span>
-              {/* Só os últimos dígitos: o número inteiro não volta do servidor. */}
-              {t("termina em")} {e.address_tail ?? "—"}
-              {e.reason ? ` · ${e.reason}` : ""}
-            </span>
-            <Button size="sm" variant="outline" disabled={tirar.isPending} onClick={() => tirar.mutate(e.id)}>
-              {t("Tirar da lista")}
-            </Button>
-          </div>
-        ))}
-        {(q.data ?? []).length === 0 && !q.isLoading && (
-          <p className="py-2 text-sm text-muted-foreground">{t("Nenhum número excluído.")}</p>
-        )}
-      </div>
-    </Card>
-  );
-}
-
-function Campo({
-  id,
-  rotulo,
-  valor,
-  onChange,
+function RitmoEHorario({
+  inicial,
+  salvo,
+  aoMudarJanela,
+  aoSalvar,
 }: {
-  id: string;
-  rotulo: string;
-  valor: string;
-  onChange: (v: string) => void;
+  inicial: Padroes;
+  salvo: boolean;
+  aoMudarJanela: (incompleta: boolean) => void;
+  aoSalvar: (padroes: Padroes) => void;
 }) {
+  const t = useT();
+  const [v, setV] = useState({
+    porHora: txt(inicial.teto_horario),
+    porDia: txt(inicial.teto_diario),
+    pausa: txt(inicial.intervalo_segundos),
+    pausaMaxima: txt(inicial.intervalo_max_segundos),
+    prazo: txt(inicial.atribuicao_horas),
+  });
+  const [janela, setJanela] = useState({ inicio: txt(inicial.janela_inicio_hora), fim: txt(inicial.janela_fim_hora) });
+  const [mexeu, setMexeu] = useState(false);
+  // O que já veio pela metade do banco também trava o salvar.
+  const [avisada, setAvisada] = useState(false);
+  if (!avisada) {
+    setAvisada(true);
+    if (janelaIncompleta(janela)) queueMicrotask(() => aoMudarJanela(true));
+  }
+
+  const numero = (campo: keyof typeof v, nome: string, extra: { max?: number; ajuda?: string; vazio?: string } = {}) => (
+    <Campo nome={nome} para={`p-${campo}`} ajuda={extra.ajuda}>
+      <input
+        id={`p-${campo}`}
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={extra.max}
+        className={CAMPO}
+        value={v[campo]}
+        placeholder={extra.vazio}
+        onChange={(e) => {
+          setMexeu(true);
+          setV({ ...v, [campo]: e.target.value });
+        }}
+      />
+    </Campo>
+  );
+
   return (
-    <div className="space-y-2">
-      <Label htmlFor={id}>{rotulo}</Label>
-      <Input id={id} type="number" min={0} value={valor} onChange={(e) => onChange(e.target.value)} />
-    </div>
+    <form
+      id={FORMULARIO}
+      className="grid gap-3.5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (janelaIncompleta(janela)) return;
+        setMexeu(false);
+        aoSalvar({
+          atribuicao_horas: Number(v.prazo) || 72,
+          intervalo_segundos: num(v.pausa),
+          intervalo_max_segundos: num(v.pausa) !== null ? num(v.pausaMaxima) : null,
+          teto_diario: num(v.porDia),
+          teto_horario: num(v.porHora),
+          janela_inicio_hora: num(janela.inicio),
+          janela_fim_hora: num(janela.fim),
+        });
+      }}
+    >
+      <SecaoDaTela titulo={t("Ritmo")} frase={t("Números novos começam devagar.")}>
+        {numero("porHora", t("Mensagens por hora"), { vazio: t("O ritmo do número") })}
+        {numero("pausa", t("Pausa mínima entre mensagens (segundos)"), { vazio: t("O ritmo do número") })}
+        <MaisOpcoes>
+          {numero("pausaMaxima", t("Pausa máxima entre mensagens (segundos)"), {
+            ajuda: t("Com ela, cada envio espera um tempo diferente entre a mínima e a máxima."),
+          })}
+          {numero("porDia", t("Mensagens por dia"), { vazio: t("O ritmo do número") })}
+          {numero("prazo", t("Contar como resposta até (horas depois do envio)"), {
+            max: 720,
+            ajuda: t("Depois desse prazo é conversa nova. Muda também as respostas das campanhas já enviadas."),
+          })}
+        </MaisOpcoes>
+        <p className="text-sm text-text-muted">
+          {t("Em branco, vale o ritmo do número. Uma campanha pode ir mais devagar, nunca mais rápido.")}{" "}
+          <Link href="/app/connections" className="font-semibold text-cta-forte underline underline-offset-4">
+            {t("Ver a proteção do número")}
+          </Link>
+        </p>
+      </SecaoDaTela>
+      <SecaoDaTela titulo={t("Horário")} frase={t("Fora dele, nada sai.")}>
+        <JanelaDeEnvio
+          prefixo="p"
+          valor={janela}
+          onChange={(nova) => {
+            setMexeu(true);
+            setJanela(nova);
+            aoMudarJanela(janelaIncompleta(nova));
+          }}
+        />
+      </SecaoDaTela>
+      <p role="status" className="min-h-6 text-text-muted">
+        {salvo && !mexeu ? t("Alterações salvas.") : null}
+      </p>
+    </form>
   );
 }
 
-function txt(valor: number | null): string {
+function txt(valor: number | null | undefined): string {
   return valor === null || valor === undefined ? "" : String(valor);
 }
 

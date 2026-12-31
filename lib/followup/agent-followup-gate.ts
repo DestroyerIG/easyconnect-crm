@@ -369,7 +369,7 @@ export function createSupabaseFollowupGateDb(admin: SupabaseClient): FollowupGat
         if (set.size > 0) byAgent.set(row.agent_id, set);
       }
       // Agente da Equipe de IA pronta numa empresa cujo plano não a libera não
-      // arma follow-up (ArvisX, 9808). Sai DAQUI, da única leitura de "quem tem
+      // arma follow-up (EasyConnect, 9808). Sai DAQUI, da única leitura de "quem tem
       // follow-up ligado": todo chamador do portão passa a concordar sem saber
       // da regra. Nada é desligado no agente — voltar ao plano volta a armar.
       if (byAgent.size > 0) {

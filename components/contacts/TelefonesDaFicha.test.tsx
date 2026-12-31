@@ -10,13 +10,13 @@
  *    mentir, e é o que a sabotagem do PR derruba.
  * 2. Erro da API SEM mensagem: cai no texto local — que agora não fala em DDD e
  *    não contradiz o E.164.
- * 3. "Tornar principal" num extra COM rótulo troca direto, sem aviso de
+ * 3. "Usar como principal" num extra COM rótulo troca direto, sem aviso de
  *    descarte: desde a 9354 o principal guarda rótulo (`contacts.phone_label`)
  *    e ele acompanha o número. Um aviso de perda que não acontece faria a
  *    pessoa cancelar sem motivo — medido na prova de tela do #4249.
  * 4. O caminho feliz de adicionar telefone continua igual.
  */
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -46,18 +46,6 @@ vi.mock("@/hooks/contacts/useRemoverTelefone", () => ({
 vi.mock("@/hooks/contacts/useTornarTelefonePrincipal", () => ({
   useTornarTelefonePrincipal: () => deps.tornar(),
 }));
-
-// Polyfills que o Radix Select exige e o jsdom não tem (mesmo padrão de
-// components/contacts/BarraDeContatosEmLote.test.tsx).
-window.HTMLElement.prototype.scrollIntoView = vi.fn();
-window.HTMLElement.prototype.hasPointerCapture = vi.fn(() => false);
-window.HTMLElement.prototype.setPointerCapture = vi.fn();
-window.HTMLElement.prototype.releasePointerCapture = vi.fn();
-globalThis.ResizeObserver = class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-};
 
 import { TelefonesDaFicha } from "./TelefonesDaFicha";
 
@@ -103,7 +91,7 @@ async function adicionarNumero(numero: string) {
   const user = userEvent.setup();
   await user.click(screen.getByRole("button", { name: "Adicionar telefone" }));
   await user.type(screen.getByLabelText("Número"), numero);
-  await user.click(screen.getByRole("button", { name: "Salvar" }));
+  await user.click(screen.getByRole("button", { name: "Salvar telefone" }));
 }
 
 describe("TelefonesDaFicha — a mensagem do servidor chega à tela (#4242)", () => {
@@ -148,20 +136,22 @@ describe("TelefonesDaFicha — a mensagem do servidor chega à tela (#4242)", ()
   });
 });
 
-describe("TelefonesDaFicha — 'Tornar principal' com rótulo (#4242)", () => {
+describe("TelefonesDaFicha — 'Usar como principal' com rótulo (#4242)", () => {
   it("troca direto, sem aviso de descarte: o rótulo acompanha o número", async () => {
     const tornar = vi.fn().mockResolvedValue({});
+    const editar = vi.fn().mockResolvedValue({});
+    deps.editarExtra.mockReturnValue(mutacao(editar));
     deps.tornar.mockReturnValue(mutacao(tornar));
 
     render(<TelefonesDaFicha contato={ficha(true)} podeEditar />);
     const user = userEvent.setup();
 
-    // O "⋯" do extra (o 2º da lista: o principal vem antes).
-    const menus = screen.getAllByRole("button", { name: "Ações do telefone" });
-    await user.click(menus[1]!);
-    await user.click(screen.getByRole("menuitem", { name: "Tornar principal" }));
+    await user.click(within(screen.getByTestId("telefone-p-casa")).getByRole("button"));
+    await user.click(screen.getByRole("switch", { name: /Usar como principal/ }));
+    await user.click(screen.getByRole("button", { name: "Salvar telefone" }));
 
     expect(tornar).toHaveBeenCalledWith("p-casa");
+    expect(editar).toHaveBeenCalledWith({ phoneId: "p-casa", type: "fixo", whatsapp: "nao_sei", label: "casa" });
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByText(/descartad/)).toBeNull();
   });

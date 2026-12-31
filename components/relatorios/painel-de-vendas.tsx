@@ -4,7 +4,7 @@
  * O PAINEL DE VENDAS — Análise › Vendas.
  *
  * Uma tela só para "quanto vendi", montada como painel (protótipo aprovado
- * `docs/arvisx/prototipo/dashboards/vendas.html`, kit `@/components/painel`):
+ * `docs/easyconnect/prototipo/dashboards/vendas.html`, kit `@/components/painel`):
  * o filtro com os atalhos de período à vista, quatro números (Valor vendido em
  * destaque; Vendas e Valor vendido com a mini-curva do MESMO gráfico), o
  * gráfico do período e, logo abaixo, os rankings em barras e a lista das vendas

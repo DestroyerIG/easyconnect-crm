@@ -242,7 +242,7 @@ describe("a sugestão que veio depois de uma versão barrada avisa no painel (do
     expect(aviso.textContent).toMatch(/sem apoio no material de referência/);
     expect(aviso.textContent).not.toMatch(/CONTRADIZ/);
     // A sugestão continua oferecida: o aviso informa, não tira o botão.
-    expect(screen.getByRole("button", { name: "Aprovar e enviar" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Enviar assim" })).toBeTruthy();
   });
 
   it("CONTROLE: pendente sem código não mostra aviso nenhum", async () => {
@@ -297,7 +297,7 @@ describe("a sugestão que veio depois de uma versão barrada avisa no painel (do
 
 describe("o aviso da versão barrada não manda agir nem afirma o que não sabe (doc 234)", () => {
   /**
-   * Em "pendente" a sugestão está oferecida com "Aprovar e enviar": o `texto` do
+   * Em "pendente" a sugestão está oferecida com "Enviar assim": o `texto` do
    * veto ("Nada foi enviado — ... gere de novo") contradiz o botão logo abaixo.
    * E o rascunho grava só `impediments[0]`: a barrada pode ter sido OUTRA
    * mensagem da rodada, então o aviso não afirma que este texto é a reescrita.
@@ -374,7 +374,7 @@ describe("o painel mostra o TIPO do veto e só o primeiro que barrou (#2975)", (
  * Na rodada de fidelidade o campo de feedback tinha ficado só no modal de
  * rejeitar, e quem aprovava perdia como dizer à IA o que melhorar. Ele voltou
  * na revisão aberta por "Editar" (o protótipo não desenha campo no bloco da
- * sugestão), e vai como `feedback` no MESMO POST do "Aprovar e enviar".
+ * sugestão), e vai como `feedback` no MESMO POST do "Enviar assim".
  */
 describe("aprovar a sugestão leva o comentário opcional junto", () => {
   const pendente = () =>
@@ -391,7 +391,7 @@ describe("aprovar a sugestão leva o comentário opcional junto", () => {
     fireEvent.change(screen.getByLabelText("Feedback para a próxima sugestão"), {
       target: { value: "  Ofereça sempre dois horários.  " },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Aprovar e enviar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enviar assim" }));
 
     await waitFor(() => expect(deps.post).toHaveBeenCalledTimes(1));
     expect(deps.post).toHaveBeenCalledWith("/api/v1/ai/replies/d1", {
@@ -406,7 +406,7 @@ describe("aprovar a sugestão leva o comentário opcional junto", () => {
     deps.post.mockResolvedValue({ data: {} });
     montar([pendente()]);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Aprovar e enviar" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Enviar assim" }));
 
     await waitFor(() => expect(deps.post).toHaveBeenCalledTimes(1));
     expect(deps.post).toHaveBeenCalledWith("/api/v1/ai/replies/d1", {

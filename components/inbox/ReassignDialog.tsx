@@ -253,7 +253,7 @@ export function ReassignDialog({
           <DialogTitle>{t("Transferir conversa")}</DialogTitle>
           <DialogDescription>
             {t(
-              "A transferência é imediata: o atendente escolhido vira o responsável agora e a mudança fica registrada no histórico.",
+              "A pessoa vira responsável na hora.",
             )}
           </DialogDescription>
         </DialogHeader>
@@ -282,7 +282,7 @@ export function ReassignDialog({
         {abaAtual === "fila" && (
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="transferir-fila">{t("Transferir para a fila")}</Label>
+              <Label htmlFor="transferir-fila">{t("Mover para a fila")}</Label>
               <Select value={sectorId} onValueChange={setSectorId}>
                 <SelectTrigger id="transferir-fila" className="w-full" data-testid="select-fila">
                   <SelectValue placeholder={t("Escolha a fila")} />
@@ -377,11 +377,11 @@ export function ReassignDialog({
         {abaAtual === "atendente" && (
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="reassign-target">{t("Transferir para")}</Label>
+            <Label htmlFor="reassign-target">{t("Para quem")}</Label>
             <Select value={toUserId} onValueChange={setToUserId}>
               <SelectTrigger id="reassign-target" className="w-full">
                 <SelectValue
-                  placeholder={members.isLoading ? t("Carregando atendentes…") : t("Escolha o atendente")}
+                  placeholder={members.isLoading ? t("Carregando atendentes…") : t("Escolha a pessoa")}
                 />
               </SelectTrigger>
               <SelectContent>
@@ -415,7 +415,7 @@ export function ReassignDialog({
             )}
             {negocio && destino && previa.isSuccess && negocio.leva && (
               <p className="text-xs text-muted-foreground" role="status" data-testid="aviso-negocio-acompanha">
-                {t("O negócio aberto deste contato vai junto com a conversa.")}
+                {t("O negócio do cliente vai junto.")}
               </p>
             )}
             {negocio && destino && previa.isSuccess && !negocio.leva && (
@@ -423,8 +423,8 @@ export function ReassignDialog({
                 {donoDoNegocio === null
                   ? // Card sem responsável humano (ou com um agente de IA): não
                     // há "outro atendente" a nomear, e dizer que há seria falso.
-                    t("O negócio aberto deste contato fica onde está — a conversa vai sem ele.")
-                  : t("O negócio aberto deste contato continua com {nome} — a conversa vai sem ele.").replace(
+                    t("O negócio do cliente fica onde está.")
+                  : t("O negócio do cliente continua com {nome}.").replace(
                       "{nome}",
                       nomeDeQuemFica,
                     )}
@@ -445,7 +445,7 @@ export function ReassignDialog({
               id="reassign-reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder={t("Ex.: cliente pediu falar com o financeiro")}
+              placeholder={t("Ex.: quer falar com o financeiro")}
               maxLength={500}
               rows={2}
             />
@@ -497,7 +497,7 @@ export function ReassignDialog({
         )}
 
         <DialogFooter>
-          <Button variant="ghost" onClick={() => close(false)}>
+          <Button variant="outline" onClick={() => close(false)}>
             {t("Cancelar")}
           </Button>
           {abaAtual === "fila" ? (
@@ -508,7 +508,7 @@ export function ReassignDialog({
             >
               {moverParaFila.isPending || liberarResponsavel.isPending
                 ? t("Movendo…")
-                : t("Transferir para a fila")}
+                : t("Mover para a fila")}
             </Button>
           ) : abaAtual === "numero" ? (
             <Button

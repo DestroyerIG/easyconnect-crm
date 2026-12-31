@@ -124,9 +124,8 @@ export function filtersFromParams(
     status:
       status === "open" || status === "won" || status === "lost" || status === "all"
         ? status
-        : // Fidelidade ao protótipo: o filtro Status começa em "Abertos".
-          // "Todos" é pedido explícito (`?status=all`).
-          "open",
+        : // Sem parâmetro o quadro mostra tudo: a fita soma também o que foi ganho.
+          "all",
     tag: tag ?? undefined,
     // Um `modo` fora dos dois vira `e`, e não erro: a URL é deep-link e não
     // resposta de API. O `z.enum` do servidor recusa (422) porque ali o
@@ -144,8 +143,8 @@ export function filtersFromParams(
 export function filtersToParams(f: LeadFilters): string {
   const p = new URLSearchParams();
   if (f.owner && f.owner !== "any") p.set("owner", f.owner);
-  // "Abertos" é o padrão (sem parâmetro); "Todos" vai escrito.
-  if (f.status && f.status !== "open") p.set("status", f.status);
+  // "Todos" é o padrão (sem parâmetro).
+  if (f.status && f.status !== "all") p.set("status", f.status);
   // `append`, e não `set`: o último venceria, e o filtro de duas etiquetas
   // viraria uma só — a tela mostraria duas escolhidas filtrando por uma.
   for (const marcador of marcadoresDoFiltro(f.tag)) p.append("tag", marcador);

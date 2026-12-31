@@ -104,7 +104,7 @@ function estado(): Estado {
 
 beforeEach(() => {
   seedGov();
-  // ArvisX: a 9815 (editar o rascunho invalida a aprovação) sobe a revisão a
+  // EasyConnect: a 9815 (editar o rascunho invalida a aprovação) sobe a revisão a
   // cada item gravado num rascunho, e por isso a semente marcava a proposta na
   // revisão 2 em vez de 1. A semente é a CRIAÇÃO da proposta com os itens, não
   // uma edição: ela roda numa transação só com a marca que a própria 9815 usa

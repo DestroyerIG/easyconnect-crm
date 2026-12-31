@@ -1,6 +1,6 @@
 "use client";
 import { useT } from "@/hooks/i18n/useT";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 interface Props {
   open: boolean;
@@ -8,17 +8,14 @@ interface Props {
 }
 
 const BINDINGS: { keys: string; description: string }[] = [
-  { keys: "j", description: "Próxima conversa" },
-  { keys: "k", description: "Conversa anterior" },
-  { keys: "r", description: "Focar resposta" },
-  // O atalho mais usado do inbox não estava aqui — vivia só no placeholder do
-  // composer, que some no instante em que você começa a escrever, ou seja,
-  // exatamente quando ia precisar dele para quebrar linha.
+  { keys: "J", description: "Próxima conversa" },
+  { keys: "K", description: "Conversa anterior" },
+  { keys: "R", description: "Responder" },
+  { keys: "A", description: "Assumir" },
+  { keys: "E", description: "Fechar conversa" },
   { keys: "Enter", description: "Enviar a mensagem" },
   { keys: "Shift + Enter", description: "Quebrar linha sem enviar" },
-  { keys: "a", description: "Assumir conversa" },
-  { keys: "e", description: "Fechar conversa" },
-  { keys: "?", description: "Mostrar atalhos" },
+  { keys: "?", description: "Ver esta lista" },
 ];
 
 export function ShortcutsHelpDialog({ open, onOpenChange }: Props) {
@@ -27,18 +24,19 @@ export function ShortcutsHelpDialog({ open, onOpenChange }: Props) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{t("Atalhos de teclado")}</DialogTitle>
+          <DialogTitle>{t("Atalhos do teclado")}</DialogTitle>
+          <DialogDescription>{t("Para atender sem usar o mouse.")}</DialogDescription>
         </DialogHeader>
-        <ul className="space-y-2 text-sm">
+        <dl>
           {BINDINGS.map((b) => (
-            <li key={b.keys} className="flex items-center justify-between">
-              <span className="text-muted-foreground">{t(b.description)}</span>
-              <kbd className="rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-xs">
-                {b.keys}
-              </kbd>
-            </li>
+            <div key={b.keys} className="flex min-h-11 items-center justify-between gap-4 border-b border-border last:border-0">
+              <dt>{t(b.description)}</dt>
+              <dd>
+                <kbd className="rounded-[3px_9px_3px_9px] bg-surface-elevated px-3 py-1 font-sans text-sm font-semibold">{b.keys}</kbd>
+              </dd>
+            </div>
           ))}
-        </ul>
+        </dl>
       </DialogContent>
     </Dialog>
   );

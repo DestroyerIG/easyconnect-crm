@@ -17,7 +17,7 @@ vi.mock("@/hooks/audit/useAuditQuery", () => ({
   }),
 }));
 
-// ArvisX: a tela mostra o nome de quem agiu (lista da equipe); aqui não há
+// EasyConnect: a tela mostra o nome de quem agiu (lista da equipe); aqui não há
 // QueryClient, então a equipe vem vazia e a linha cai no id curto.
 vi.mock("@/hooks/team/useTeamMembers", () => ({
   useTeamMembers: () => ({ data: { data: [] } }),

@@ -27,7 +27,7 @@
  * o painel de verdade tem suíte própria.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -231,11 +231,18 @@ function montar({
   );
 }
 
+/** "Ver só uma pessoa" vive no menu "…" e abre uma janela com a equipe. */
+async function verAgendaDe(id: string) {
+  await userEvent.click(screen.getByTestId("mais-acoes-da-agenda"));
+  await userEvent.click(await screen.findByTestId("agenda-ver-uma-pessoa"));
+  await userEvent.click(await screen.findByTestId(`filtro-de-pessoas-${id}`));
+}
+
 describe("Agenda por profissional — a lista filtrada", () => {
   it("nasce em 'todos': os compromissos dos dois profissionais aparecem", () => {
     montar();
 
-    expect(screen.getByTestId("filtro-de-pessoas").getAttribute("data-isolada")).toBe("todos");
+    expect(screen.queryByTestId("agenda-de-uma-pessoa")).toBeNull();
     expect(screen.getByTestId("agendamento-a1")).toBeTruthy();
     expect(screen.getByTestId("agendamento-b1")).toBeTruthy();
   });
@@ -243,9 +250,9 @@ describe("Agenda por profissional — a lista filtrada", () => {
   it("escolher a Ana mostra só os compromissos dela", async () => {
     montar();
 
-    await userEvent.selectOptions(screen.getByTestId("filtro-de-pessoas"), "ana");
+    await verAgendaDe("ana");
 
-    expect(screen.getByTestId("filtro-de-pessoas").getAttribute("data-isolada")).toBe("ana");
+    expect(screen.getByTestId("agenda-de-uma-pessoa")).toHaveTextContent("Ana Prado");
     expect(screen.getByTestId("agendamento-a1")).toBeTruthy();
     expect(screen.queryByTestId("agendamento-b1")).toBeNull();
   });
@@ -253,12 +260,12 @@ describe("Agenda por profissional — a lista filtrada", () => {
   it("'Todos' devolve a lista completa", async () => {
     montar();
 
-    await userEvent.selectOptions(screen.getByTestId("filtro-de-pessoas"), "ana");
+    await verAgendaDe("ana");
     expect(screen.queryByTestId("agendamento-b1")).toBeNull();
 
-    await userEvent.selectOptions(screen.getByTestId("filtro-de-pessoas"), "todos");
+    await verAgendaDe("todos");
 
-    expect(screen.getByTestId("filtro-de-pessoas").getAttribute("data-isolada")).toBe("todos");
+    expect(screen.queryByTestId("agenda-de-uma-pessoa")).toBeNull();
     expect(screen.getByTestId("agendamento-a1")).toBeTruthy();
     expect(screen.getByTestId("agendamento-b1")).toBeTruthy();
   });
@@ -266,10 +273,10 @@ describe("Agenda por profissional — a lista filtrada", () => {
   it("isolar quem não tem compromisso na janela esvazia a grade, e 'Todos' a repõe", async () => {
     montar({ agendamentos: [AGENDAMENTOS[1]!] });
 
-    await userEvent.selectOptions(screen.getByTestId("filtro-de-pessoas"), "ana");
+    await verAgendaDe("ana");
     expect(screen.queryByTestId("agendamento-b1")).toBeNull();
 
-    await userEvent.selectOptions(screen.getByTestId("filtro-de-pessoas"), "todos");
+    await verAgendaDe("todos");
     expect(screen.getByTestId("agendamento-b1")).toBeTruthy();
   });
 });
@@ -284,7 +291,8 @@ describe("Agenda por profissional — a permissão é a da área", () => {
   it("sem a lista da equipe, a opção não existe e a grade inteira segue visível", () => {
     montar({ pessoas: [], podeMarcar: false });
 
-    expect(screen.queryByTestId("filtro-de-pessoas")).toBeNull();
+    fireEvent.keyDown(screen.getByTestId("mais-acoes-da-agenda"), { key: "Enter" });
+    expect(screen.queryByTestId("agenda-ver-uma-pessoa")).toBeNull();
     expect(screen.getByTestId("tela-agenda")).toBeTruthy();
     expect(screen.getByTestId("agendamento-a1")).toBeTruthy();
     expect(screen.getByTestId("agendamento-b1")).toBeTruthy();
@@ -310,7 +318,7 @@ describe("Agenda por profissional — o filtro manda no painel, nos horários e 
     estado.marcar = (corpo) => corpos.push(corpo);
 
     montar();
-    await userEvent.selectOptions(screen.getByTestId("filtro-de-pessoas"), "ana");
+    await verAgendaDe("ana");
 
     // A partir daqui só interessa o que a tela pergunta DEPOIS de isolar.
     estado.consultas = [];

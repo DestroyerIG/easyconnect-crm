@@ -1,7 +1,7 @@
 /**
  * O CARTÃO DO FUNIL PROPOSTO — as etapas como lista, não como parágrafo.
  *
- * Protótipo aprovado (`docs/arvisx/prototipo/vix-painel/onboarding-visual.html`, cena 4):
+ * Protótipo aprovado (`docs/easyconnect/prototipo/vix-painel/onboarding-visual.html`, cena 4):
  * o Vix mostra as etapas numeradas, com a de "fechou" e a de "não fechou" marcadas.
  * O contrato do cartão não muda (`resumo` + `itens`): `funil_montar` manda cada etapa
  * como um item `etapa:<ordem>:<fim>`, e o painel desenha a lista a partir deles.

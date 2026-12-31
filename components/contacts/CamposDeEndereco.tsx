@@ -2,8 +2,7 @@
 import { useRef } from "react";
 
 import { useT } from "@/hooks/i18n/useT";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { CAMPO, Campo } from "@/components/tela/Campo";
 import { usePreenchimentoPorCep } from "@/hooks/contacts/usePreenchimentoPorCep";
 import {
   enderecoDoCep,
@@ -114,85 +113,99 @@ export function CamposDeEndereco({
 
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {usaCep && (
-          <div className="space-y-2">
-            <Label htmlFor={`${idPrefix}-zip`}>{t("CEP")}</Label>
-            <Input
-              id={`${idPrefix}-zip`}
-              inputMode="numeric"
-              autoComplete="postal-code"
-              disabled={disabled}
-              value={valores.zip_code}
-              onChange={(e) => {
-                cancelar();
-                onCampo("zip_code", e.target.value);
-              }}
-              onFocus={() => {
-                cepAoEntrar.current = valores.zip_code;
-              }}
-              onBlur={() => void aoSairDoCep()}
-            />
+          <div>
+            <Campo nome={t("CEP")} para={`${idPrefix}-zip`}>
+              <input
+                className={CAMPO}
+                id={`${idPrefix}-zip`}
+                inputMode="numeric"
+                autoComplete="postal-code"
+                disabled={disabled}
+                value={valores.zip_code}
+                onChange={(e) => {
+                  cancelar();
+                  onCampo("zip_code", e.target.value);
+                }}
+                onFocus={() => {
+                  cepAoEntrar.current = valores.zip_code;
+                }}
+                onBlur={() => void aoSairDoCep()}
+              />
+            </Campo>
           </div>
         )}
         {usaUf && (
-          <div className="space-y-2">
-            <Label htmlFor={`${idPrefix}-state`}>{t("UF")}</Label>
-            <Input
-              id={`${idPrefix}-state`}
-              disabled={disabled}
-              value={valores.state}
-              onChange={(e) => onCampo("state", e.target.value)}
-            />
+          <div>
+            <Campo nome={t("UF")} para={`${idPrefix}-state`}>
+              <input
+                className={CAMPO}
+                id={`${idPrefix}-state`}
+                disabled={disabled}
+                value={valores.state}
+                onChange={(e) => onCampo("state", e.target.value)}
+              />
+            </Campo>
           </div>
         )}
-        <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor={`${idPrefix}-street`}>{t("Logradouro")}</Label>
-          <Input
-            id={`${idPrefix}-street`}
-            autoComplete="address-line1"
-            disabled={disabled}
-            value={valores.street}
-            onChange={(e) => onCampo("street", e.target.value)}
-          />
+        <div className="sm:col-span-2">
+          <Campo nome={t("Logradouro")} para={`${idPrefix}-street`}>
+            <input
+              className={CAMPO}
+              id={`${idPrefix}-street`}
+              autoComplete="address-line1"
+              disabled={disabled}
+              value={valores.street}
+              onChange={(e) => onCampo("street", e.target.value)}
+            />
+          </Campo>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor={`${idPrefix}-number`}>{t("Número")}</Label>
-          <Input
-            id={`${idPrefix}-number`}
-            autoComplete="address-line2"
-            disabled={disabled}
-            value={valores.number}
-            onChange={(e) => onCampo("number", e.target.value)}
-          />
+        <div>
+          <Campo nome={t("Número")} para={`${idPrefix}-number`}>
+            <input
+              className={CAMPO}
+              id={`${idPrefix}-number`}
+              autoComplete="address-line2"
+              disabled={disabled}
+              value={valores.number}
+              onChange={(e) => onCampo("number", e.target.value)}
+            />
+          </Campo>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor={`${idPrefix}-complement`}>{t("Complemento")}</Label>
-          <Input
-            id={`${idPrefix}-complement`}
-            disabled={disabled}
-            value={valores.complement}
-            onChange={(e) => onCampo("complement", e.target.value)}
-          />
+        <div>
+          <Campo nome={t("Complemento")} para={`${idPrefix}-complement`}>
+            <input
+              className={CAMPO}
+              id={`${idPrefix}-complement`}
+              disabled={disabled}
+              value={valores.complement}
+              onChange={(e) => onCampo("complement", e.target.value)}
+            />
+          </Campo>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor={`${idPrefix}-district`}>{t("Bairro")}</Label>
-          <Input
-            id={`${idPrefix}-district`}
-            disabled={disabled}
-            value={valores.district}
-            onChange={(e) => onCampo("district", e.target.value)}
-          />
+        <div>
+          <Campo nome={t("Bairro")} para={`${idPrefix}-district`}>
+            <input
+              className={CAMPO}
+              id={`${idPrefix}-district`}
+              disabled={disabled}
+              value={valores.district}
+              onChange={(e) => onCampo("district", e.target.value)}
+            />
+          </Campo>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor={`${idPrefix}-city`}>{t("Cidade")}</Label>
-          <Input
-            id={`${idPrefix}-city`}
-            autoComplete="address-level2"
-            disabled={disabled}
-            value={valores.city}
-            onChange={(e) => onCampo("city", e.target.value)}
-          />
+        <div>
+          <Campo nome={t("Cidade")} para={`${idPrefix}-city`}>
+            <input
+              className={CAMPO}
+              id={`${idPrefix}-city`}
+              autoComplete="address-level2"
+              disabled={disabled}
+              value={valores.city}
+              onChange={(e) => onCampo("city", e.target.value)}
+            />
+          </Campo>
         </div>
       </div>
       {usaCep && aviso && (

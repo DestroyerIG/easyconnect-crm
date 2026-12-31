@@ -13,7 +13,7 @@
  * `key` e só o endereço os separa).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { fireEvent, act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 
@@ -62,13 +62,17 @@ vi.mock("@/lib/channels/templates-fonte", () => ({
 import { JanelaFechadaAviso } from "./JanelaFechadaAviso";
 
 function montar() {
-  return render(
+  const tela = render(
     <JanelaFechadaAviso
       conversationId="c1"
       provider="canal-com-definicoes"
       motivo="Janela fechada."
     />,
   );
+  // O formulário do modelo abre pelo botão do aviso.
+  const abrir = screen.queryByRole("button", { name: "Escolher modelo" });
+  if (abrir) fireEvent.click(abrir);
+  return tela;
 }
 
 describe("JanelaFechadaAviso", () => {

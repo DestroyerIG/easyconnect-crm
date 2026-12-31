@@ -1,5 +1,5 @@
 /**
- * A aba Diagnóstico da ficha — o que vai no PATCH.
+ * A aba "Sobre a empresa" da ficha — o que vai no PATCH.
  *
  * O `PATCH /api/v1/contacts/:id` SUBSTITUI `custom_fields` inteiro
  * (`app/api/v1/contacts/_handler.ts`). Então a prova que importa é o corpo:
@@ -72,9 +72,9 @@ describe("salvar o diagnóstico manda o custom_fields completo", () => {
     };
     pintar(contato(antes));
 
-    await user.type(screen.getByLabelText("Diagnóstico"), "Sem cardápio online.");
-    await user.type(screen.getByLabelText("Segmento"), "Padaria");
-    await user.click(screen.getByRole("button", { name: "Salvar diagnóstico" }));
+    await user.type(screen.getByLabelText("Onde podemos ajudar"), "Sem cardápio online.");
+    await user.type(screen.getByLabelText("Setor"), "Padaria");
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
 
     const enviado = corpo();
     expect(enviado).toMatchObject({
@@ -86,22 +86,12 @@ describe("salvar o diagnóstico manda o custom_fields completo", () => {
     expect(typeof enviado.diag_em).toBe("string");
   });
 
-  it("o Link na bio é editável aqui e entra como link_bio", async () => {
-    const user = userEvent.setup();
-    pintar(contato({ convenio: "Unimed" }));
-
-    await user.type(screen.getByLabelText("Link na bio"), "paginadelinks.exemplo.com/loja");
-    await user.click(screen.getByRole("button", { name: "Salvar diagnóstico" }));
-
-    expect(corpo()).toEqual({ convenio: "Unimed", link_bio: "paginadelinks.exemplo.com/loja" });
-  });
-
   it("CNPJ inválido não salva e avisa no campo", async () => {
     const user = userEvent.setup();
     pintar(contato({}));
 
     await user.type(screen.getByLabelText("CNPJ"), "11.222.333/0001-00");
-    await user.click(screen.getByRole("button", { name: "Salvar diagnóstico" }));
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
 
     expect(mutateAsync).not.toHaveBeenCalled();
     expect(screen.getByText("CNPJ inválido.")).toBeTruthy();
@@ -112,7 +102,7 @@ describe("salvar o diagnóstico manda o custom_fields completo", () => {
     pintar(contato({}));
 
     await user.type(screen.getByLabelText("CNPJ"), "11.222.333/0001-81");
-    await user.click(screen.getByRole("button", { name: "Salvar diagnóstico" }));
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
 
     expect(corpo()).toEqual({ documento_cnpj: "11222333000181" });
   });
@@ -121,8 +111,8 @@ describe("salvar o diagnóstico manda o custom_fields completo", () => {
 describe("o selo Escrito pela IA", () => {
   it("⭐ aparece quando diag_por é de um agente", () => {
     pintar(contato({ diag_resumo: "Agenda com buracos.", diag_por: `agente:${AGENTE}` }));
-    expect(screen.getByText("Escrito pela IA")).toBeTruthy();
-    expect(screen.getByLabelText("Diagnóstico")).toHaveProperty("value", "Agenda com buracos.");
+    expect(screen.getAllByText("Escrito pela IA").length).toBeGreaterThan(0);
+    expect(screen.getByLabelText("Onde podemos ajudar")).toHaveProperty("value", "Agenda com buracos.");
   });
 
   it("não aparece quando quem escreveu foi a equipe", () => {
@@ -136,9 +126,9 @@ describe("o selo Escrito pela IA", () => {
       <DiagnosticoDoContato contato={contato({ segmento: "Padaria" })} podeEditar usuarioId={USUARIO} />,
     );
     expect(screen.getByText("Padaria")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Salvar diagnóstico" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Salvar" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Editar" }));
-    expect(screen.getByRole("button", { name: "Salvar diagnóstico" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Salvar" })).toBeTruthy();
   });
 
   it("também aparece para quem só lê", () => {
@@ -152,12 +142,12 @@ describe("quem não pode editar só lê", () => {
     pintar(contato({ segmento: "Padaria", diag_oferta: "Cardápio pelo WhatsApp." }), false);
     expect(screen.getByText("Padaria")).toBeTruthy();
     expect(screen.getByText("Cardápio pelo WhatsApp.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Salvar diagnóstico" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Salvar" })).toBeNull();
   });
 
   it("sem nada preenchido, diz isso", () => {
     pintar(contato({ convenio: "Unimed" }), false);
-    expect(screen.getByText("Nada preenchido ainda.")).toBeTruthy();
+    expect(screen.getAllByText("Não informado")).toHaveLength(2);
   });
 });
 
@@ -177,7 +167,7 @@ describe("salvar relê a ficha: o que outro caminho gravou não some", () => {
     });
 
     await user.type(screen.getByLabelText("Observações da equipe"), "Ligar depois das 14h.");
-    await user.click(screen.getByRole("button", { name: "Salvar diagnóstico" }));
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
 
     expect(getContato).toHaveBeenCalledWith("/api/v1/contacts/33333333-3333-4333-8333-333333333333");
     expect(corpo()).toEqual({
@@ -189,27 +179,13 @@ describe("salvar relê a ficha: o que outro caminho gravou não some", () => {
     });
   });
 
-  it("⭐ editar um link não apaga outro link que a tela não sabe ler", async () => {
-    const user = userEvent.setup();
-    pintar(contato({ link_site: 42, convenio: "Unimed" }));
-
-    await user.type(screen.getByLabelText("Link na bio"), "paginadelinks.exemplo.com/loja");
-    await user.click(screen.getByRole("button", { name: "Salvar diagnóstico" }));
-
-    expect(corpo()).toEqual({
-      link_site: 42,
-      convenio: "Unimed",
-      link_bio: "paginadelinks.exemplo.com/loja",
-    });
-  });
-
   it("a releitura falhou: nada é gravado", async () => {
     const user = userEvent.setup();
     pintar(contato({}));
     getContato.mockRejectedValue(new Error("rede"));
 
-    await user.type(screen.getByLabelText("Segmento"), "Padaria");
-    await user.click(screen.getByRole("button", { name: "Salvar diagnóstico" }));
+    await user.type(screen.getByLabelText("Setor"), "Padaria");
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
 
     expect(mutateAsync).not.toHaveBeenCalled();
   });

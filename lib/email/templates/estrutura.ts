@@ -18,9 +18,9 @@ function escaparHtml(valor: string): string {
 }
 
 /**
- * A identidade fixa do e-mail: cabeçalho navy, fio com ponto dourado, corpo
+ * A identidade fixa do e-mail: cabeçalho navy, fio com ponto azul, corpo
  * branco e rodapé escuro (protótipo aprovado pelo Lucas, `molde-*.html`).
- * Navy e rodapé são a moldura e valem para qualquer marca; o DOURADO é só do
+ * Navy e rodapé são a moldura e valem para qualquer marca; o AZUL é só do
  * produto. Marca de revendedor pinta o botão com o accent dela.
  */
 const MOLDURA = {
@@ -35,10 +35,10 @@ const MOLDURA = {
 } as const;
 
 const OURO = {
-  base: "#d4af37",
+  base: "#3d8bf0",
   frente: "#0f131a",
-  /** Link dourado sobre branco: #a8871f dava 3,4:1; este dá 4,9:1. */
-  sobreBranco: "#8a6d12",
+  /** Link azul sobre branco: o tom do botão não chega a 4,5:1; este passa de 7:1. */
+  sobreBranco: "#0347ad",
 } as const;
 
 export type ConteudoDoEmail = {
@@ -89,8 +89,8 @@ function coresDaMarca(marca: MarcaDeSaida) {
 
 /**
  * O botão da casca. Exportado na forma do upstream (`botaoDeEmail`), que os
- * moldes de cobrança e LGPD usam dentro do corpo, mas com as cores do ArvisX:
- * dourado na marca do produto, accent na de um revendedor.
+ * moldes de cobrança e LGPD usam dentro do corpo, mas com as cores do EasyConnect:
+ * azul na marca do produto, accent na de um revendedor.
  *
  * `destinoHtml` já deve vir escapado; moldes Go mantêm sua sintaxe literal.
  */
@@ -107,7 +107,7 @@ export function botaoDeEmail(marca: MarcaDeSaida, rotulo: string, destinoHtml: s
  * cobrança, LGPD).
  *
  * Duas formas:
- *  - `(marca, conteudo: ConteudoDoEmail)` — a do ArvisX: título no cabeçalho
+ *  - `(marca, conteudo: ConteudoDoEmail)` — a do EasyConnect: título no cabeçalho
  *    navy, etiqueta, botão, nota, link e rodapé montados aqui;
  *  - `(marca, html: string, opcoes?)` — a do upstream: o corpo inteiro já vem
  *    pronto (e escapado) de quem chama, com `idioma` e `preheader` nas opções.

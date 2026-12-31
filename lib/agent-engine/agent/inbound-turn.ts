@@ -1251,8 +1251,8 @@ export { HANDOFF_REASON_ORCAMENTO };
 export const RESUMO_DO_HANDOFF_POR_ORCAMENTO =
   'A IA parou de responder porque o teto de gasto mensal com IA desta organização foi ' +
   'atingido — o lead NÃO pediu atendimento humano. Assuma a conversa; para devolvê-la ao ' +
-  'atendimento automático, ajuste o teto em Uso de IA › Orçamento e use "Devolver ao ' +
-  'automático" no cabeçalho da conversa.';
+  'atendimento automático, ajuste o teto em Uso de IA › Orçamento e use "Devolver ' +
+  'para a IA" no cabeçalho da conversa.';
 
 /** Título do item da Central que este handoff abre — rótulo visível, logo constante. */
 export const TITULO_DO_HANDOFF_POR_ORCAMENTO = 'Teto de gasto com IA atingido — assumir a conversa';
@@ -1487,7 +1487,7 @@ export const RESUMO_DO_HANDOFF_POR_ASSINATURA =
   'A IA parou de responder porque a assinatura do ChatGPT recusou a chamada e não há ' +
   'chave de reserva cadastrada — o lead NÃO pediu atendimento humano. Assuma a conversa; ' +
   'para devolvê-la ao atendimento automático, reconecte a assinatura em Agentes › ' +
-  'Credenciais (ou cadastre uma chave de reserva) e use "Devolver ao automático" no ' +
+  'Credenciais (ou cadastre uma chave de reserva) e use "Devolver para a IA" no ' +
   'cabeçalho da conversa.';
 
 /**
@@ -3404,7 +3404,7 @@ async function executarTurnoDoAgente(
       log: runLog,
     };
     if (await pessoaNaConversa(turnoNaEntrada)) return;
-    // PLANO SEM O AGENTE DE IA (ArvisX, migration 9802): nenhum turno — inbound,
+    // PLANO SEM O AGENTE DE IA (EasyConnect, migration 9802): nenhum turno — inbound,
     // follow-up, resposta de caso — roda para a empresa cujo plano não inclui o
     // grupo `ia`. Defesa em profundidade do drain (job enfileirado antes da troca
     // de plano, follow-up agendado pelo próprio agente). NO-OP antes de qualquer
@@ -4324,7 +4324,7 @@ async function executarTurnoDoAgente(
     if (await passarQuemPediuPessoa(turnoNoPortao, pedidos)) return;
     if (await passarQuemPediuParaParar(turnoNoPortao, pedidos)) return;
     if (foraDoPublico(turnoNoPortao, routed)) return;
-    // EQUIPE DE IA PRONTA FORA DO PLANO (ArvisX, migration 9808): o agente que
+    // EQUIPE DE IA PRONTA FORA DO PLANO (EasyConnect, migration 9808): o agente que
     // este turno resolveu foi instalado pela equipe pronta, e o plano da empresa
     // não libera mais a tela dela. SILÊNCIO, como o guarda de público acima: sem
     // modelo, sem caso e sem aviso — a mensagem fica na caixa de entrada, para as
@@ -6840,7 +6840,7 @@ async function executarTurnoDoAgente(
           // O executor compartilhado do upstream grava o estado, espelha no CRM
           // e, se o espelho recusar, abre o aviso da Central pelo NEGÓCIO que o
           // espelho resolveu (nunca o `leadId`, que aqui é o contact_id). O
-          // ArvisX só acrescenta a regra de DONO DE ETAPA (`podeMoverPara`,
+          // EasyConnect só acrescenta a regra de DONO DE ETAPA (`podeMoverPara`,
           // Equipe pronta), que vale apenas para agente configurado.
           const update = await applyLeadStateUpdateAndMirror(
             pool,
@@ -9446,7 +9446,7 @@ export function createInboundTurnHandler(deps: InboundTurnDeps) {
         conversation_id: payload.conversation_id,
       });
       // #5593: sem este rastro, a mensagem ficava sem resposta depois de
-      // "Devolver ao automático" — nada lembrava que o turno dela foi pulado.
+      // "Devolver para a IA" — nada lembrava que o turno dela foi pulado.
       await marcarPendenciaNaPausa(pool, job);
       return;
     }

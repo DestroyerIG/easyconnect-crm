@@ -39,30 +39,24 @@ import {
  * constante é igual a si mesma.
  */
 const LATERAL_DE_HOJE = [
-  // A ordem do protótipo aprovado (`contactPanel`): o contato, com a carteira
-  // dentro da seção; as tags da conversa; o lead em destaque no alto.
+  // Primeiro o que serve a toda conversa; depois o que nasce recolhido.
   "contato",
   "carteira",
   "tags",
   "leads",
   "demandas",
-  "tarefas",
-  // A agenda do contato vem logo depois das tarefas.
   "agenda",
+  "tarefas",
   "followup",
-  "anuncio",
   "memoria",
+  "anotacoes",
+  "anuncio",
   "roteiros",
   "perfil-enriquecido",
-  // "Últimas compras e pedidos": os pedidos moram dentro das compras.
   "compras",
   "pedidos",
   "atividade",
-  // Depois da atividade, na ordem do protótipo: as tags do lead, as anotações
-  // da equipe, o checklist do card, a estadia do contato (hotelaria, T7: só
-  // com a capacidade) e as ofertas.
   "tags-do-lead",
-  "anotacoes",
   "checklist",
   "hospedagem",
   "ofertas",
@@ -312,12 +306,11 @@ describe("#5212 item 3 — os dois ids antigos de etiqueta viram um módulo", ()
 });
 
 describe("Hotelaria T7 — bloco de módulo opcional na lateral", () => {
-  it("`hospedagem` vem depois das anotações e do checklist, antes das ofertas e do acervo", () => {
-    const i = MODULOS_DA_LATERAL.indexOf("anotacoes");
-    expect(MODULOS_DA_LATERAL[i + 1]).toBe("checklist");
-    expect(MODULOS_DA_LATERAL[i + 2]).toBe("hospedagem");
-    expect(MODULOS_DA_LATERAL[i + 3]).toBe("ofertas");
-    expect(MODULOS_DA_LATERAL[i + 4]).toBe("acervo");
+  it("`hospedagem` vem depois do checklist, antes das ofertas e do acervo", () => {
+    const i = MODULOS_DA_LATERAL.indexOf("checklist");
+    expect(MODULOS_DA_LATERAL[i + 1]).toBe("hospedagem");
+    expect(MODULOS_DA_LATERAL[i + 2]).toBe("ofertas");
+    expect(MODULOS_DA_LATERAL[i + 3]).toBe("acervo");
   });
 
   it("sem a capacidade `hotelaria`, o diálogo não oferece o bloco; com ela, oferece no lugar de sempre", () => {
@@ -330,14 +323,14 @@ describe("Hotelaria T7 — bloco de módulo opcional na lateral", () => {
   it("mover entre os oferecidos não tira do lugar o bloco que não é oferecido", () => {
     const padrao = modulosPadrao();
     const oferecidos = ids(modulosDisponiveis(padrao, []));
-    // "anotacoes" sobe uma posição NA TELA: passa a ficar antes de "atividade".
+    // "checklist" sobe NA TELA: passa a ficar antes de "atividade".
     // A "hospedagem", logo abaixo e não oferecida, fica onde estava.
-    const deOnde = oferecidos.indexOf("anotacoes");
+    const deOnde = oferecidos.indexOf("checklist");
     const paraOnde = oferecidos.indexOf("atividade");
     const movido = moverModuloOferecido(padrao, [], deOnde, paraOnde);
     const lista = ids(movido);
     expect(lista).toHaveLength(MODULOS_DA_LATERAL.length);
-    expect(lista.indexOf("anotacoes")).toBe(lista.indexOf("atividade") - 1);
+    expect(lista.indexOf("checklist")).toBe(lista.indexOf("atividade") - 1);
     expect(lista.indexOf("hospedagem")).toBe(ids(padrao).indexOf("hospedagem"));
     expect(ids(modulosDisponiveis(movido, []))).toEqual(ids(moverModulo(modulosDisponiveis(padrao, []), deOnde, paraOnde)));
     // Fora de faixa: a mesma lista.

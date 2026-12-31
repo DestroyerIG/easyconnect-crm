@@ -100,7 +100,7 @@ it("no celular, a barra da conversa oferece a entrada e o pedido sai com a conve
   expect(entrada).toHaveFocus();
 });
 
-// ArvisX: no celular a barra da conversa é o próprio cabeçalho (`.chat__head` do
+// EasyConnect: no celular a barra da conversa é o próprio cabeçalho (`.chat__head` do
 // protótipo `mobile-novo`, em `ConversationHeader`), não a barra `md:hidden` do
 // `InboxLayout` do upstream — a vaga mora ali, só no celular.
 it("o Inbox põe a vaga na barra do celular, que existe com a conversa escolhida", () => {

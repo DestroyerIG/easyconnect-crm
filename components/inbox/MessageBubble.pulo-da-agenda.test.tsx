@@ -96,7 +96,7 @@ describe("MessageBubble — pulo da agenda", () => {
     expect(selo).toHaveTextContent("Pulada pela agenda");
     // A moldura de erro diria "falhou" enquanto o selo diz "pulada" (#3850).
     expect(screen.getByTestId("message-bubble")).not.toHaveClass("border-destructive");
-    expect(screen.queryByText("Falhou")).toBeNull();
+    expect(screen.queryByText(/Não enviada/)).toBeNull();
     expect(screen.queryByTestId("motivo-da-falha")).toBeNull();
 
     const bloco = screen.getByTestId("pulo-da-agenda");
@@ -130,7 +130,7 @@ describe("MessageBubble — pulo da agenda", () => {
     expect(screen.getByTestId("selo-pulada-pela-agenda")).toHaveTextContent("Pulada pela agenda");
   });
 
-  it("falha de verdade continua com 'Falhou' e com o botão", async () => {
+  it("falha de verdade continua com 'Não enviada' e com o botão", async () => {
     const onReenviar = vi.fn(async () => undefined);
     render(
       <MessageBubble
@@ -148,8 +148,8 @@ describe("MessageBubble — pulo da agenda", () => {
 
     expect(screen.queryByTestId("selo-pulada-pela-agenda")).toBeNull();
     expect(screen.queryByTestId("pulo-da-agenda")).toBeNull();
-    expect(screen.getByText("Falhou")).toBeInTheDocument();
-    expect(screen.getByTestId("message-bubble")).toHaveClass("border-destructive");
+    expect(screen.getByText(/Não enviada/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
     expect(screen.getByTestId("motivo-da-falha")).toHaveTextContent(
       "Não conseguimos preparar o arquivo para envio.",
     );
@@ -176,7 +176,7 @@ describe("MessageBubble — pulo da agenda", () => {
     expect(screen.getByTestId("selo-pulada-pela-agenda")).toHaveTextContent("Pulada pela agenda");
     expect(screen.getByTestId("pulo-da-agenda")).toHaveTextContent(FRASE_AGENDADO);
     expect(screen.queryByRole("link", { name: "Abrir compromisso" })).toBeNull();
-    expect(screen.queryByText("Falhou")).toBeNull();
+    expect(screen.queryByText(/Não enviada/)).toBeNull();
   });
 
   it("o motivo medido muda a frase: atendimento em curso não é 'horário marcado'", () => {

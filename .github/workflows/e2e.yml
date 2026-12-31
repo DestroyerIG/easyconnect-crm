@@ -854,7 +854,7 @@ jobs:
       # global não a alcança no meio.
       # MEDIDA no run 37483721555 (SHA bdc8f2ae9, 06/10/2026): 1,2 min de caso;
       # SUITE_SEGUNDOS da parte 1 = 853.
-      # `equipe-pronta` [P0] (ArvisX, 9808) fica ao lado de `cobranca-asaas`: as
+      # `equipe-pronta` [P0] (EasyConnect, 9808) fica ao lado de `cobranca-asaas`: as
       # duas ligam `MODULO_COBRANCA` na instalação e o devolvem no fim, e por
       # isso não podem rodar em partes paralelas. Não usa dublê nem serviço
       # externo: planos, empresas e canal vêm pelo service role. PREVISÃO, não

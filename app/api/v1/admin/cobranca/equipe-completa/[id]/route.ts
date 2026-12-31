@@ -1,6 +1,6 @@
 /**
  * PATCH /api/v1/admin/cobranca/equipe-completa/[id] — a equipe marca que já
- * falou com a empresa que assinou (ou deixou) o Equipe Completa (ArvisX,
+ * falou com a empresa que assinou (ou deixou) o Equipe Completa (EasyConnect,
  * migration 9804). A linha sai da lista "aguardando contato" de
  * /admin/cobranca e a mensagem "nossa equipe entrará em contato" some da tela
  * de assinatura do cliente.

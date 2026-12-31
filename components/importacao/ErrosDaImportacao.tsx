@@ -37,20 +37,20 @@ export function ErrosDaImportacao({ erros }: { erros: Array<{ linha: number; mot
 
   return (
     <div className="space-y-2" data-testid="erros-da-importacao">
-      <div className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-border p-2 text-sm">
+      <div className="max-h-48 space-y-1 overflow-y-auto quina-p border border-border p-3">
         {ordenados.slice(0, MAXIMO_NA_TELA).map((err) => (
           <p key={`${err.linha}-${err.motivo}`}>
             {t("Linha")} {err.linha}: {err.motivo}
           </p>
         ))}
         {ordenados.length > MAXIMO_NA_TELA && (
-          <p className="text-xs text-muted-foreground">
-            {t("e mais")} {ordenados.length - MAXIMO_NA_TELA} {t("— baixe a lista completa.")}
+          <p className="text-text-muted">
+            {t("e mais")} {ordenados.length - MAXIMO_NA_TELA}. {t("Baixe a lista completa.")}
           </p>
         )}
       </div>
       <Button type="button" variant="outline" size="sm" onClick={baixar}>
-        {t("Baixar linhas com erro (.csv)")}
+        {t("Baixar linhas com erro")}
       </Button>
     </div>
   );

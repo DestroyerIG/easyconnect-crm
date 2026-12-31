@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextRequest } from "next/server";
 
@@ -12,6 +12,7 @@ import type * as RequireRole from "@/lib/auth/require-role";
  * A BARRA DE ETAPAS NO PAINEL DA CONVERSA.
  *
  * A mesma barra do dossiê do quadro (`barra-de-etapas.test.tsx` mede a barra em
+    await abrirMover();
  * si) aparecia no painel do Inbox, acima do seletor de etapa (hoje "Mover para"). Quem atende
  * vê onde o negócio está no funil e há quantos dias, sem sair da conversa.
  *
@@ -46,6 +47,11 @@ vi.mock("@/lib/users/nome-do-atendente", () => ({ nomesDosAtendentes: async () =
 const ORG = "org-1";
 const CONTATO = "c0000000-0000-4000-8000-000000000001";
 type Linha = Record<string, unknown>;
+
+/** Trocar de etapa e de funil ficam no botão "Mover" da ficha. */
+async function abrirMover() {
+  fireEvent.click(await screen.findByRole("button", { name: "Mover" }));
+}
 
 describe("crm-summary: a entrada na etapa vai junto", () => {
   it("o select pede stage_changed_at e created_at, e o lead devolve a entrada", async () => {
@@ -119,6 +125,7 @@ vi.mock("@/components/contacts/RoteirosDoContato", () => ({ RoteirosDoContato: (
 
 let papel: string | null = "agent";
 vi.mock("@/hooks/auth/AuthProvider", () => ({
+  usePermission: () => true,
   useAuth: () => ({ user: { support: null, is_platform_admin: false }, activeOrg: papel ? { role: papel } : null }),
 }));
 
@@ -182,6 +189,7 @@ beforeEach(() => {
  * No painel da conversa a barra rolável e CLICÁVEL de etapas SAIU — ela
  * repetia a escolha do seletor e poluía a coluna estreita do Inbox. O que fica
  * é o do protótipo aprovado (`contactPanel`): a faixa "etapa N de M", só de
+    await abrirMover();
  * leitura, e o seletor "Mover para" (ganho e perda continuam nele, com o motivo
  * da perda). No dossiê do quadro a barra clicável segue:
  * `barra-de-etapas.test.tsx`.
@@ -191,6 +199,7 @@ describe("painel da conversa — só o seletor de etapa", () => {
     servir({ stage_id: "s-b", etapas_do_funil: ETAPAS, stage_changed_at: TRES_DIAS_E_POUCO });
     renderPainel();
 
+    await abrirMover();
     expect(await screen.findByRole("combobox", { name: "Mover para" })).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Etapas do funil" })).not.toBeInTheDocument();
     // A faixa do protótipo só mostra: nenhum botão dentro dela.
@@ -203,9 +212,10 @@ describe("painel da conversa — só o seletor de etapa", () => {
     renderPainel();
 
     const dias = await screen.findByTestId("inbox-dias-na-etapa");
-    expect(dias.textContent).toBe("3");
-    expect(dias.parentElement).toHaveTextContent("Dias na etapa atual");
+    expect(dias.textContent).toBe("3 dias");
+    expect(dias.parentElement).toHaveTextContent("Nesta etapa há");
     // O seletor continua com o nome acessível do rótulo visível.
+    await abrirMover();
     expect(screen.getByRole("combobox", { name: "Mover para" })).toBeInTheDocument();
   });
 
@@ -213,18 +223,17 @@ describe("painel da conversa — só o seletor de etapa", () => {
     servir({ stage_id: "s-b", etapas_do_funil: ETAPAS, stage_changed_at: null, created_at: null });
     renderPainel();
 
+    await abrirMover();
     await screen.findByRole("combobox", { name: "Mover para" });
     expect(screen.queryByTestId("inbox-dias-na-etapa")).not.toBeInTheDocument();
   });
 
-  it("a ordem do protótipo: valor e dias, depois a etapa, depois o Abrir no funil", async () => {
+  it("a ordem do protótipo: os botões do negócio, e depois o valor recolhido", async () => {
     servir({ stage_id: "s-b", etapas_do_funil: ETAPAS, stage_changed_at: TRES_DIAS_E_POUCO });
     renderPainel();
 
     const valor = await screen.findByTestId("inbox-valor-do-negocio");
-    const etapa = screen.getByTestId("inbox-etapa-do-negocio");
     const abrir = await screen.findByTestId("inbox-abrir-no-funil");
-    expect(valor.compareDocumentPosition(etapa) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(etapa.compareDocumentPosition(abrir) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(abrir.compareDocumentPosition(valor) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

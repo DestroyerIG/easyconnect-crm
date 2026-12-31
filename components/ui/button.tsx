@@ -38,7 +38,7 @@ const buttonVariants = cva(
   [
     "inline-flex items-center justify-center gap-2 whitespace-nowrap",
     // Design "Órbita": retângulo de 6px (`--radius-sm`), peso 600, controles de 40px.
-    "rounded-sm font-semibold",
+    "quina-p font-semibold",
     // `transform` SAIU da lista, e `translate` não entrou no lugar.
     //
     // O recuo do toque é `active:translate-y-px`, lá embaixo. No Tailwind 4 essa
@@ -61,15 +61,15 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // ArvisX, design "Folha": a ação principal é a TINTA escura (`--color-cta`),
+        // EasyConnect, design "Folha": a ação principal é a TINTA escura (`--color-cta`),
         // que numa instalação com cor própria vira o accent calculado (ver
         // `cssDaMarca`). O ouro (`--color-brand`) fica só onde há agente de IA.
         primary: "border border-cta bg-cta text-cta-foreground hover:border-cta-hover hover:bg-cta-hover shadow-xs",
         default: "border border-cta bg-cta text-cta-foreground hover:border-cta-hover hover:bg-cta-hover shadow-xs",
         secondary:
-          "bg-surface text-text border border-border-control hover:bg-surface-elevated",
+          "bg-surface text-cta-forte border-[1.5px] border-border-strong hover:bg-surface-elevated",
         outline:
-          "bg-surface text-text border border-border-control hover:bg-surface-elevated " +
+          "bg-surface text-cta-forte border-[1.5px] border-border-strong hover:bg-surface-elevated " +
           LIGADO,
         ghost: "bg-transparent text-text hover:bg-surface-elevated",
         destructive: "border border-error bg-error text-on-status hover:brightness-108",
@@ -85,7 +85,7 @@ const buttonVariants = cva(
         sm: "h-11 px-3 text-[13px] lg:h-8",
         default: "h-11 px-4 text-sm lg:h-10",
         md: "h-11 px-4 text-sm lg:h-10",
-        lg: "h-12 rounded-md px-6 text-base",
+        lg: "h-12 px-6 text-base",
         icon: "h-11 w-11 lg:h-10 lg:w-10",
       },
     },

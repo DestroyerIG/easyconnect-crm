@@ -11,7 +11,7 @@ import {
 
 /**
  * O cabeçalho de assinatura do webhook de ENTRADA trocou de nome com DUPLA
- * LEITURA: a tela ensina `x-arvisx-signature`, e o legado `x-deskcomm-signature`
+ * LEITURA: a tela ensina `x-easyconnect-signature`, e o legado `x-deskcomm-signature`
  * segue aceito para quem já integrou. Renomear sem isto daria 401 calado a todo
  * integrador configurado.
  *
@@ -103,16 +103,16 @@ beforeEach(() => {
 });
 
 describe("os nomes do cabeçalho", () => {
-  it("o novo é `x-arvisx-signature` e o legado segue `x-deskcomm-signature`", () => {
-    expect(HEADER_ASSINATURA_DE_ENTRADA).toBe("x-arvisx-signature");
+  it("o novo é `x-easyconnect-signature` e o legado segue `x-deskcomm-signature`", () => {
+    expect(HEADER_ASSINATURA_DE_ENTRADA).toBe("x-easyconnect-signature");
     expect(HEADER_ASSINATURA_DE_ENTRADA_LEGADO).toBe("x-deskcomm-signature");
   });
 
   it("o novo tem precedência; o legado só vale na ausência dele", () => {
-    expect(assinaturaDaRequisicao(new Headers({ "X-Arvisx-Signature": "a" }))).toBe("a");
+    expect(assinaturaDaRequisicao(new Headers({ "X-EasyConnect-Signature": "a" }))).toBe("a");
     expect(assinaturaDaRequisicao(new Headers({ "X-Deskcomm-Signature": "b" }))).toBe("b");
     expect(
-      assinaturaDaRequisicao(new Headers({ "x-arvisx-signature": "a", "x-deskcomm-signature": "b" })),
+      assinaturaDaRequisicao(new Headers({ "x-easyconnect-signature": "a", "x-deskcomm-signature": "b" })),
     ).toBe("a");
     expect(assinaturaDaRequisicao(new Headers())).toBeNull();
   });

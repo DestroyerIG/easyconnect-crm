@@ -208,7 +208,7 @@ describe("remarcar um SERVIÇO com outro tipo selecionado na grade", () => {
     montar([compromisso(AULA.id, "2026-09-16T13:40:00.000Z")]);
 
     fireEvent.click(screen.getByTestId("remarcar-a1"));
-    expect(screen.getByText(/Agendar\s+Aula Coletiva/)).not.toBeNull();
+    expect(screen.getByRole("dialog")).toHaveTextContent("Mudar o horário");
     expect(screen.queryByTestId("duracao-do-atendimento")).toBeNull();
     // A lista de horários do painel é a do serviço, e sem duração: quem manda é
     // a agenda publicada. (A grade atrás também consulta, com o tipo DELA.)
@@ -265,7 +265,7 @@ describe("reservar um SERVIÇO sem cliente: o motivo aparece na tela, não no ge
     montar([], "agenda");
 
     fireEvent.click(screen.getByTestId("novo-agendamento"));
-    fireEvent.click(screen.getByTestId(`tipo-${AULA.id}`));
+    fireEvent.change(screen.getByTestId("tipos-de-agendamento"), { target: { value: AULA.id } });
 
     // (a) o aviso mora ao lado do campo que precisa ser corrigido.
     expect(screen.getByTestId("servico-exige-cliente").textContent).toMatch(/cliente/i);

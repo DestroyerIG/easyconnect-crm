@@ -102,6 +102,12 @@ import { Composer } from "@/components/inbox/Composer";
 
 const CONV = "aaaaaaaa-3333-4000-8000-000000000001";
 
+/** As respostas rápidas abrem pelo `/`, como no desenho EasyConnect. */
+function escolherResposta(nome: RegExp) {
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "/" } });
+  fireEvent.click(within(screen.getByRole("listbox")).getByRole("button", { name: nome }));
+}
+
 function renderComposer() {
   return render(
     <QueryClientProvider client={new QueryClient()}>
@@ -142,11 +148,11 @@ describe("Composer: a legenda vai só com o anexo que a leva (#3151)", () => {
   it("(a) resposta rápida SÓ DE ÁUDIO: o corpo fica no campo e o áudio sai sem texto", async () => {
     renderComposer();
 
-    fireEvent.click(screen.getByRole("button", { name: /áudio com recado/i }));
+    escolherResposta(/áudio com recado/i);
 
     const fila = await screen.findByRole("dialog");
     expect(within(fila).queryByLabelText("Legenda")).toBeNull();
-    expect(screen.getByLabelText(/mensagem/i)).toHaveValue("Ouve o áudio, Ana");
+    expect(screen.getByLabelText("Mensagem")).toHaveValue("Ouve o áudio, Ana");
 
     await act(async () => {
       fireEvent.click(within(fila).getByRole("button", { name: "Enviar" }));
@@ -158,7 +164,7 @@ describe("Composer: a legenda vai só com o anexo que a leva (#3151)", () => {
   it("(b) fila [áudio, imagem]: o texto viaja com a IMAGEM, não com o primeiro da fila", async () => {
     renderComposer();
 
-    fireEvent.click(screen.getByRole("button", { name: /áudio e tabela/i }));
+    escolherResposta(/áudio e tabela/i);
 
     const fila = await screen.findByRole("dialog");
     expect(within(fila).getByLabelText("Legenda")).toHaveValue("Segue a tabela");
@@ -179,7 +185,7 @@ describe("Composer: a legenda vai só com o anexo que a leva (#3151)", () => {
       .mockRejectedValueOnce(new Error("Simulated image upload failure"));
     renderComposer();
 
-    fireEvent.click(screen.getByRole("button", { name: /áudio e tabela/i }));
+    escolherResposta(/áudio e tabela/i);
 
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByLabelText("Legenda"), {
@@ -207,11 +213,11 @@ describe("Composer: a legenda vai só com o anexo que a leva (#3151)", () => {
   it("(c) fila [imagem, áudio] sem a imagem: o texto volta ao campo e o diálogo segue com o áudio", async () => {
     renderComposer();
 
-    fireEvent.click(screen.getByRole("button", { name: /tabela e áudio/i }));
+    escolherResposta(/tabela e áudio/i);
 
     const fila = await screen.findByRole("dialog");
     expect(within(fila).getByLabelText("Legenda")).toHaveValue("Olha a tabela");
-    expect(screen.getByLabelText(/mensagem/i)).toHaveValue("");
+    expect(screen.getByLabelText("Mensagem")).toHaveValue("");
 
     // O primeiro "remover" é o da capa, que aqui é a imagem.
     const [removerCapa] = within(fila).getAllByRole("button", { name: "Remover imagem" });
@@ -221,7 +227,7 @@ describe("Composer: a legenda vai só com o anexo que a leva (#3151)", () => {
       await new Promise((pronto) => requestAnimationFrame(() => pronto(null)));
     });
 
-    const campo = screen.getByLabelText(/mensagem/i);
+    const campo = screen.getByLabelText("Mensagem");
     expect(campo).toHaveValue("Olha a tabela");
     expect(campo).not.toHaveFocus();
     const restante = screen.getByRole("dialog");

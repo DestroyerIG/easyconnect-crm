@@ -9,13 +9,13 @@ import type { ModoFiscal } from "@/lib/cobranca/vocabulario";
 import { CODIGO_FISCAL_DO_PLANO, criarAdaptadorStripe, idDoProdutoDoPlano, modoFiscalDoPlano } from "./stripe";
 
 /**
- * STRIPE MANAGED PAYMENTS NO ADAPTADOR (ArvisX, migration 9807).
+ * STRIPE MANAGED PAYMENTS NO ADAPTADOR (EasyConnect, migration 9807).
  *
  * O corpo de cada sessão de Checkout, POR MODO FISCAL, conferido inteiro
  * (`toEqual`): parâmetro a mais é parâmetro que a Stripe recusa em Managed
  * Payments (docs.stripe.com/payments/managed-payments/update-checkout). Nenhuma
  * chamada real: é uma Stripe de mentira. O que NÃO foi provado contra a conta
- * real está em docs/arvisx/STRIPE-MANAGED-PAYMENTS.md.
+ * real está em docs/easyconnect/STRIPE-MANAGED-PAYMENTS.md.
  */
 const CHAVE_TESTE = ["sk", "test", "51HfakeKeyForUnitTests00"].join("_");
 const ORG = "11111111-1111-4111-8111-111111111111";

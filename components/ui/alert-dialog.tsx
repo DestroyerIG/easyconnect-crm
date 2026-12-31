@@ -5,6 +5,7 @@ import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog";
 
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
+import { FAIXA_DA_JANELA } from "@/components/ui/dialog";
 
 const AlertDialog = AlertDialogPrimitive.Root;
 
@@ -17,7 +18,7 @@ const AlertDialogOverlay = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Overlay>
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Overlay
-    className={cn("ds-cortina fixed inset-0 z-50 bg-black/80", className)}
+    className={cn("ds-cortina fixed inset-0 z-50 bg-overlay", className)}
     {...props}
     ref={ref}
   />
@@ -40,7 +41,8 @@ const AlertDialogContent = React.forwardRef<
         // ⚠️ `translate-x-[-50%] translate-y-[-50%]` FICAM: é a centralização, e
         // ela não pode depender de a animação rodar. Os keyframes animam a
         // mesma propriedade `translate` e terminam no mesmo `-50% -50%`.
-        "ds-modal fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto border bg-surface p-6 shadow-xl sm:rounded-lg",
+        "ds-modal fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[520px] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto rounded-[6px_30px_6px_30px] bg-surface px-7 py-[26px] shadow-[0_50px_90px_-30px_#01072c]",
+        FAIXA_DA_JANELA,
         className,
       )}
       {...props}
@@ -53,7 +55,7 @@ const AlertDialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDiv
   // `data-cabeca-da-folha`: no celular, título à esquerda (`.sheet__head`).
   <div
     data-cabeca-da-folha=""
-    className={cn("flex flex-col space-y-2 text-center sm:text-left", className)}
+    className={cn("flex flex-col space-y-1.5 text-left", className)}
     {...props}
   />
 );
@@ -64,7 +66,7 @@ const AlertDialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDiv
   // (`.sheet__foot` do protótipo; regra em `app/globals.css`).
   <div
     data-rodape-da-folha=""
-    className={cn("flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2", className)}
+    className={cn("mt-1.5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", className)}
     {...props}
   />
 );
@@ -76,7 +78,7 @@ const AlertDialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Title
     ref={ref}
-    className={cn("text-lg font-semibold", className)}
+    className={cn("font-display text-[27px] leading-[1.12] font-semibold [overflow-wrap:anywhere] max-md:text-[25px]", className)}
     {...props}
   />
 ));
@@ -88,7 +90,7 @@ const AlertDialogDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Description
     ref={ref}
-    className={cn("text-sm text-muted-foreground", className)}
+    className={cn("text-base text-text-muted", className)}
     {...props}
   />
 ));
@@ -108,7 +110,7 @@ const AlertDialogCancel = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Cancel
     ref={ref}
-    className={cn(buttonVariants({ variant: "outline" }), "mt-2 sm:mt-0", className)}
+    className={cn(buttonVariants({ variant: "outline" }), className)}
     {...props}
   />
 ));

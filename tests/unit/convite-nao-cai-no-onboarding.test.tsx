@@ -119,7 +119,7 @@ beforeEach(() => {
   estado.vinculo = { invited_by: "dono-1" };
 });
 
-// O primeiro caso paga a importação fria do layout de /app, que cresceu com a 1.145 e o ArvisX:
+// O primeiro caso paga a importação fria do layout de /app, que cresceu com a 1.145 e o EasyConnect:
 // no CI ela passou dos 15 s padrão (parte 5 do PR #44 caiu por tempo, não por regra); cada caso
 // seguinte leva ~7 s.
 describe("layout de /app × empresa ainda em configuração", { timeout: 60_000 }, () => {

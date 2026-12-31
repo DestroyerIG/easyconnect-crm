@@ -75,7 +75,7 @@ export default async function ConnectionsPage() {
           </>
         }
       />
-      {/* Roteiro guiado (ArvisX): o passo desta tela, enquanto ele é o da vez. */}
+      {/* Roteiro guiado (EasyConnect): o passo desta tela, enquanto ele é o da vez. */}
       <BlocoDoGuia segmento="connect-whatsapp" />
       <ConexoesShell
         wahaConfigured={wahaConfigured}

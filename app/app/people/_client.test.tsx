@@ -3,6 +3,11 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { PeopleListClient } from "./_client";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/hooks/auth/AuthProvider", () => ({
+  useAuth: () => ({ user: { id: "u-1", is_platform_admin: false }, activeOrg: { id: "o-1", role: "agent" } }),
+}));
+
 afterEach(() => vi.unstubAllGlobals());
 
 describe("lista de pessoas", () => {
@@ -26,7 +31,8 @@ describe("lista de pessoas", () => {
     expect(await screen.findByRole("link", { name: "Pessoa 1" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Próxima página" }));
     expect(await screen.findByRole("link", { name: "Pessoa 2" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Nome/ }));
+    await user.click(screen.getByRole("button", { name: "Ordenar" }));
+    await user.click(await screen.findByRole("menuitemradio", { name: "Nome, de A a Z" }));
     expect(await screen.findByRole("link", { name: "Pessoa 1" })).toBeInTheDocument();
     expect(fetcher).toHaveBeenLastCalledWith(expect.stringContaining("order_by=full_name"));
   });

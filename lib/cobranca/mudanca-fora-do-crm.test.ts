@@ -19,7 +19,7 @@ import { criarAdaptadorStripe, verificarWebhookStripe } from "@/lib/cobranca/pro
 import { cobrancaSinalHandler } from "./sinal.handler";
 
 /**
- * MUDANÇA FEITA FORA DO CRM (ArvisX, Managed Payments).
+ * MUDANÇA FEITA FORA DO CRM (EasyConnect, Managed Payments).
  *
  * Com Managed Payments o cliente também gerencia a assinatura pelo site da Link
  * (cancela, altera), sem passar pelo CRM. A Stripe avisa por

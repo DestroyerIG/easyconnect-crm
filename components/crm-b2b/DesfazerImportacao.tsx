@@ -122,22 +122,38 @@ export function DesfazerImportacao({
             <DialogTitle>{t("Desfazer esta importação?")}</DialogTitle>
             <DialogDescription>
               {t(
-                "Só sai o que esta importação criou e que ainda não foi usado. O que já existia antes, ou teve conversa, negócio ou edição depois, fica.",
+                "Sai só o que esta planilha criou. Quem já existia, conversou com a equipe ou foi editado continua.",
               )}
             </DialogDescription>
           </DialogHeader>
-          {carregando && <p className="text-sm text-muted-foreground">{t("Carregando…")}</p>}
+          {carregando && <p className="text-text-muted">{t("Carregando…")}</p>}
           {previa && (
-            <div className="flex flex-col gap-2 text-sm">
-              <p>
-                {t("Vão sair")}: {previa.apagaria.contatos}{" "}
-                {previa.apagaria.contatos === 1 ? t("contato") : t("contatos")} ·{" "}
-                {previa.apagaria.pessoas} {previa.apagaria.pessoas === 1 ? t("pessoa") : t("pessoas")} ·{" "}
-                {previa.apagaria.empresas} {previa.apagaria.empresas === 1 ? t("empresa") : t("empresas")}
-              </p>
+            <div className="grid gap-3">
+              {total > 0 && (
+                <div>
+                  <p className="font-semibold">{t("Vão sair")}</p>
+                  <ul className="list-disc pl-5">
+                    {previa.apagaria.contatos > 0 && (
+                      <li>
+                        {previa.apagaria.contatos} {previa.apagaria.contatos === 1 ? t("contato") : t("contatos")}
+                      </li>
+                    )}
+                    {previa.apagaria.pessoas > 0 && (
+                      <li>
+                        {previa.apagaria.pessoas} {previa.apagaria.pessoas === 1 ? t("pessoa") : t("pessoas")}
+                      </li>
+                    )}
+                    {previa.apagaria.empresas > 0 && (
+                      <li>
+                        {previa.apagaria.empresas} {previa.apagaria.empresas === 1 ? t("empresa") : t("empresas")}
+                      </li>
+                    )}
+                  </ul>
+                </div>
+              )}
               {porMotivo.size > 0 && (
                 <div>
-                  <p>{t("Ficam, e por quê")}:</p>
+                  <p className="font-semibold">{t("Ficam, e por quê")}</p>
                   <ul className="list-disc pl-5">
                     {[...porMotivo.entries()].map(([motivo, n]) => (
                       <li key={motivo}>
@@ -148,12 +164,12 @@ export function DesfazerImportacao({
                 </div>
               )}
               {total === 0 && (
-                <p className="text-muted-foreground">{t("Nada a desfazer neste lote.")}</p>
+                <p className="text-text-muted">{t("Não há nada para desfazer nesta importação.")}</p>
               )}
             </div>
           )}
           {erro && (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-error-fg">
               {erro}
             </p>
           )}

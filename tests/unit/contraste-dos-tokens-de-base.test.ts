@@ -79,14 +79,10 @@ describe("tokens de base cabem no piso de contraste", () => {
 // deles é de PAPEL: onde a cor cheia deles era tinta de texto, a tinta passou a
 // ser a variante `-fg`, e a cor cheia ficou com preenchimento e ícone (piso
 // 3:1, que ela cumpre).
-// ArvisX: a paleta é a do visual Órbita (cores aprovadas, não se mexe nelas
-// para caber nesta cerca). Medido sobre o `globals.css` da ArvisX em 26/12/2026:
-// no claro, `success` (4,60), `error` (5,10) e `info` (4,90) fecham o piso na
-// elevada e `warning` NÃO (4,34); no escuro, as quatro fecham. As listas e as
-// dívidas abaixo são as da Órbita, não as do upstream (que declarava `success`
-// do claro e `error` do escuro como dívida, por hexes que aqui não existem).
+// EasyConnect (novo visual): as quatro fecham o piso nos dois temas, inclusive o
+// `warning` do claro (`#8f5600`, 5,20 na elevada), que na paleta anterior era dívida.
 const CORES_DE_ESTADO: Record<Tema, readonly string[]> = {
-  claro: ["success", "error", "info"],
+  claro: ["success", "warning", "error", "info"],
   escuro: ["success", "warning", "error", "info"],
 };
 
@@ -103,19 +99,7 @@ describe("a cor cheia de estado serve de texto e cabe no piso", () => {
     }
   }
 
-  it("dívida declarada (ArvisX): `warning` do claro não fecha na elevada", () => {
-    // `#9a5e0c` da Órbita mede 4,63 no `bg`, 5,28 na `surface` e 4,34 na
-    // elevada (`#e7e9ec`). Escurecer o âmbar muda a cor aprovada do visual;
-    // o texto de aviso que precisa do piso usa `warning-fg`.
-    expect(
-      contrasteNoTema("warning", "surface-elevated", "claro"),
-      `warning no claro sobre a elevada: ${comVirgula(contrasteNoTema("warning", "surface-elevated", "claro"))}:1. ` +
-        "Se chegou ao piso, mova `warning` para a lista do claro e apague esta dívida",
-    ).toBeLessThan(PISOS.texto);
-  });
-
-  it("a tinta `-fg` da dívida passa, e a cor cheia cabe como ícone", () => {
-    // O caminho que o produto usa onde a cor cheia não fecha como texto.
+  it("a tinta `-fg` do aviso passa, e a cor cheia cabe como ícone", () => {
     const casos = [{ tema: "claro", cheia: "warning", tinta: "warning-fg" }] as const;
     for (const { tema, cheia, tinta } of casos) {
       for (const fundo of SUPERFICIES) {
@@ -128,7 +112,7 @@ describe("a cor cheia de estado serve de texto e cabe no piso", () => {
     }
   });
 
-  // ArvisX: saiu o caso do upstream "não sobrou cor cheia de `success` nem de
+  // EasyConnect: saiu o caso do upstream "não sobrou cor cheia de `success` nem de
   // `error` em texto — só em ícone". Ele existe porque, na paleta do upstream,
   // essas duas cores não fecham o piso de texto; na Órbita as duas fecham nos
   // dois temas (casos acima), então `text-success`/`text-error` em texto é
@@ -233,24 +217,14 @@ const DECORATIVOS: readonly { arquivo: string; usos: number; motivo: string }[] 
     motivo: "anel tracejado do avatar sem dono: espaço reservado, não controle",
   },
   {
-    arquivo: "components/shell/SearchTrigger.tsx",
-    usos: 1,
-    motivo: "a tecla `Ctrl K` desenhada ao lado de \"Buscar\" no menu (`kbd`): o controle é o botão inteiro, que já tem contorno próprio",
-  },
-  {
-    arquivo: "components/agenda/QuemConduz.tsx",
-    usos: 1,
-    motivo: "pílula ESTÁTICA de quem conduz (o botão ao lado é controle e usa `border-control`)",
-  },
-  {
-    arquivo: "components/contacts/TimelineView.tsx",
-    usos: 1,
-    motivo: "o mesmo marcador tracejado da linha do tempo, na ficha do contato",
-  },
-  {
     arquivo: "components/inbox/CRMSidePanel.tsx",
-    usos: 1,
-    motivo: "selo tracejado que marca a atividade no painel do inbox, sem interação",
+    usos: 2,
+    motivo: "selo tracejado da atividade, sem interação, e o tracejado em volta de '+ Etiqueta', que o texto já identifica",
+  },
+  {
+    arquivo: "components/ui/button.tsx",
+    usos: 2,
+    motivo: "fio do botão secundário: quem identifica o botão é o texto, que tem contraste próprio",
   },
   {
     arquivo: "components/inbox/EtiquetasNoCabecalho.tsx",
@@ -261,7 +235,7 @@ const DECORATIVOS: readonly { arquivo: string; usos: number; motivo: string }[] 
   {
     arquivo: "components/admin/AdminSidebar.tsx",
     usos: 1,
-    motivo: "a tecla `Ctrl K` desenhada no menu do admin (`kbd`), como em SearchTrigger: o controle é o botão inteiro",
+    motivo: "a tecla `Ctrl K` desenhada no menu do admin (`kbd`): o controle é o botão inteiro",
   },
   {
     arquivo: "app/app/settings/metas/_form.tsx",

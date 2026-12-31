@@ -2,16 +2,17 @@
 
 import { useEffect, useState } from "react";
 
-import { useT } from "@/hooks/i18n/useT";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { NewContactDialog } from "@/components/contacts/NewContactDialog";
+import { CAMPO, Campo, NOME_DO_CAMPO } from "@/components/tela/Campo";
+import { Selo } from "@/components/tela/Selo";
+import { Button } from "@/components/ui/button";
 import { useContactList } from "@/hooks/contacts/useContactList";
+import { useT } from "@/hooks/i18n/useT";
 import { phoneForDisplay } from "@/lib/channels/phone-variants";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
-import { X } from "@/lib/ui/icons";
 import type { Contact } from "@/lib/types/contacts";
+
+import { FotoDoContato } from "./FotoDoContato";
 
 /**
  * Escolher a PESSOA antes de abrir o negócio.
@@ -25,96 +26,102 @@ import type { Contact } from "@/lib/types/contacts";
 /** Quantos resultados cabem sem a lista virar rolagem dentro do diálogo. */
 const RESULTADOS_NA_TELA = 8;
 
-interface Props {
-  escolhido: Contact | null;
-  onEscolher: (contato: Contact | null) => void;
-}
-
-export function SeletorDeContato({ escolhido, onEscolher }: Props) {
+/** A busca e a lista de pessoas; tocar em alguém já escolhe. */
+export function BuscaDeContatos({
+  id,
+  rotulo,
+  semId,
+  sempreAberta = false,
+  permiteCriar = false,
+  ocupado,
+  testId,
+  onEscolher,
+}: {
+  id: string;
+  rotulo: string;
+  /** Quem não precisa aparecer: o contato que já está no negócio. */
+  semId?: string | null;
+  /** A lista à vista desde o começo. Sem isto, ela abre quando a pessoa usa a caixa. */
+  sempreAberta?: boolean;
+  permiteCriar?: boolean;
+  ocupado?: boolean;
+  testId?: string;
+  onEscolher: (contato: Contact) => void;
+}) {
   const t = useT();
   const [termo, setTermo] = useState("");
   const [busca, setBusca] = useState("");
+  const [usada, setUsada] = useState(false);
   const [criando, setCriando] = useState(false);
 
   // Sem a espera, cada tecla vira uma consulta à API.
   useEffect(() => {
-    const id = setTimeout(() => setBusca(termo.trim()), 250);
-    return () => clearTimeout(id);
+    const espera = setTimeout(() => setBusca(termo.trim()), 250);
+    return () => clearTimeout(espera);
   }, [termo]);
 
   const lista = useContactList(busca ? { search: busca } : { limit: RESULTADOS_NA_TELA });
   const achados = (lista.data?.pages.flatMap((p) => p.data) ?? [])
-    .filter((c) => !c.is_anonymized)
+    .filter((c) => !c.is_anonymized && c.id !== semId)
     .slice(0, RESULTADOS_NA_TELA);
+  const aberta = sempreAberta || usada;
 
   function escolher(contato: Contact) {
-    onEscolher(contato);
     setTermo("");
+    setUsada(false);
     setCriando(false);
-  }
-
-  if (escolhido) {
-    return (
-      <div className="space-y-2">
-        <Label>{t("Contato")}</Label>
-        <div className="flex items-center justify-between rounded-md border px-3 py-2">
-          <div className="min-w-0">
-            <p className="truncate text-sm">{rotuloDoContato(escolhido, t)}</p>
-            {escolhido.phone_number && (
-              <p className="truncate text-xs text-muted-foreground">
-                {phoneForDisplay(escolhido.phone_number)}
-              </p>
-            )}
-          </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-label={t("Trocar contato")}
-            onClick={() => onEscolher(null)}
-          >
-            <X size={16} />
-          </Button>
-        </div>
-      </div>
-    );
+    onEscolher(contato);
   }
 
   return (
-    <div className="space-y-2">
-      <Label htmlFor="contato-do-lead">{t("Contato")}</Label>
-      <Input
-        id="contato-do-lead"
-        placeholder={t("Procure pelo nome ou telefone")}
-        value={termo}
-        onChange={(e) => setTermo(e.target.value)}
-      />
-      {achados.length > 0 && (
-        <ul className="max-h-48 divide-y overflow-y-auto rounded-md border">
+    <div className="grid gap-2" data-testid={testId}>
+      <Campo nome={rotulo} para={id}>
+        <input
+          id={id}
+          type="text"
+          autoComplete="off"
+          className={CAMPO}
+          placeholder={t("Nome ou telefone")}
+          value={termo}
+          onClick={() => setUsada(true)}
+          onChange={(e) => {
+            setUsada(true);
+            setTermo(e.target.value);
+          }}
+        />
+      </Campo>
+      {aberta && achados.length > 0 && (
+        <ul className="max-h-[264px] overflow-y-auto">
           {achados.map((c) => (
-            <li key={c.id}>
+            <li key={c.id} className="border-b border-border last:border-b-0">
               <button
                 type="button"
-                className="flex w-full flex-col items-start px-3 py-2 text-left hover:bg-muted"
+                disabled={ocupado}
                 onClick={() => escolher(c)}
+                className="flex min-h-[60px] w-full items-center gap-3 rounded-sm px-1 py-2 text-left hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:ring-inset disabled:opacity-60"
               >
-                <span className="text-sm">{rotuloDoContato(c, t)}</span>
-                {c.phone_number && (
-                  <span className="text-xs text-muted-foreground">
-                    {phoneForDisplay(c.phone_number)}
-                  </span>
-                )}
+                <FotoDoContato contactId={c.id} temFoto={false} nome={rotuloDoContato(c, t)} tamanho="medio" />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold wrap-anywhere">{rotuloDoContato(c, t)}</span>
+                  {c.phone_number && (
+                    <span className="block text-sm text-text-muted">{phoneForDisplay(c.phone_number)}</span>
+                  )}
+                </span>
+                <Selo tom="equipe">{t("Usar")}</Selo>
               </button>
             </li>
           ))}
         </ul>
       )}
-      {busca !== "" && achados.length === 0 && !lista.isLoading && (
-        <p className="text-xs text-muted-foreground">{t("Nenhum contato com esse nome ou telefone.")}</p>
+      {aberta && lista.isLoading && <p className="text-sm text-text-muted">{t("Carregando…")}</p>}
+      {aberta && busca !== "" && achados.length === 0 && !lista.isLoading && (
+        <p className="text-sm text-text-muted">{t("Nenhum contato com esse nome ou telefone.")}</p>
       )}
-      <Button type="button" variant="outline" size="sm" onClick={() => setCriando(true)}>
-        {t("Criar contato")}
-      </Button>
+      {permiteCriar && aberta && (
+        <Button type="button" variant="outline" className="w-fit" onClick={() => setCriando(true)}>
+          {t("Criar contato")}
+        </Button>
+      )}
       {criando && (
         <NewContactDialog
           // `nomeInicial` é defaultValue, então só vale na montagem: a chave
@@ -127,6 +134,36 @@ export function SeletorDeContato({ escolhido, onEscolher }: Props) {
           permitirIniciarConversa={false}
         />
       )}
+    </div>
+  );
+}
+
+interface Props {
+  escolhido: Contact | null;
+  onEscolher: (contato: Contact | null) => void;
+}
+
+export function SeletorDeContato({ escolhido, onEscolher }: Props) {
+  const t = useT();
+
+  if (!escolhido) {
+    return <BuscaDeContatos id="contato-do-lead" rotulo={t("Contato")} permiteCriar onEscolher={onEscolher} />;
+  }
+  return (
+    <div>
+      <p className={NOME_DO_CAMPO}>{t("Contato")}</p>
+      <div className="quina-p flex items-center gap-3 bg-accent-50 px-3 py-2 dark:bg-accent-soft">
+        <FotoDoContato contactId={escolhido.id} temFoto={false} nome={rotuloDoContato(escolhido, t)} tamanho="medio" />
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold wrap-anywhere">{rotuloDoContato(escolhido, t)}</p>
+          {escolhido.phone_number && (
+            <p className="text-sm text-text-muted">{phoneForDisplay(escolhido.phone_number)}</p>
+          )}
+        </div>
+        <Button type="button" variant="ghost" aria-label={t("Trocar contato")} onClick={() => onEscolher(null)}>
+          {t("Trocar")}
+        </Button>
+      </div>
     </div>
   );
 }

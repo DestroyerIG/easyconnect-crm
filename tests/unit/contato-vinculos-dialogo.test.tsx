@@ -41,6 +41,8 @@ vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (s: string) => s }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
   useActiveOrg: () => ({ orgId: "org-1", name: "Clínica", role: "admin", cliente_pela_agenda: false }),
   useAuth: () => ({ user: { id: "u-1", is_platform_admin: false }, activeOrg: null }),
+  useUser: () => ({ id: "u-1" }),
+  usePermission: () => true,
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("@/lib/auth/require-role", () => ({ requireRole: vi.fn(), orgAtivaDaApi: vi.fn() }));
@@ -260,12 +262,7 @@ function comQuery(ui: ReactNode) {
 function montarTabela() {
   return render(
     comQuery(
-      <ContactsTable
-        contacts={[CONTATO_LINHA]}
-        orderBy="last_activity_at"
-        orderDir="desc"
-        onSort={() => {}}
-      />,
+      <ContactsTable contacts={[CONTATO_LINHA]} />,
     ),
   );
 }
@@ -273,11 +270,11 @@ function montarTabela() {
 async function abrirExclusao() {
   montarTabela();
   // Fidelidade ao protótipo: "Excluir contato" mora no "⋯" da linha.
-  await userEvent.click(screen.getByTitle("Ações"));
+  await userEvent.click(screen.getByTestId(`acoes-do-contato-${CONTATO}`));
   await userEvent.click(await screen.findByRole("menuitem", { name: /Excluir contato/ }));
 }
 
-describe("diálogo 'Excluir contato?' — o aviso antes do clique", () => {
+describe("diálogo 'Excluir {nome}?' — o aviso antes do clique", () => {
   it("com compromisso: nomeia o vínculo e leva para a Agenda", async () => {
     getMock.mockResolvedValue({ data: { por_tabela: { calendar_appointments: 1 } } });
 
@@ -303,11 +300,11 @@ describe("diálogo 'Excluir contato?' — o aviso antes do clique", () => {
     // O diálogo continua dizendo o que a ação faz — ele é confirmação, não
     // aviso. Esperar o título é o que separa "ainda não chegou a prévia" de
     // "não havia vínculo para avisar".
-    expect(await screen.findByText("Excluir contato?")).toBeInTheDocument();
+    expect(await screen.findByRole("alertdialog", { name: "Excluir Joana Prado?" })).toBeInTheDocument();
     expect(screen.queryByText(/Este contato tem/)).toBeNull();
-    expect(screen.getByText(/e a conversa associada, se houver/)).toBeInTheDocument();
+    expect(screen.getByText(/A ficha e a conversa são excluídas/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
+    fireEvent.click(screen.getByRole("button", { name: "Excluir contato" }));
     // `mutateAsync` entra na fila do react-query: a chamada da rota vem no
     // mesmo tick seguinte, não dentro do `fireEvent`.
     await waitFor(() =>

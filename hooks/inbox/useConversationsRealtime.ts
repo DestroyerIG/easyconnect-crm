@@ -103,7 +103,7 @@ export interface ConversationsFilters {
   exclude_finished?: boolean;
   /** Esconde SÓ as arquivadas (#5619) — ver `exclude_archived` no schema. */
   exclude_archived?: boolean;
-  assigned_to?: "me" | "unassigned" | string;
+  assigned_to?: "me" | "unassigned" | "colegas" | string;
   /**
    * QUEM MANDA na conversa — o filtro que as abas Fila e Automático passaram a
    * usar (migration 0203). Pergunta diferente de `status`: aquele é ciclo de

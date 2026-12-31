@@ -20,7 +20,7 @@ export interface AvisoDaTela {
 }
 
 /**
- * "Equipe Completa aguardando contato" (ArvisX, migration 9804): quem assinou
+ * "Equipe Completa aguardando contato" (EasyConnect, migration 9804): quem assinou
  * o plano com os agentes feitos sob medida — e quem saiu dele — esperando a
  * equipe. A lista é a fonte; o e-mail aos donos é melhor esforço. Marcar o
  * contato tira a linha daqui e a mensagem da tela da empresa.

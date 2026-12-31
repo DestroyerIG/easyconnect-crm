@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api/client";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -20,7 +21,6 @@ import {
 import { useT } from "@/hooks/i18n/useT";
 import { chaveDosRascunhos, useRascunhoAssistido } from "@/hooks/inbox/useRascunhoAssistido";
 import { motivoDoVeto } from "@/lib/agent-engine/agent/sugestao-de-resposta";
-import { Sparkle } from "@/lib/ui/icons";
 
 /**
  * O QUE ESTAVA ERRADO — os chips do modal "Rejeitar sugestão" do protótipo
@@ -28,6 +28,8 @@ import { Sparkle } from "@/lib/ui/icons";
  * comentário livre vem depois.
  */
 const MOTIVOS_DA_REJEICAO = ["Tom", "Informação errada", "Cedo demais", "Faltou contexto"] as const;
+
+const BOTAO = "h-11 shrink-0 px-[13px] text-sm lg:h-[34px]";
 
 export function ReplyReviewPanel({
   conversationId,
@@ -88,7 +90,7 @@ export function ReplyReviewPanel({
       toast.success(
         action === "approve"
           ? t("Resposta aprovada. Acompanhe o envio aqui.")
-          : t("Sugestão rejeitada. O feedback será usado na próxima sugestão."),
+          : t("Sugestão descartada. A IA usa sua resposta na próxima."),
       );
       await qc.invalidateQueries({ queryKey: key });
     } catch (e) {
@@ -119,10 +121,10 @@ export function ReplyReviewPanel({
   const pendente = draft?.status === "pending";
   // Um literal por chip: a cerca do espanhol cobra chave por chave.
   const rotuloDoMotivo: Record<(typeof MOTIVOS_DA_REJEICAO)[number], string> = {
-    Tom: t("Tom"),
+    Tom: t("O tom não combina"),
     "Informação errada": t("Informação errada"),
     "Cedo demais": t("Cedo demais"),
-    "Faltou contexto": t("Faltou contexto"),
+    "Faltou contexto": t("Não leu a conversa direito"),
   };
   const feedbackDaRejeicao = [
     motivos.map((m) => rotuloDoMotivo[m as (typeof MOTIVOS_DA_REJEICAO)[number]] ?? m).join(", "),
@@ -132,19 +134,12 @@ export function ReplyReviewPanel({
     .join(" — ");
   return (
     <section
-      className="mb-2 flex flex-wrap items-start gap-x-2.5 gap-y-2 rounded-[10px] border border-ouro-linha bg-ouro-fundo px-3 py-2.5 text-[13px]"
+      className="quina-p mb-[9px] flex items-center gap-2 bg-[#d9f6ff] py-2 pr-2 pl-3.5 text-[14.5px] max-md:flex-wrap dark:bg-[#0c4263]"
       aria-label={t("Assistência do agente")}
     >
-      <Sparkle size={16} className="mt-0.5 shrink-0 text-ouro-texto" aria-hidden />
       <div className="min-w-0 flex-1 space-y-1">
-        <p className="text-xs text-text-muted">
-          <span>{t("Assistência do agente")}</span>
-          {draft && (
-            <>
-              {" · "}
-              <span>{t(statuses[draft.status] ?? "Assistência do agente")}</span>
-            </>
-          )}
+        <p className={cn("text-[13px] text-text-muted", pendente && "sr-only")}>
+          {draft && <span>{t(statuses[draft.status] ?? "Assistência do agente")}</span>}
         </p>
         {draft && (
           <>
@@ -173,7 +168,7 @@ export function ReplyReviewPanel({
             ) : (
               body && (
                 <p data-testid="texto-sugerido" className="wrap-anywhere whitespace-pre-wrap text-text">
-                  <b className="font-semibold text-ouro-texto">{t("Sugestão da IA:")}</b> {body}
+                  <b className="font-semibold">{t("Sugestão:")}</b> “{body}”
                 </p>
               )
             )}
@@ -187,42 +182,25 @@ export function ReplyReviewPanel({
             {pendente && (
               // As decisões do `#review` do protótipo, debaixo do texto: ao
               // lado dele espremiam a sugestão numa coluna estreita.
-              <div className="flex flex-wrap gap-2 pt-0.5">
-                {/* O `btn--gold` do protótipo: ouro sobre ouro, com a linha marcando o botão. */}
-                <Button
+              <div className="flex flex-wrap gap-4">
+                <button
                   type="button"
-                  size="sm"
-                  variant="outline"
-                  className="border-ouro-linha bg-ouro-fundo font-semibold text-ouro-texto hover:bg-surface hover:text-ouro-texto"
+                  className="min-h-8 text-sm font-semibold text-cta-forte hover:underline disabled:opacity-50 pointer-coarse:min-h-11"
                   disabled={disabled || busy || !body.trim()}
                   onClick={() => decide("approve", (comentarioAoAprovar[draft.id] ?? "").trim())}
                 >
-                  {t("Aprovar e enviar")}
-                </Button>
+                  {t("Enviar assim")}
+                </button>
                 {editando !== draft.id && (
-                  <Button
+                  <button
                     type="button"
-                    variant="ghost"
-                    size="sm"
+                    className="min-h-8 text-sm font-semibold text-cta-forte hover:underline disabled:opacity-50 pointer-coarse:min-h-11"
                     disabled={disabled || busy}
                     onClick={() => setEditando(draft.id)}
                   >
                     {t("Editar")}
-                  </Button>
+                  </button>
                 )}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={disabled || busy}
-                  onClick={() => {
-                    setMotivos([]);
-                    setComentario("");
-                    setRejeitando(true);
-                  }}
-                >
-                  {t("Rejeitar")}
-                </Button>
               </div>
             )}
             {barrada?.causa && (
@@ -247,7 +225,7 @@ export function ReplyReviewPanel({
               <div className="space-y-0.5">
                 {/* O TIPO antes da frase (issue #2975). */}
                 {motivo?.tipo && (
-                  <p className="text-xs tracking-wide text-text-muted uppercase">
+                  <p className="text-xs font-semibold text-text-muted">
                     {t(motivo.tipo)}
                   </p>
                 )}
@@ -266,13 +244,27 @@ export function ReplyReviewPanel({
           </p>
         )}
       </div>
-      {/* O "Usar" do `.composer__suggest`, à direita do texto. */}
+      {pendente ? (
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className={BOTAO}
+        disabled={disabled || busy}
+        onClick={() => {
+          setMotivos([]);
+          setComentario("");
+          setRejeitando(true);
+        }}
+      >
+        {t("Não serve")}
+      </Button>
+      ) : null}
       {pendente && onUsar && body.trim() ? (
         <Button
           type="button"
           size="sm"
-          variant="outline"
-          className="shrink-0 border-ouro-linha bg-ouro-fundo font-semibold text-ouro-texto hover:bg-surface hover:text-ouro-texto"
+          className={BOTAO}
           disabled={disabled || busy}
           title={t("Leva o texto para o campo de mensagem, para você editar e enviar.")}
           onClick={() => onUsar(body)}
@@ -283,8 +275,8 @@ export function ReplyReviewPanel({
       <Dialog open={rejeitando} onOpenChange={setRejeitando}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t("Rejeitar sugestão")}</DialogTitle>
-            <DialogDescription>{t("O feedback será usado na próxima sugestão.")}</DialogDescription>
+            <DialogTitle>{t("O que faltou na sugestão?")}</DialogTitle>
+            <DialogDescription>{t("A IA usa sua resposta na próxima.")}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">
             <div className="grid gap-1.5" role="group" aria-label={t("O que estava errado")}>
@@ -304,7 +296,7 @@ export function ReplyReviewPanel({
               </div>
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor={`feedback-${conversationId}`}>{t("Feedback para a próxima sugestão")}</Label>
+              <Label htmlFor={`feedback-${conversationId}`}>{t("Quer explicar? (opcional)")}</Label>
               <Textarea
                 id={`feedback-${conversationId}`}
                 value={comentario}
@@ -326,7 +318,7 @@ export function ReplyReviewPanel({
                 await decide("reject", feedbackDaRejeicao.slice(0, 1000));
               }}
             >
-              {t("Rejeitar")}
+              {t("Descartar sugestão")}
             </Button>
           </DialogFooter>
         </DialogContent>

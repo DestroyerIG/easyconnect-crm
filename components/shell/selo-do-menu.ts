@@ -4,5 +4,5 @@
  * recolhido vira o `.badge--dot` (10px, com aro da cor do menu).
  */
 export const SELO_DO_MENU =
-  "ml-auto inline-grid h-5 min-w-5 place-items-center rounded-full bg-error px-1.5 text-[11px] leading-none font-bold text-on-status tabular-nums";
-export const SELO_DO_MENU_COMPACTO = "absolute top-1 right-1 h-2.5 w-2.5 rounded-full border-2 border-sidebar bg-error";
+  "ml-1.5 inline-grid h-5 min-w-5 place-items-center rounded-full bg-espera px-1.5 text-[11px] leading-none font-bold text-espera-foreground tabular-nums";
+export const SELO_DO_MENU_COMPACTO = "absolute top-1 right-1 h-2.5 w-2.5 rounded-full border-2 border-sidebar bg-espera";

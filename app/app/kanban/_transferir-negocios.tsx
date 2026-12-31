@@ -29,6 +29,7 @@
  */
 import { useState } from "react";
 
+import { CAMPO } from "@/components/tela/Campo";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/hooks/i18n/useT";
 import {
@@ -37,6 +38,7 @@ import {
   useNegociosDoFunil,
 } from "@/hooks/pipelines/usePipelines";
 import { ApiError } from "@/lib/api/types";
+import { cn } from "@/lib/utils";
 
 /** O funil que pode receber o lote — a lista viva da tela. */
 export interface DestinoPossivel {
@@ -83,7 +85,7 @@ export function TransferirNegocios({
   // resposta seria uma afirmação que a tela não pode fazer.
   if (carregando || negocios === null) {
     return (
-      <p className="text-sm leading-relaxed text-muted-foreground" data-testid={`negocios-carregando-${funilId}`}>
+      <p className="text-text-muted" data-testid={`negocios-carregando-${funilId}`}>
         {erroDaContagem
           ? t("Não consegui contar os negócios deste funil agora. Tente de novo em instantes.")
           : t("Conferindo quantos negócios estão vinculados…")}
@@ -148,23 +150,22 @@ export function TransferirNegocios({
 
   return (
     <div className="flex flex-col gap-3" data-testid={`negocios-do-funil-${funilId}`}>
-      <p className="text-sm leading-relaxed" data-testid={`contagem-de-negocios-${funilId}`}>
+      <p data-testid={`contagem-de-negocios-${funilId}`}>
         {frase}
       </p>
       {fraseDosEncerrados && (
-        <p className="text-sm leading-relaxed text-muted-foreground" data-testid={`encerrados-ficam-${funilId}`}>
+        <p className="text-[15px] text-text-muted" data-testid={`encerrados-ficam-${funilId}`}>
           {fraseDosEncerrados}
         </p>
       )}
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-xs font-medium text-muted-foreground">
-          {t("O que fazer com os negócios")}
-        </legend>
+      <fieldset className="grid gap-1">
+        <legend className="mb-1.5 font-semibold">{t("O que fazer com os negócios")}</legend>
 
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex min-h-11 items-center gap-3">
           <input
             type="radio"
+            className="size-[18px] flex-none accent-cta"
             name={`escolha-${funilId}`}
             checked={modo === "funil"}
             onChange={() => setModo("funil")}
@@ -173,9 +174,10 @@ export function TransferirNegocios({
           {t("Transferir os em andamento para outro funil")}
         </label>
 
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex min-h-11 items-center gap-3">
           <input
             type="radio"
+            className="size-[18px] flex-none accent-cta"
             name={`escolha-${funilId}`}
             checked={modo === "etapa"}
             onChange={() => setModo("etapa")}
@@ -184,9 +186,10 @@ export function TransferirNegocios({
           {t("Transferir para uma etapa específica do funil de destino")}
         </label>
 
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex min-h-11 items-center gap-3">
           <input
             type="radio"
+            className="size-[18px] flex-none accent-cta"
             name={`escolha-${funilId}`}
             checked={modo === "remover"}
             onChange={() => setModo("remover")}
@@ -206,7 +209,7 @@ export function TransferirNegocios({
         */}
         {modo === "remover" && (
           <p
-            className="rounded-md border border-destructive/40 bg-destructive/5 px-2 py-1 text-xs text-destructive"
+            className="mt-1 text-[15px] font-semibold text-error-fg"
             data-testid={`aviso-remover-${funilId}`}
           >
             {t(
@@ -217,10 +220,10 @@ export function TransferirNegocios({
       </fieldset>
 
       {modo !== "remover" && (
-        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+        <label className="grid gap-1.5 font-semibold">
           {t("Funil de destino")}
           <select
-            className="rounded-md border border-border bg-surface px-2 py-1 text-sm text-text"
+            className={cn(CAMPO, "font-normal")}
             value={destinoId}
             onChange={(e) => {
               setDestinoId(e.target.value);
@@ -239,10 +242,10 @@ export function TransferirNegocios({
       )}
 
       {modo === "etapa" && (
-        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+        <label className="grid gap-1.5 font-semibold">
           {t("Etapa de destino")}
           <select
-            className="rounded-md border border-border bg-surface px-2 py-1 text-sm text-text"
+            className={cn(CAMPO, "font-normal")}
             value={etapaId}
             onChange={(e) => setEtapaId(e.target.value)}
             data-testid={`destino-da-etapa-${funilId}`}
@@ -258,19 +261,20 @@ export function TransferirNegocios({
       )}
 
       {aviso && (
-        <p className="text-sm leading-relaxed text-muted-foreground" data-testid={`aviso-da-escolha-${funilId}`}>
+        <p role="status" className="text-text-muted" data-testid={`aviso-da-escolha-${funilId}`}>
           {aviso}
         </p>
       )}
 
       {erro && (
-        <p className="text-sm leading-relaxed text-destructive" data-testid={`erro-da-escolha-${funilId}`}>
+        <p role="alert" className="font-semibold text-error-fg" data-testid={`erro-da-escolha-${funilId}`}>
           {erro}
         </p>
       )}
 
       <Button
-        size="sm"
+        variant="outline"
+        className="w-fit"
         onClick={aplicar}
         disabled={!podeAplicar}
         data-testid={`aplicar-escolha-${funilId}`}

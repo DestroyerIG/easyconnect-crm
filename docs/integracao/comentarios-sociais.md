@@ -3,12 +3,12 @@
 > **Para quem é:** quem administra a instalação (o app da Meta), quem liga os comentários numa
 > empresa e quem mantém o código.
 > **O que cobre:** a porta de entrada dos comentários das duas redes e o **agente de IA de
-> comentários** (spec [`docs/arvisx/specs/agente-de-comentarios.md`](../arvisx/specs/agente-de-comentarios.md),
+> comentários** (spec [`docs/easyconnect/specs/agente-de-comentarios.md`](../easyconnect/specs/agente-de-comentarios.md),
 > entregas 1 a 7). O que já existia antes do agente (receber, guardar, avisar sistema externo,
 > responder pela API, MCP e tela, o modo por conexão) continua descrito em
 > [`comentarios-do-instagram.md`](comentarios-do-instagram.md); este documento não repete, aponta.
 > **Mapa:** [`docs/architecture/comentarios-sociais.architecture.json`](../architecture/comentarios-sociais.architecture.json).
-> **Guia de uso (para a empresa):** [`docs/arvisx/AGENTE-DE-COMENTARIOS.md`](../arvisx/AGENTE-DE-COMENTARIOS.md).
+> **Guia de uso (para a empresa):** [`docs/easyconnect/AGENTE-DE-COMENTARIOS.md`](../easyconnect/AGENTE-DE-COMENTARIOS.md).
 > **Estado em 15/12/2026:** na `main` (PRs #50, #77 e #78 e anteriores, migrations 9841 a 9845).
 > Nada foi testado contra a Meta com conta real: tudo o que depende da Meta está marcado
 > **A CONFIRMAR** na seção 9.
@@ -130,7 +130,7 @@ própria não gasta franquia.
 ## 8. O que o operador faz (uma vez por instalação e por empresa)
 
 **No app da Meta** (o roteiro completo do App Review está em
-[`docs/arvisx/META-INSTAGRAM-MESSENGER.md`](../arvisx/META-INSTAGRAM-MESSENGER.md) §1.3 a §1.5):
+[`docs/easyconnect/META-INSTAGRAM-MESSENGER.md`](../easyconnect/META-INSTAGRAM-MESSENGER.md) §1.3 a §1.5):
 
 1. Webhooks › objeto **Page**: assinar também `feed`. Objeto **Instagram**: `comments` e
    `live_comments`.
@@ -142,7 +142,7 @@ própria não gasta franquia.
 **No CRM, em cada empresa:** reautorizar para comentários no cartão da conexão, deixar a conexão
 em **Registrando**, criar o agente em "Só sugerir", acompanhar a fila, passar a conexão para
 **Ativo** e só então, se quiser, "Responder sozinho". Passo a passo em
-[`AGENTE-DE-COMENTARIOS.md`](../arvisx/AGENTE-DE-COMENTARIOS.md).
+[`AGENTE-DE-COMENTARIOS.md`](../easyconnect/AGENTE-DE-COMENTARIOS.md).
 
 Nada a fazer na VPS além de atualizar: as migrations 9841 a 9845 entram pelo kit.
 

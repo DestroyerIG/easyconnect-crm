@@ -171,7 +171,7 @@ describe("Painel Iniciar conversa no Inbox (#2813)", () => {
     // O painel confirma que é contato NOVO, e já mostra o número normalizado.
     expect(screen.getByText(/Novo contato/)).toHaveTextContent("+5511999990001");
 
-    fireEvent.click(screen.getByRole("button", { name: "Criar conversa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Começar conversa" }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     expect(corpoDoPost()).toEqual({
@@ -193,7 +193,7 @@ describe("Painel Iniciar conversa no Inbox (#2813)", () => {
     // A busca encontra a ficha; o painel avisa que vai usá-la.
     await waitFor(() => expect(screen.getByText(/Contato existente/)).toHaveTextContent("Ana Souza"));
 
-    fireEvent.click(screen.getByRole("button", { name: "Criar conversa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Começar conversa" }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     expect(corpoDoPost()).toEqual({
@@ -214,7 +214,7 @@ describe("Painel Iniciar conversa no Inbox (#2813)", () => {
     );
 
     await abrirComTelefone("(11) 99999-0001");
-    fireEvent.click(screen.getByRole("button", { name: "Criar conversa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Começar conversa" }));
 
     // Nada foi criado antes de escolher o canal.
     const titulo = await screen.findByText("Escolha o canal para iniciar a conversa");
@@ -239,10 +239,10 @@ describe("Painel Iniciar conversa no Inbox (#2813)", () => {
     lerCanaisE([canal({ id: "canal-numero", display_name: "Peças", phone_number: "+5511999990001" })], []);
 
     await abrirComTelefone("(11) 99999-0001");
-    fireEvent.change(screen.getByLabelText("Primeira mensagem"), {
+    fireEvent.change(screen.getByLabelText("Primeira mensagem (opcional)"), {
       target: { value: "Bom dia! Podemos falar?" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Criar conversa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Começar conversa" }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
 
@@ -273,8 +273,8 @@ describe("Painel Iniciar conversa no Inbox (#2813)", () => {
     });
 
     await abrirComTelefone("(11) 99999-0001");
-    fireEvent.change(screen.getByLabelText("Primeira mensagem"), { target: { value: "Oi" } });
-    fireEvent.click(screen.getByRole("button", { name: "Criar conversa" }));
+    fireEvent.change(screen.getByLabelText("Primeira mensagem (opcional)"), { target: { value: "Oi" } });
+    fireEvent.click(screen.getByRole("button", { name: "Começar conversa" }));
 
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/app/inbox?id=conv-9"));
     expect(showApiErrorMock).toHaveBeenCalledWith(recusa);
@@ -297,8 +297,8 @@ describe("Painel Iniciar conversa no Inbox (#2813)", () => {
     });
 
     await abrirComTelefone("(11) 99999-0001");
-    fireEvent.change(screen.getByLabelText("Primeira mensagem"), { target: { value: "Oi" } });
-    fireEvent.click(screen.getByRole("button", { name: "Criar conversa" }));
+    fireEvent.change(screen.getByLabelText("Primeira mensagem (opcional)"), { target: { value: "Oi" } });
+    fireEvent.click(screen.getByRole("button", { name: "Começar conversa" }));
 
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/app/inbox?id=conv-9"));
     expect(toastInfo).toHaveBeenCalledWith("A conversa neste número está com Ana.");
@@ -352,7 +352,7 @@ describe("Painel Iniciar conversa no Inbox (#2813)", () => {
     montar();
     fireEvent.click(screen.getByRole("button", { name: "Iniciar conversa" }));
 
-    const campo = await screen.findByPlaceholderText("Telefone ou nome do contato");
+    const campo = await screen.findByPlaceholderText("Nome ou telefone com DDD");
     fireEvent.change(campo, { target: { value: "Ana Souza" } });
 
     // O botão na listagem de outros contatos deve exibir o nome da agenda, e não apenas o número repetido

@@ -4,39 +4,35 @@ import { useMemo, useState } from "react";
 import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
-import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
-import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { atalhosDoFunil } from "@/lib/leads/atalhos-do-card";
+import { useAbrirNegocio } from "@/hooks/kanban/useAbrirNegocio";
+import { FotoDoContato } from "@/components/contacts/CabecaDoContato";
+import { CAMPO } from "@/components/tela/Campo";
+import { FILTRO, FILTRO_LIGADO } from "@/components/tela/FiltrosDaTela";
+import { Selo, type TomDoSelo } from "@/components/tela/Selo";
+import { TabelaDaTela } from "@/components/tela/TabelaDaTela";
+import { diaSemHora, useDataEscrita } from "@/hooks/i18n/useDataEscrita";
+import { tonsDasEtapas } from "@/lib/kanban/tom-da-etapa";
+import { CaretLeft, CaretRight } from "@/lib/ui/icons";
 import { camposDeDataDoNegocio, camposDoFunil, camposPorEscopo } from "@/lib/leads/campos-do-funil";
 import {
   CAMPO_FECHAMENTO_PREVISTO,
   chaveDoDia,
+  diaDe,
   diasDaSemana,
   gradeDoMesCheia,
   negociosPorDia,
+  valorDoCampoDeData,
 } from "@/lib/kanban/calendario-do-funil";
 import type { Pipeline, Stage } from "@/lib/kanban/types";
 import { formatValorDoNegocio, MOEDA_PADRAO } from "@/lib/money";
 import type { Lead } from "@/lib/types/leads";
 import { cn } from "@/lib/utils";
 
-import { LeadDossier } from "./LeadDossier";
 
-/**
- * Valor sentinela do "sem segundo campo".
- *
- * `SelectItem` com `value=""` não existe (o Radix recusa): a ausência precisa
- * de um código próprio, que nunca é a chave de um campo real — `customFieldSchema`
- * exige chave começando por letra, e este valor começa por hífen.
- */
+/** "Sem segundo campo". Nunca é a chave de um campo real, que começa por letra. */
 const SEM_INTERVALO = "-sem-intervalo";
+
+const TOM_DO_SELO: Record<string, TomDoSelo> = { ia: "ia", equipe: "equipe", fechado: "ok" };
 
 /**
  * Leads por dia na grade do MÊS, como o `.month` do protótipo (dois e "+2 mais").
@@ -69,39 +65,28 @@ function valorCurto(lead: Lead, tag: string): string | null {
   }
 }
 
+const SETA =
+  "grid size-9 flex-none place-items-center rounded-[3px_11px_3px_11px] text-cta-forte hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden max-md:size-11";
+
 /** Primeira letra maiúscula ("dezembro de 2026" → "Dezembro de 2026"). */
 function maiuscula(texto: string): string {
   return texto.charAt(0).toLocaleUpperCase() + texto.slice(1);
 }
 
 /**
- * O calendário do funil (#2770), agora na página própria "Funil — calendário"
- * (`/app/pipelines/[id]/calendario`), como no protótipo (`funilCal()` em
- * areas-crm.js).
+ * O calendário do funil (#2770): quando cada negócio deve fechar. Abre na lista, em
+ * ordem de data; Mês e Semana mostram a grade. O campo padrão é o fechamento previsto,
+ * que todo funil tem; os campos de data do funil entram na mesma escolha, e o segundo
+ * campo monta um intervalo (ida e volta).
  *
- * ─── O campo de data ───────────────────────────────────────────────────────
- *
- * O padrão é o "Fechamento previsto" (`expected_close_date`), que todo funil
- * tem: o calendário nunca fica sem o que mostrar. Os campos de data
- * personalizados do funil (`data_inicio`, data do evento) continuam na mesma
- * lista, e o segundo seletor ainda monta o intervalo (ida e retorno).
- *
- * ─── Clicar abre a ficha ───────────────────────────────────────────────────
- *
- * O mesmo `LeadDossier` do quadro, com o mesmo `fieldDefs` e o mesmo nome de
- * etapa: o calendário é outro ÂNGULO do mesmo funil, não outro produto.
- */
-/**
- * `funil` no lugar do apelido antigo no corpo, e não por gosto do idioma.
- *
- * O guarda de vocabulário (tests/unit/vocabulario-do-funil.test.ts) varre todo
- * arquivo .tsx procurando a palavra do sistema em texto de tela: a régua é um
- * regex cru sobre o fonte, então renomear o apelido local fecha o falso
- * positivo e não esconde nada de quem lê o código.
+ * `funil` no lugar do apelido antigo: o guarda de vocabulário
+ * (tests/unit/vocabulario-do-funil.test.ts) lê o fonte cru.
  */
 export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }: Props) {
   const t = useT();
   const tag = useTagDeIdioma();
+  const escrita = useDataEscrita();
+  const tons = useMemo(() => tonsDasEtapas(stages), [stages]);
   const { data: members } = useAssignableMembers(true);
   const ownerNames = useMemo(
     () => new Map((members ?? []).map((m) => [m.user_id, m.full_name])),
@@ -116,11 +101,11 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
     [funil.settings, t],
   );
 
-  const [visao, setVisao] = useState<"mes" | "semana">("mes");
+  const [visao, setVisao] = useState<"lista" | "mes" | "semana">("lista");
   const [ancora, setAncora] = useState(() => new Date());
   const [campoEscolhido, setCampoEscolhido] = useState<string | null>(null);
   const [campoFinalEscolhido, setCampoFinalEscolhido] = useState<string | null>(null);
-  const [dossieId, setDossieId] = useState<string | null>(null);
+  const abrirNegocio = useAbrirNegocio();
 
   /**
    * Derivado, não sincronizado por efeito: o campo escolhido só vale se AINDA
@@ -144,6 +129,17 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
     [leads, campo, campoFinal],
   );
 
+  /** Em ordem de data, com quem não tem data contado à parte. */
+  const emOrdem = useMemo(
+    () =>
+      leads
+        .map((lead) => ({ lead, dia: diaDe(valorDoCampoDeData(lead, campo)) }))
+        .filter((x): x is { lead: Lead; dia: string } => x.dia !== null)
+        .sort((a, b) => a.dia.localeCompare(b.dia)),
+    [leads, campo],
+  );
+  const semData = leads.length - emOrdem.length;
+
   const dias: Date[] = useMemo(
     () =>
       visao === "mes"
@@ -159,7 +155,6 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
     (dia) => !foraDoMes(dia) && (porDia.get(chaveDoDia(dia))?.length ?? 0) > 0,
   );
 
-  const leadDoDossie = dossieId ? (leads.find((l) => l.id === dossieId) ?? null) : null;
 
   const rotuloDoPeriodo =
     visao === "mes"
@@ -195,219 +190,257 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
       .replace(/\.$/, ""),
   );
 
-  const segmento = (ligado: boolean) =>
-    cn(
-      "inline-flex min-h-8 items-center rounded-[4px] px-3 text-[13px] font-semibold transition-colors",
-      ligado
-        ? "bg-surface text-foreground shadow-sm"
-        : "text-muted-foreground hover:text-foreground",
-    );
+  const nomeDo = (lead: Lead) => lead.contact_label?.trim() || lead.title;
+  /** "Terça, 29 de dezembro". */
+  const dataNaLista = (dia: string) => {
+    const d = diaSemHora(dia);
+    const semana = maiuscula(new Intl.DateTimeFormat(tag, { weekday: "long" }).format(d)).split("-")[0];
+    return `${semana}, ${escrita(d)}`;
+  };
 
   return (
-    <div className="flex flex-col gap-6" data-testid="calendario-do-funil">
-      {/* `.tb` do protótipo: os dois campos e Mês/Semana à esquerda; o período
-          com as setas à direita. */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          <Select value={campo} onValueChange={setCampoEscolhido}>
-            <SelectTrigger
-              aria-label={t("Campo de data")}
-              data-testid="calendario-campo"
-              className="h-9 w-auto gap-3 text-sm"
+    <div className="grid gap-4" data-testid="calendario-do-funil">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div role="group" aria-label={t("Como ver")} className="flex gap-1">
+          {(
+            [
+              ["lista", t("Por data")],
+              ["semana", t("Semana")],
+              ["mes", t("Mês")],
+            ] as const
+          ).map(([id, nome]) => (
+            <button
+              key={id}
+              type="button"
+              data-testid={`calendario-${id}`}
+              aria-pressed={visao === id}
+              onClick={() => setVisao(id)}
+              className={cn(FILTRO, visao === id && FILTRO_LIGADO)}
             >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {campos.map((c) => (
-                <SelectItem key={c.key} value={c.key}>
-                  {c.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+              {nome}
+            </button>
+          ))}
+        </div>
+        {visao !== "lista" && (
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              className={SETA}
+              aria-label={visao === "mes" ? t("Mês anterior") : t("Semana anterior")}
+              data-testid="calendario-anterior"
+              onClick={() => mover(-1)}
+            >
+              <CaretLeft size={18} weight="bold" aria-hidden />
+            </button>
+            <b className="min-w-0 font-display text-xl font-semibold" aria-live="polite" data-testid="calendario-periodo">
+              {rotuloDoPeriodo}
+            </b>
+            <button
+              type="button"
+              className={SETA}
+              aria-label={visao === "mes" ? t("Próximo mês") : t("Próxima semana")}
+              data-testid="calendario-proximo"
+              onClick={() => mover(1)}
+            >
+              <CaretRight size={18} weight="bold" aria-hidden />
+            </button>
+          </div>
+        )}
+      </div>
 
-          <Select
-            value={campoFinal ?? SEM_INTERVALO}
-            onValueChange={(valor) =>
-              setCampoFinalEscolhido(valor === SEM_INTERVALO ? null : valor)
-            }
-          >
-            <SelectTrigger
-              aria-label={t("Campo de data final")}
-              data-testid="calendario-campo-final"
-              className="h-9 w-auto gap-3 text-sm"
+      {/* Sem campo de data no funil não há o que escolher: vale o fechamento previsto. */}
+      {campos.length > 1 && (
+        <div className="grid gap-3 sm:flex">
+          <label className="flex items-center gap-2.5 font-semibold sm:w-[320px]">
+            <span className="flex-none">{t("Data")}</span>
+            <select
+              className={CAMPO}
+              data-testid="calendario-campo"
+              value={campo}
+              onChange={(e) => setCampoEscolhido(e.target.value)}
             >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={SEM_INTERVALO}>{t("Sem intervalo")}</SelectItem>
+              {campos.map((c) => (
+                <option key={c.key} value={c.key}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-2.5 font-semibold sm:w-[320px]">
+            <span className="flex-none">{t("Até")}</span>
+            <select
+              className={CAMPO}
+              data-testid="calendario-campo-final"
+              value={campoFinal ?? SEM_INTERVALO}
+              onChange={(e) => setCampoFinalEscolhido(e.target.value === SEM_INTERVALO ? null : e.target.value)}
+            >
+              <option value={SEM_INTERVALO}>{t("Só um dia")}</option>
               {campos
                 .filter((c) => c.key !== campo)
                 .map((c) => (
-                  <SelectItem key={c.key} value={c.key}>
+                  <option key={c.key} value={c.key}>
                     {c.label}
-                  </SelectItem>
+                  </option>
                 ))}
-            </SelectContent>
-          </Select>
-
-          <div
-            role="group"
-            aria-label={t("Período")}
-            className="inline-flex gap-0.5 rounded-sm bg-surface-elevated p-[3px]"
-          >
-            <button
-              type="button"
-              data-testid="calendario-mes"
-              aria-pressed={visao === "mes"}
-              onClick={() => setVisao("mes")}
-              className={segmento(visao === "mes")}
-            >
-              {t("Mês")}
-            </button>
-            <button
-              type="button"
-              data-testid="calendario-semana"
-              aria-pressed={visao === "semana"}
-              onClick={() => setVisao("semana")}
-              className={segmento(visao === "semana")}
-            >
-              {t("Semana")}
-            </button>
-          </div>
+            </select>
+          </label>
         </div>
+      )}
 
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="w-10 px-0 lg:w-8"
-            aria-label={visao === "mes" ? t("Mês anterior") : t("Semana anterior")}
-            data-testid="calendario-anterior"
-            onClick={() => mover(-1)}
-          >
-            <IconeDoMenu nome="left" />
-          </Button>
-          {/* `<b>` como no protótipo: na fonte do texto, não na dos títulos. */}
-          <b
-            className="min-w-0 truncate text-sm leading-normal font-bold"
-            aria-live="polite"
-            data-testid="calendario-periodo"
-          >
-            {rotuloDoPeriodo}
-          </b>
-          <Button
-            variant="outline"
-            size="sm"
-            className="w-10 px-0 lg:w-8"
-            aria-label={visao === "mes" ? t("Próximo mês") : t("Próxima semana")}
-            data-testid="calendario-proximo"
-            onClick={() => mover(1)}
-          >
-            <IconeDoMenu nome="right" />
-          </Button>
-        </div>
-      </div>
-
-      {/* `.month` do protótipo: grade na superfície, dia da semana em mono caixa
-          alta, número do dia em mono, hoje no círculo da ação principal, dias do
-          mês vizinho em cinza e o lead na etiqueta verde. */}
-      <div className="overflow-hidden rounded-[10px] border border-border bg-surface">
-        <div className="grid grid-cols-7">
-          {cabecalho.map((rotulo, i) => (
-            <span
-              key={`${rotulo}-${i}`}
-              className="border-b border-border p-2 font-mono text-[11px] leading-none font-semibold text-muted-foreground uppercase"
-            >
-              {rotulo}
-            </span>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-7">
-          {dias.map((dia) => {
-            const chave = chaveDoDia(dia);
-            const fora = foraDoMes(dia);
-            const doDia = fora ? [] : (porDia.get(chave) ?? []);
-            const visiveis = visao === "mes" ? doDia.slice(0, PORDIA_VISIVEIS) : doDia;
-            const excedente = doDia.length - visiveis.length;
-
-            return (
-              <div
-                key={chave}
-                data-testid={`calendario-dia-${chave}`}
-                data-fora-do-mes={fora ? "true" : undefined}
-                className={cn(
-                  "grid content-start gap-1 border-r border-b border-border p-1.5 [&:nth-child(7n)]:border-r-0",
-                  visao === "mes" ? "min-h-[84px]" : "min-h-[240px]",
-                  fora && "bg-surface-elevated",
-                )}
-              >
-                <span
-                  className={cn(
-                    "grid h-6 min-w-6 place-items-center justify-self-start rounded-full font-mono text-xs leading-none font-semibold",
-                    chave === hoje ? "bg-cta text-cta-foreground" : "text-text",
-                  )}
-                >
-                  {dia.getDate()}
-                </span>
-
-                {visiveis.map((lead) => {
-                  const nome = lead.contact_label?.trim() || lead.title;
-                  const valor = valorCurto(lead, tag);
-                  const rotulo = valor ? `${nome} · ${valor}` : nome;
+      {visao === "lista" ? (
+        emOrdem.length > 0 ? (
+          <TabelaDaTela
+            rotulo={t("Negócios por data prevista")}
+            linhas={emOrdem}
+            chave={(x) => x.lead.id}
+            aoAbrir={(x) => abrirNegocio(x.lead.id)}
+            colunas={[
+              {
+                nome: campo === CAMPO_FECHAMENTO_PREVISTO ? t("Data prevista") : (campos.find((c) => c.key === campo)?.label ?? t("Data")),
+                celula: (x) => {
+                  const fim = campoFinal ? diaDe(valorDoCampoDeData(x.lead, campoFinal)) : null;
+                  const texto = dataNaLista(x.dia);
+                  const atrasou =
+                    campo === CAMPO_FECHAMENTO_PREVISTO && x.lead.status === "open" && x.dia < hoje;
                   return (
+                    <span className={cn(atrasou && "font-semibold text-espera-texto")}>
+                      {fim && fim > x.dia
+                        ? t("{inicio} até {fim}").replace("{inicio}", texto).replace("{fim}", escrita(diaSemHora(fim)))
+                        : texto}
+                    </span>
+                  );
+                },
+              },
+              {
+                nome: t("Cliente"),
+                celula: ({ lead }) => (
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <FotoDoContato
+                      contato={{
+                        id: lead.contact_id ?? lead.id,
+                        avatar_updated_at: lead.contact_id && lead.contact_has_avatar ? "1" : null,
+                      }}
+                      nome={nomeDo(lead)}
+                    />
                     <button
-                      key={lead.id}
                       type="button"
                       data-testid={`calendario-negocio-${lead.id}`}
-                      title={rotulo}
-                      onClick={() => setDossieId(lead.id)}
-                      className="w-full truncate rounded-[4px] bg-ouro-fundo px-1.5 py-0.5 text-left text-[11px] font-semibold text-ouro-texto transition-colors hover:ring-1 hover:ring-ouro hover:ring-inset lg:text-xs"
+                      onClick={() => abrirNegocio(lead.id)}
+                      className="min-w-0 rounded-sm text-left font-semibold underline-offset-4 wrap-anywhere hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
                     >
-                      {rotulo}
+                      {nomeDo(lead)}
                     </button>
-                  );
-                })}
+                  </span>
+                ),
+              },
+              {
+                nome: t("Etapa"),
+                celula: ({ lead }) => (
+                  <Selo tom={TOM_DO_SELO[tons.get(lead.stage_id) ?? ""] ?? "neutro"}>
+                    {stages.find((e) => e.id === lead.stage_id)?.name ?? t("Sem etapa")}
+                  </Selo>
+                ),
+              },
+              {
+                nome: t("Valor"),
+                numero: true,
+                celula: ({ lead }) =>
+                  lead.value_cents == null
+                    ? t("Sem valor")
+                    : formatValorDoNegocio(lead.value_cents, lead.currency ?? MOEDA_PADRAO, {
+                        semCentavos: lead.value_cents % 100 === 0,
+                      }),
+              },
+            ]}
+          />
+        ) : (
+          <p className="quina border border-border bg-surface px-5 py-8 text-center text-text-muted" data-testid="calendario-vazio">
+            {t("Nenhum negócio com data prevista.")}
+          </p>
+        )
+      ) : (
+        <div className="quina overflow-hidden border border-border bg-surface shadow-sm">
+          <div className="grid grid-cols-7 border-b border-border bg-[#f9fbff] dark:bg-bg">
+            {cabecalho.map((rotulo, i) => (
+              <span key={`${rotulo}-${i}`} className="px-2.5 py-2.5 font-display text-[14.5px] font-semibold text-text-muted">
+                {maiuscula(rotulo)}
+              </span>
+            ))}
+          </div>
+          <div className="grid grid-cols-7">
+            {dias.map((dia) => {
+              const chave = chaveDoDia(dia);
+              const fora = foraDoMes(dia);
+              const doDia = fora ? [] : (porDia.get(chave) ?? []);
+              const visiveis = visao === "mes" ? doDia.slice(0, PORDIA_VISIVEIS) : doDia;
+              const excedente = doDia.length - visiveis.length;
 
-                {excedente > 0 ? (
-                  <button
-                    type="button"
-                    data-testid={`calendario-mais-${chave}`}
-                    onClick={() => verSemanaDe(dia)}
-                    className="justify-self-start text-[11px] text-muted-foreground hover:text-foreground hover:underline"
+              return (
+                <div
+                  key={chave}
+                  data-testid={`calendario-dia-${chave}`}
+                  data-fora-do-mes={fora ? "true" : undefined}
+                  className={cn(
+                    "grid min-w-0 content-start gap-1 border-r border-b border-border/70 p-1.5 [&:nth-child(7n)]:border-r-0",
+                    visao === "mes" ? "min-h-[96px]" : "min-h-[240px]",
+                    fora && "bg-surface-elevated",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "grid h-7 min-w-7 place-items-center justify-self-start font-display text-base leading-none font-semibold tabular-nums",
+                      chave === hoje && "rounded-[3px_10px_3px_10px] bg-cta text-cta-foreground",
+                      fora && "text-text-subtle",
+                    )}
                   >
-                    +{excedente} {t("mais")}
-                  </button>
-                ) : null}
-              </div>
-            );
-          })}
+                    {dia.getDate()}
+                  </span>
+                  {visiveis.map((lead) => {
+                    const valor = valorCurto(lead, tag);
+                    const rotulo = valor ? `${nomeDo(lead)}, ${valor}` : nomeDo(lead);
+                    return (
+                      <button
+                        key={lead.id}
+                        type="button"
+                        data-testid={`calendario-negocio-${lead.id}`}
+                        title={rotulo}
+                        onClick={() => abrirNegocio(lead.id)}
+                        className="w-full truncate rounded-[2px_8px_2px_8px] bg-cta px-2 py-1 text-left text-[13px] font-semibold text-cta-foreground hover:bg-cta-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+                      >
+                        {rotulo}
+                      </button>
+                    );
+                  })}
+                  {excedente > 0 ? (
+                    <button
+                      type="button"
+                      data-testid={`calendario-mais-${chave}`}
+                      onClick={() => verSemanaDe(dia)}
+                      className="justify-self-start rounded-sm px-1 text-[13px] font-semibold text-cta-forte hover:underline"
+                    >
+                      +{excedente} {t("mais")}
+                    </button>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
 
-      {!noPeriodo && (
-        <p className="text-sm text-muted-foreground" data-testid="calendario-vazio">
-          {t("Nenhum lead neste período")}
+      {visao !== "lista" && !noPeriodo && (
+        <p className="text-text-muted" data-testid="calendario-vazio">
+          {t("Nenhum negócio neste período.")}
+        </p>
+      )}
+      {semData > 0 && (
+        <p className="quina-p border border-border bg-surface px-4 py-[11px] text-text-muted" data-testid="calendario-sem-data">
+          {semData === 1
+            ? t("1 negócio ainda não tem data prevista.")
+            : t("{n} negócios ainda não têm data prevista.").replace("{n}", String(semData))}
         </p>
       )}
 
-      {leadDoDossie && (
-        <LeadDossier
-          open
-          onOpenChange={(aberto) => {
-            if (!aberto) setDossieId(null);
-          }}
-          lead={leadDoDossie}
-          pipelineId={pipelineId}
-          fieldDefs={camposPorEscopo(camposDoFunil(funil.settings), "negocio")}
-          stageName={stages.find((s) => s.id === leadDoDossie.stage_id)?.name ?? "—"}
-          ownerNames={ownerNames}
-          // O calendário já tem o funil em mão e NÃO está dentro da árvore do
-          // quadro — não há cache `["board", …]` para o dossiê ler (#3487).
-          atalhos={atalhosDoFunil(funil.settings)}
-        />
-      )}
     </div>
   );
 }

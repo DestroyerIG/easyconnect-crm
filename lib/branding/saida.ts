@@ -123,7 +123,7 @@ export const NEUTROS_DE_SAIDA = {
   suave: "#5b6372",
   /**
    * Texto pequeno de e-mail sobre papel claro, com contraste de leitura (o
-   * grau 6 do upstream). No ArvisX o `suave` já é esse grau, então é o mesmo tom.
+   * grau 6 do upstream). No EasyConnect o `suave` já é esse grau, então é o mesmo tom.
    */
   secundario: "#5b6372",
   /** Fundo da página do e-mail. Era o grau 0. */

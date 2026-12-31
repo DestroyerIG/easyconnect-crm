@@ -12,12 +12,12 @@
  * a classe acompanha a navegação, o validador conhece a família (e recusa o
  * nome que não existe), e o menu continua exatamente com as classes de antes.
  */
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ActiveOrg, AuthUser } from "@/lib/auth/types";
 import { AppShell } from "@/app/app/_components/AppShell";
-import { Sidebar } from "@/components/shell/Sidebar";
+import { MenuDoTopo } from "@/components/shell/MenuDoTopo";
 import { validarCssPersonalizado } from "@/lib/branding/css-personalizado";
 import { GRUPO_NO_RODAPE, NAV_GROUPS } from "@/lib/navigation/catalogo";
 import { classeDaSecao, classeDoGrupo, classeDoItem } from "@/lib/navigation/classes-estaveis";
@@ -73,13 +73,12 @@ vi.mock("@/components/shell/ContadorDaFila", () => ({ ContadorDaFila: () => null
 vi.mock("@/components/shell/ContadorDeTarefas", () => ({ ContadorDeTarefas: () => null }));
 // O item Comentários (PR 5) só entra com conexão direta com a Meta, que consulta a rota: fora do teste.
 vi.mock("@/hooks/comentarios/useMostrarItemDosComentarios", () => ({ useMostrarItemDosComentarios: () => false }));
-vi.mock("@/app/actions/shell/toggleSidebar", () => ({ toggleSidebar: vi.fn() }));
 vi.mock("@/components/shell/VersionFooter", () => ({ VersionFooter: () => null }));
 
 function renderCasca() {
   return render(
     <ProvedorDaOcupacaoDoRodape>
-      <AppShell sidebarCollapsed={false} podeAtender={false}>
+      <AppShell podeAtender={false}>
         <p>conteúdo</p>
       </AppShell>
     </ProvedorDaOcupacaoDoRodape>,
@@ -138,7 +137,7 @@ describe("o conteúdo diz em que seção a pessoa está", () => {
     rota.caminho = "/app/metrics";
     rerender(
       <ProvedorDaOcupacaoDoRodape>
-        <AppShell sidebarCollapsed={false} podeAtender={false}>
+        <AppShell podeAtender={false}>
           <p>conteúdo</p>
         </AppShell>
       </ProvedorDaOcupacaoDoRodape>,
@@ -150,7 +149,7 @@ describe("o conteúdo diz em que seção a pessoa está", () => {
     rota.caminho = "/app/onboarding";
     rerender(
       <ProvedorDaOcupacaoDoRodape>
-        <AppShell sidebarCollapsed={false} podeAtender={false}>
+        <AppShell podeAtender={false}>
           <p>conteúdo</p>
         </AppShell>
       </ProvedorDaOcupacaoDoRodape>,
@@ -194,15 +193,16 @@ describe("o conteúdo diz em que seção a pessoa está", () => {
   it("(d) o menu continua com as MESMAS classes de antes", () => {
     comoAdmin();
     rota.caminho = "/app/kanban";
-    render(<Sidebar collapsed={false} />);
+    render(<MenuDoTopo />);
+    fireEvent.click(screen.getByTestId("abrir-tudo"));
 
-    const nav = screen.getByRole("navigation", { name: "Navegação principal" });
+    const nav = screen.getByTestId("menu-tudo");
     for (const grupo of NAV_GROUPS) {
       if (grupo.id === GRUPO_NO_RODAPE) continue;
       expect(nav.querySelector(`.${classeDoGrupo(grupo.id)}`), grupo.id).not.toBeNull();
     }
     expect(nav.querySelector(".nav-grupo-crm")).not.toBeNull();
-    const funis = screen.getByRole("link", { name: "Funis" });
+    const funis = within(nav).getByRole("link", { name: "Funis" });
     expect(funis.className).toContain(classeDoItem("/app/kanban"));
     expect(funis.className).not.toContain("tela-secao");
     // A classe nova é do CONTEÚDO: ela não vaza para dentro do menu.

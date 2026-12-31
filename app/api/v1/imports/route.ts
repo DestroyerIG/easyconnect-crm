@@ -29,6 +29,7 @@ import {
   requestIdOf,
   seModuloB2bDesligado,
 } from "@/lib/crm-b2b/route-helpers";
+import { normalizarTag } from "@/lib/contacts/tag-normalizada";
 import { lerCorpoComTeto } from "@/lib/api/corpo-com-teto";
 
 export const dynamic = "force-dynamic";
@@ -245,6 +246,13 @@ export async function POST(req: NextRequest): Promise<Response> {
       }
     }
 
+    // A etiqueta que os contatos CRIADOS por esta planilha recebem.
+    const etiquetaBruta = form.get("etiqueta");
+    const etiqueta = typeof etiquetaBruta === "string" ? normalizarTag(etiquetaBruta) : "";
+    if (etiqueta.length > 40) {
+      return fail("validation_failed", "A etiqueta pode ter até 40 letras.", 422, { requestId });
+    }
+
     // A23: a classificação vale para a prévia E para a gravação.
     const classificadas = await previaDaImportacao(supabase, {
       organizationId: authz.organizationId,
@@ -294,6 +302,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       sheet: parsed.sheet,
       mapping,
       enrichCompanies: form.get("enrich") !== "false",
+      etiqueta: etiqueta || null,
       classificacao: new Map(classificadas.map((l) => [l.rowNumber, l])),
     });
 

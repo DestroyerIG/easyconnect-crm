@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { atualizacaoPelaTelaLigada } from "./atualizacao-pela-tela";
 
 /**
- * ArvisX: o painel "Atualizar pela UI" vem DESLIGADO. Só `on` liga — qualquer
+ * EasyConnect: o painel "Atualizar pela UI" vem DESLIGADO. Só `on` liga — qualquer
  * outra coisa (inclusive `true`, `1`, `yes`) deixa desligado, para que um valor
  * digitado errado no Easypanel nunca ligue sozinho o caminho que puxa do upstream.
  */

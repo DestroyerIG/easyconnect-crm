@@ -6,7 +6,7 @@
  *   pnpm vix:ensaios -- --modelo claude-haiku-5-5 --esforco low --so impl-01 --vezes 3
  *
  * Como rodar a medição do PR-0 (os dois modelos do Vix) e o que fazer com o
- * relatório: `docs/arvisx/vix/ensaios/README.md`.
+ * relatório: `docs/easyconnect/vix/ensaios/README.md`.
  *
  * O que é de verdade: o prompt (`montarPromptEmPartes`), o catálogo inteiro de
  * ferramentas com as descrições e os formatos de entrada, o recorte por papel,
@@ -15,7 +15,7 @@
  * e nenhuma escrita acontece (a escrita devolve a mesma frase do cartão do turno).
  *
  * Saída: um Markdown e um JSON no diretório de `--saida` (padrão:
- * `docs/arvisx/vix/ensaios/`, na raiz do repositório, para o relatório entrar no
+ * `docs/easyconnect/vix/ensaios/`, na raiz do repositório, para o relatório entrar no
  * PR que ele mede), e o código de saída 0 só com acerto ≥ `--meta` (padrão 90%).
  */
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -33,7 +33,7 @@ process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??= "ensaio-sem-banco";
 process.env.SUPABASE_SERVICE_ROLE_KEY ??= "ensaio-sem-banco";
 
 /** Onde o relatório fica quando `--saida` não é dado: versionado, junto do PR que mede. */
-export const PASTA_DOS_RELATORIOS = join("docs", "arvisx", "vix", "ensaios");
+export const PASTA_DOS_RELATORIOS = join("docs", "easyconnect", "vix", "ensaios");
 
 export interface ResultadoDoCaso {
   id: string;

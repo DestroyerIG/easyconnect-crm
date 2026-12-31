@@ -6,7 +6,7 @@ import {
 } from "./cobranca-helpers";
 
 /**
- * OS COMENTÁRIOS DO INSTAGRAM PASSAM A SER RESPONDIDOS (ArvisX, migrations 9812 e 9816).
+ * OS COMENTÁRIOS DO INSTAGRAM PASSAM A SER RESPONDIDOS (EasyConnect, migrations 9812 e 9816).
  *
  * A 9812 liga o comentário ao contato (`contact_id`) e guarda o motivo do
  * ignorar e a ocultação. A ligação põe a tabela no alcance da LGPD, e é isso

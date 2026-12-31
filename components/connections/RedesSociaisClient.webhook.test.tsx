@@ -18,7 +18,7 @@ vi.mock("@/lib/api/client", () => ({ apiClient: { get: h.get, post: h.post, dele
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (s: string) => s }));
 vi.mock("./ChannelAiAccess", () => ({ ChannelAiAccess: () => <div>IA pausada</div> }));
-// ArvisX: a conexão direta tem teste próprio, e o bloco do parceiro está escondido
+// EasyConnect: a conexão direta tem teste próprio, e o bloco do parceiro está escondido
 // do cliente (CONEXAO_POR_PARCEIRO_VISIVEL); aqui ele é montado à vista.
 vi.mock("./ConexaoDiretaMeta", () => ({ ConexaoDiretaMeta: () => <div>conexão direta</div> }));
 

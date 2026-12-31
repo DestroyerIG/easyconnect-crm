@@ -1,10 +1,12 @@
 "use client";
 import { useEffect, useId, useState } from "react";
 
+import { CAMPO } from "@/components/tela/Campo";
+import { QuadroDaTela } from "@/components/tela/QuadroDaTela";
+import { Selo } from "@/components/tela/Selo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { CartaoDoKit } from "@/components/ui/kit-do-prototipo";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
@@ -97,68 +99,64 @@ export function CartaoDaCarteira({ contactId, compacto = false, doKit = false }:
 
   if (doKit) {
     return (
-      <CartaoDoKit titulo={t("Carteira")} data-testid="carteira-do-contato">
-        <p className="text-[13px] leading-[1.5] text-text-subtle">
-          {t("O vendedor dono deste cliente. Sem dono, o atendimento segue o fluxo de sempre.")}
-        </p>
+      <QuadroDaTela
+        titulo={t("Quem cuida")}
+        frase={t("O vendedor responsável por este cliente.")}
+        data-testid="carteira-do-contato"
+      >
         {!carteira.data ? (
-          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-11 w-full" />
         ) : podeMudar ? (
-          <>
-            <div className="grid gap-1.5">
-              <Label htmlFor={idDoSeletor}>{t("Dono da carteira:")}</Label>
-              <select
-                id={idDoSeletor}
-                className="h-11 w-full rounded-md border border-border-control bg-surface px-3 text-sm lg:h-10"
-                value={selecionado}
-                data-testid="carteira-seletor"
-                onChange={(e) => setSelecionado(e.target.value)}
-              >
-                <option value="__sem_dono__">{t("Sem vendedor dono")}</option>
-                {/* Dono que não está na lista de membros: o nome não some do campo. */}
-                {donoAtual && !membroDoDono && (
-                  <option value={donoAtual}>{t("Membro da equipe")}</option>
-                )}
-                {(membros.data ?? []).map((m) => (
-                  <option key={m.user_id} value={m.user_id}>
-                    {rotuloDoMembro(m, t)}
-                  </option>
-                ))}
-              </select>
-              {donoAtual && !conta && (
-                <Badge variant="warning" className="justify-self-start" data-testid="carteira-dono-inativo">
-                  {t("Não conta: saiu da equipe ou só lê")}
-                </Badge>
-              )}
-            </div>
-            <Button
-              size="sm"
-              variant="outline"
-              className="w-full"
-              disabled={!mudou || definir.isPending}
-              data-testid="carteira-salvar"
-              onClick={() => definir.mutate(selecionadoLimpo)}
+          <div className="grid gap-3">
+            <select
+              id={idDoSeletor}
+              aria-label={t("Quem cuida")}
+              className={CAMPO}
+              value={selecionado}
+              data-testid="carteira-seletor"
+              onChange={(e) => setSelecionado(e.target.value)}
             >
-              {definir.isPending ? t("Salvando...") : t("Salvar carteira")}
-            </Button>
-          </>
+              <option value="__sem_dono__">{t("Ninguém ainda")}</option>
+              {/* Quem não está na lista de membros: o nome não some do campo. */}
+              {donoAtual && !membroDoDono && <option value={donoAtual}>{t("Membro da equipe")}</option>}
+              {(membros.data ?? []).map((m) => (
+                <option key={m.user_id} value={m.user_id}>
+                  {rotuloDoMembro(m, t)}
+                </option>
+              ))}
+            </select>
+            {donoAtual && !conta && (
+              <div data-testid="carteira-dono-inativo">
+                <Selo tom="espera">{t("Saiu da equipe ou só lê")}</Selo>
+              </div>
+            )}
+            {mudou && (
+              <div>
+                <Button
+                  disabled={definir.isPending}
+                  data-testid="carteira-salvar"
+                  onClick={() => definir.mutate(selecionadoLimpo)}
+                >
+                  {definir.isPending ? t("Salvando…") : t("Salvar")}
+                </Button>
+              </div>
+            )}
+          </div>
         ) : donoAtual ? (
           <div className="flex flex-wrap items-center gap-2" data-testid="carteira-dono">
-            <span className="text-sm">
-              {t("Dono da carteira:")} <strong>{nomeDoDono ?? t("Membro da equipe")}</strong>
-            </span>
+            <strong className="font-semibold">{nomeDoDono ?? t("Membro da equipe")}</strong>
             {!conta && (
-              <Badge variant="warning" data-testid="carteira-dono-inativo">
-                {t("Não conta: saiu da equipe ou só lê")}
-              </Badge>
+              <span data-testid="carteira-dono-inativo">
+                <Selo tom="espera">{t("Saiu da equipe ou só lê")}</Selo>
+              </span>
             )}
           </div>
         ) : (
-          <p className="text-sm text-text-subtle" data-testid="carteira-vazio">
-            {t("Sem vendedor dono. O atendimento segue o fluxo de sempre.")}
+          <p className="text-text-muted" data-testid="carteira-vazio">
+            {t("Ninguém ainda.")}
           </p>
         )}
-      </CartaoDoKit>
+      </QuadroDaTela>
     );
   }
 

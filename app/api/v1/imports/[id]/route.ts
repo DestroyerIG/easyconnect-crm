@@ -20,7 +20,7 @@ type Ctx = { params: Promise<{ id: string }> };
  *
  * Sessão OU token de servidor `dsk_…` (`mcp:read`, piso viewer). O lote e as
  * linhas são filtrados pela organização da sessão ou da LINHA do token, nunca
- * pelo id do path sozinho.
+ * pelo id do path sozinho. `status` aceita mais de um, separados por vírgula.
  */
 export async function GET(req: NextRequest, { params }: Ctx): Promise<Response> {
   const requestId = requestIdOf(req);
@@ -72,7 +72,7 @@ export async function GET(req: NextRequest, { params }: Ctx): Promise<Response> 
       rowsQ = rowsQ.order("row_number", { ascending: true }).limit(500);
     }
 
-    if (statusFilter) rowsQ = rowsQ.eq("status", statusFilter);
+    if (statusFilter) rowsQ = rowsQ.in("status", statusFilter.split(","));
 
     const { data: rows, error: erroRows, count } = await rowsQ;
     if (pagina && erroRows?.code === "PGRST103") {
@@ -81,7 +81,7 @@ export async function GET(req: NextRequest, { params }: Ctx): Promise<Response> 
         .select("id", { count: "exact", head: true })
         .eq("organization_id", authz.organizationId)
         .eq("batch_id", id);
-      if (statusFilter) contagem = contagem.eq("status", statusFilter);
+      if (statusFilter) contagem = contagem.in("status", statusFilter.split(","));
       const { count: total, error: falha } = await contagem;
       if (falha || total === null)
         return fail("internal_error", falha?.message ?? "Falha ao contar linhas.", 500, {

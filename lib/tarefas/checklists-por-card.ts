@@ -24,6 +24,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { nomeDoContato, type ContatoNomeavel } from "@/lib/contacts/rotulo-do-contato";
 import { logger } from "@/lib/logger";
 import { lerPaginadoEmLotes } from "@/lib/supabase/pagina";
 import { montarChecklistDoNegocio, type ChecklistDoNegocio } from "@/lib/tarefas/checklist";
@@ -81,6 +82,8 @@ export interface CardComChecklist {
   lead_id: string;
   /** O nome do negócio, para o cabeçalho do grupo. Nulo = negócio sem título. */
   negocio_titulo: string | null;
+  /** O cliente do negócio, quando quem olha pode vê-lo. */
+  cliente?: { id: string; nome: string } | null;
   checklist: ChecklistDoNegocio;
 }
 
@@ -109,6 +112,7 @@ export function agruparChecklistsPorCard(entrada: {
   /** Na ordem em que foram adicionados (ascendente), como o painel lê. */
   avulsos?: ReadonlyArray<AvulsoDoCard>;
   titulos?: ReadonlyMap<string, string | null>;
+  clientes?: ReadonlyMap<string, { id: string; nome: string }>;
 }): CardComChecklist[] {
   const aplicacoesPorCard = new Map<string, AplicacaoDoCard[]>();
   const ultimaAplicacao = new Map<string, number>();
@@ -142,6 +146,7 @@ export function agruparChecklistsPorCard(entrada: {
     cards.push({
       lead_id: leadId,
       negocio_titulo: entrada.titulos?.get(leadId) ?? null,
+      ...(entrada.clientes ? { cliente: entrada.clientes.get(leadId) ?? null } : {}),
       checklist,
     });
   }
@@ -222,7 +227,7 @@ export async function lerChecklistsPorCard(
         .order("id")
         .range(inicio, fim),
     ),
-    sessao.from("crm_leads").select("id, title").eq("organization_id", organizationId).in("id", leadIds),
+    sessao.from("crm_leads").select("id, title, contact_id, contact:contacts(name, display_name)").eq("organization_id", organizationId).in("id", leadIds),
   ]);
 
   const erro = tarefas.erro ?? marcas.erro ?? avulsos.erro ?? negocios.error?.message;
@@ -236,8 +241,16 @@ export async function lerChecklistsPorCard(
   }
 
   const titulos = new Map<string, string | null>();
-  for (const negocio of (negocios.data ?? []) as Array<{ id: string; title: string | null }>) {
+  const clientes = new Map<string, { id: string; nome: string }>();
+  for (const negocio of (negocios.data ?? []) as unknown as Array<{
+    id: string;
+    title: string | null;
+    contact_id?: string | null;
+    contact?: ContatoNomeavel | null;
+  }>) {
     titulos.set(negocio.id, negocio.title);
+    const nome = nomeDoContato(negocio.contact);
+    if (negocio.contact_id && nome) clientes.set(negocio.id, { id: negocio.contact_id, nome });
   }
 
   return {
@@ -248,6 +261,7 @@ export async function lerChecklistsPorCard(
       marcas: marcas.linhas,
       avulsos: avulsos.linhas,
       titulos,
+      clientes,
     }),
   };
 }

@@ -64,11 +64,13 @@ export function VazioDaAba({
   // O nome da aba como nas abas (`INBOX_TABS`), um literal por ramo.
   const rotuloDaAba =
     aba === "ai"
-      ? t("Automático")
+      ? t("Com a IA")
       : aba === "mine"
         ? t("Minhas")
-        : aba === "all"
-          ? t("Todas")
+        : aba === "equipe"
+          ? t("Equipe")
+          : aba === "all"
+          ? t("Abertas")
           : aba === "closed"
             ? t("Fechadas")
             : aba === "archived"

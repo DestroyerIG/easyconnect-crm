@@ -30,7 +30,7 @@ describe("Switch dentro de um gatilho Radix", () => {
     // Desligado é a base: borda de controle (3:1) e o fundo do trilho, sem variante.
     expect(classes).toContain("border-border-control");
     expect(classes).toContain("bg-surface-3");
-    expect(classes).toContain("aria-checked:bg-success");
+    expect(classes).toContain("aria-checked:bg-cta");
     expect(classes.some((c) => c.includes("data-[state="))).toBe(false);
   });
 });

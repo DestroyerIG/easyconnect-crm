@@ -50,7 +50,7 @@ export const TOOLS_ACOMPANHAMENTO = declararTools([
       "Mostra as tarefas internas da equipe, com prazo, responsável e o que já foi concluído, para o agente saber o que está combinado e o que está atrasado.",
     oQueToca: "Tarefas da equipe",
     risco: "seguro",
-    // Atualização 1.145 (ArvisX): o teto de 31 por agente estourou no merge da 1.145 (reter chegou a 44: Amigo e hotelaria do upstream mais as da casa); igual ao upstream (tarefas.ts).
+    // Atualização 1.145 (EasyConnect): o teto de 31 por agente estourou no merge da 1.145 (reter chegou a 44: Amigo e hotelaria do upstream mais as da casa); igual ao upstream (tarefas.ts).
     pacotes: ["escalar"],
   },
   {
@@ -61,7 +61,7 @@ export const TOOLS_ACOMPANHAMENTO = declararTools([
       "Cria um lembrete de trabalho interno com prazo, para um atendente ou para a equipe, ligado ao negócio ou ao contato. Nada é enviado ao cliente.",
     oQueToca: "Tarefas da equipe",
     risco: "atencao",
-    // Atualização 1.145 (ArvisX): o teto de 31 por agente estourou no merge da 1.145 (reter chegou a 44: Amigo e hotelaria do upstream mais as da casa); igual ao upstream (tarefas.ts).
+    // Atualização 1.145 (EasyConnect): o teto de 31 por agente estourou no merge da 1.145 (reter chegou a 44: Amigo e hotelaria do upstream mais as da casa); igual ao upstream (tarefas.ts).
     pacotes: ["escalar"],
   },
   {
@@ -72,7 +72,7 @@ export const TOOLS_ACOMPANHAMENTO = declararTools([
       "Marca uma tarefa interna como concluída e registra, em texto, o que foi feito. A conclusão aparece na linha do tempo do negócio.",
     oQueToca: "Tarefas da equipe",
     risco: "atencao",
-    // Atualização 1.145 (ArvisX): o teto de 31 por agente estourou no merge da 1.145 (reter chegou a 44: Amigo e hotelaria do upstream mais as da casa); junto das outras tarefas, como no upstream.
+    // Atualização 1.145 (EasyConnect): o teto de 31 por agente estourou no merge da 1.145 (reter chegou a 44: Amigo e hotelaria do upstream mais as da casa); junto das outras tarefas, como no upstream.
     pacotes: ["escalar"],
   },
   {
@@ -83,7 +83,7 @@ export const TOOLS_ACOMPANHAMENTO = declararTools([
       "Reescreve o título ou o texto de uma tarefa interna, muda o prazo ou passa a tarefa para outro atendente, para o trabalho combinado ficar numa tarefa só, atualizada, e não parado com quem não pode cumprir.",
     oQueToca: "Tarefas da equipe",
     risco: "atencao",
-    // Atualização 1.145 (ArvisX): o teto de 31 por agente estourou no merge da 1.145 (reter chegou a 44: Amigo e hotelaria do upstream mais as da casa); igual ao upstream (tarefas.ts).
+    // Atualização 1.145 (EasyConnect): o teto de 31 por agente estourou no merge da 1.145 (reter chegou a 44: Amigo e hotelaria do upstream mais as da casa); igual ao upstream (tarefas.ts).
     pacotes: ["escalar"],
   },
   {
@@ -108,7 +108,7 @@ export const TOOLS_ACOMPANHAMENTO = declararTools([
       "Mostra o que aconteceu num negócio ou em todos os negócios de um funil num período: mudança de etapa, de responsável e de marcador, anotações e tarefas, com quem fez cada coisa.",
     oQueToca: "Linha do tempo do negócio",
     risco: "seguro",
-    // Atualização 1.145 (ArvisX): o teto de 31 por agente estourou no merge da 1.145 (reter chegou a 44: Amigo e hotelaria do upstream mais as da casa); marcação manual: não ocupa vaga ao ligar o reter.
+    // Atualização 1.145 (EasyConnect): o teto de 31 por agente estourou no merge da 1.145 (reter chegou a 44: Amigo e hotelaria do upstream mais as da casa); marcação manual: não ocupa vaga ao ligar o reter.
     pacotes: ["reter"],
     manual: true,
   },
@@ -140,7 +140,7 @@ export const TOOLS_ACOMPANHAMENTO = declararTools([
       "Guarda no negócio um arquivo que o cliente já enviou na conversa, para o documento ficar no cartão e não se perder no meio das mensagens.",
     oQueToca: "Documentos do negócio",
     risco: "atencao",
-    // Atualização 1.145 (ArvisX): o teto de 31 por agente estourou no merge da 1.145 (reter chegou a 44: Amigo e hotelaria do upstream mais as da casa); marcação manual: não ocupa vaga ao ligar o reter.
+    // Atualização 1.145 (EasyConnect): o teto de 31 por agente estourou no merge da 1.145 (reter chegou a 44: Amigo e hotelaria do upstream mais as da casa); marcação manual: não ocupa vaga ao ligar o reter.
     pacotes: ["reter"],
     manual: true,
   },
@@ -152,7 +152,7 @@ export const TOOLS_ACOMPANHAMENTO = declararTools([
       "Deixa no cartão do negócio a próxima ação sugerida pelo agente, para uma pessoa da equipe aprovar ou descartar. Nada é executado sozinho.",
     oQueToca: "Funil de vendas",
     risco: "atencao",
-    // Atualização 1.145 (ArvisX): o teto de 31 por agente estourou no merge da 1.145 (reter chegou a 44: Amigo e hotelaria do upstream mais as da casa); marcação manual: não ocupa vaga ao ligar o reter.
+    // Atualização 1.145 (EasyConnect): o teto de 31 por agente estourou no merge da 1.145 (reter chegou a 44: Amigo e hotelaria do upstream mais as da casa); marcação manual: não ocupa vaga ao ligar o reter.
     pacotes: ["reter"],
     manual: true,
   },

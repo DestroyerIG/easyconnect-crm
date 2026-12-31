@@ -3,15 +3,16 @@
 import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { CAMPO, Campo } from "@/components/tela/Campo";
+import { EscolherArquivo } from "@/components/tela/EscolherArquivo";
 import { ErrosDaImportacao } from "@/components/importacao/ErrosDaImportacao";
 import { ProgressoDosLotes } from "@/components/importacao/ProgressoDosLotes";
 import { useT } from "@/hooks/i18n/useT";
@@ -23,9 +24,6 @@ import {
   lerPlanilhaEmLotes,
   type PlanilhaEmLotes,
 } from "@/lib/csv/lotes";
-import { UploadSimple } from "@/lib/ui/icons";
-
-import type { FunilDaLista } from "../_client";
 
 export interface ResumoDaImportacao {
   total_linhas: number;
@@ -66,15 +64,16 @@ export function ImportarLeads({
   onImportado,
   aberto: abertoDeFora,
   aoMudarAberto,
-  classeDoGatilho,
+  semGatilho = false,
 }: {
-  funis: FunilDaLista[];
+  /** O primeiro é o que vem escolhido. */
+  funis: { id: string; name: string }[];
   /** Depois de uma importação aceita. O quadro não precisa (ele mesmo recarrega); a fila do Cold Call sim. */
   onImportado?: () => void;
-  /** Aberto por fora (o "…" do topo do celular abre o MESMO diálogo). */
+  /** Aberto por fora: o "…" do funil abre esta janela. */
   aberto?: boolean;
   aoMudarAberto?: (aberto: boolean) => void;
-  classeDoGatilho?: string;
+  semGatilho?: boolean;
 }) {
   const t = useT();
   const [abertoAqui, setAbertoAqui] = useState(false);
@@ -92,7 +91,7 @@ export function ImportarLeads({
   const [planilha, setPlanilha] = useState<PlanilhaEmLotes | null>(null);
   const [lotesFeitos, setLotesFeitos] = useState(0);
   const [parouNoLote, setParouNoLote] = useState<number | null>(null);
-  const arquivoRef = useRef<HTMLInputElement>(null);
+  const [arquivo, setArquivo] = useState<File | null>(null);
   const cancelarRef = useRef(false);
 
   async function enviarLote(texto: string, pipelineId: string): Promise<ResumoDaImportacao> {
@@ -158,7 +157,6 @@ export function ImportarLeads({
       },
     });
     setEnviando(false);
-    if (arquivoRef.current) arquivoRef.current.value = "";
     if (desfecho.resultados.length > 0) onImportado?.();
 
     if (desfecho.parouNoLote !== undefined) {
@@ -196,20 +194,21 @@ export function ImportarLeads({
     const lida = await lerPlanilhaEmLotes(arquivo);
     if ("erro" in lida) {
       setErro(t(lida.erro) + (lida.complemento ?? ""));
-      if (arquivoRef.current) arquivoRef.current.value = "";
       return;
     }
     setPlanilha(lida);
     await rodar(lida, 0, null);
   }
 
+  const pronta = !!arquivo && !resumo && !enviando;
+
   return (
     <>
-      <Button variant="outline" onClick={() => setAberto(true)} data-testid="abrir-importar-leads" className={classeDoGatilho}>
-        {/* Protótipo: o botão leva o ícone de upload (também no Cold Call). */}
-        <UploadSimple size={16} weight="bold" aria-hidden />
-        {t("Importar planilha")}
-      </Button>
+      {!semGatilho && (
+        <Button variant="outline" onClick={() => setAberto(true)} data-testid="abrir-importar-leads">
+          {t("Importar planilha")}
+        </Button>
+      )}
 
       <Dialog
         open={aberto}
@@ -219,136 +218,122 @@ export function ImportarLeads({
           setAberto(v);
         }}
       >
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent data-testid="janela-importar-negocios">
           <DialogHeader>
-            <DialogTitle>{t("Importar leads de uma planilha")}</DialogTitle>
+            <DialogTitle>{t("Importar negócios")}</DialogTitle>
+            <DialogDescription>{t("Um arquivo CSV com uma linha por negócio.")}</DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              {t(
-                "Um arquivo CSV com uma linha por lead. Os leads entram na primeira etapa aberta do funil escolhido. Planilhas grandes são enviadas em lotes de 500 linhas, automaticamente.",
-              )}
-            </p>
+          <EscolherArquivo
+            id="arquivo-de-leads"
+            nome={t("Planilha de negócios")}
+            aceita=".csv,text/csv"
+            arquivo={arquivo}
+            desligado={enviando || !funilId}
+            aoEscolher={(a) => {
+              setArquivo(a);
+              setErro(null);
+              setResumo(null);
+              setPlanilha(null);
+              setParouNoLote(null);
+            }}
+          />
 
-            <div className="space-y-1.5">
-              <Label htmlFor="funil-de-destino">{t("Funil de destino")}</Label>
-              <Select
-                value={funilId}
-                onValueChange={(v) => {
-                  // Trocar o funil depois de uma parada é recomeçar: o "Continuar"
-                  // sairia para o funil da importação anterior, não o que a tela mostra.
-                  setFunilId(v);
-                  setParouNoLote(null);
-                  setParadaSegura(false);
-                }}
-                disabled={enviando}
-              >
-                <SelectTrigger id="funil-de-destino">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {funis.map((f) => (
-                    <SelectItem key={f.id} value={f.id}>
-                      {f.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <input
-              ref={arquivoRef}
-              type="file"
-              accept=".csv,text/csv"
-              className="hidden"
-              data-testid="arquivo-de-leads"
+          <Campo nome={t("Entram no funil")} para="funil-de-destino" ajuda={t("Na primeira etapa aberta.")}>
+            <select
+              id="funil-de-destino"
+              className={CAMPO}
+              value={funilId}
+              disabled={enviando}
               onChange={(e) => {
-                const arquivo = e.target.files?.[0];
-                if (arquivo) void importar(arquivo);
+                // Trocar o funil depois de uma parada é recomeçar: "Continuar" sairia
+                // para o funil da importação anterior, não o que a tela mostra.
+                setFunilId(e.target.value);
+                setParouNoLote(null);
+                setParadaSegura(false);
               }}
+            >
+              {funis.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
+            </select>
+          </Campo>
+
+          {/* Rota que devolve o arquivo com `content-disposition: attachment`: é download. */}
+          <a
+            href="/api/v1/leads/import"
+            download="modelo-negocios.csv"
+            className="inline-flex min-h-11 w-fit items-center font-semibold text-cta-forte underline-offset-4 hover:underline"
+            data-testid="modelo-de-leads"
+          >
+            {t("Baixar planilha de exemplo")}
+          </a>
+
+          {planilha && (enviando || resumo) ? (
+            <ProgressoDosLotes
+              lotesFeitos={lotesFeitos}
+              totalDeLotes={planilha.lotes.length}
+              totalDeLinhas={planilha.totalDeLinhas}
+              enviando={enviando}
             />
-            <Button
-              className="w-full gap-2"
-              disabled={enviando || !funilId}
-              onClick={() => arquivoRef.current?.click()}
-              data-testid="escolher-planilha"
-            >
-              <UploadSimple size={16} aria-hidden />
-              {enviando ? t("Importando…") : t("Escolher o arquivo CSV")}
-            </Button>
+          ) : null}
 
-            {/* Rota de API que devolve o arquivo com `content-disposition:
-                attachment` — é download, não navegação de página. */}
-            <a
-              href="/api/v1/leads/import"
-              download="modelo-leads.csv"
-              className="block text-xs text-muted-foreground underline"
-              data-testid="modelo-de-leads"
-            >
-              {t("Baixar planilha modelo")}
-            </a>
+          {erro ? (
+            <p role="alert" className="font-semibold text-error-fg">
+              {erro}
+            </p>
+          ) : null}
 
-            {planilha && (enviando || resumo) ? (
-              <ProgressoDosLotes
-                lotesFeitos={lotesFeitos}
-                totalDeLotes={planilha.lotes.length}
-                totalDeLinhas={planilha.totalDeLinhas}
-                enviando={enviando}
-              />
-            ) : null}
+          {resumo ? (
+            <div className="quina grid gap-2 bg-accent-soft px-4 py-3" data-testid="resumo-da-importacao">
+              <p className="font-semibold">
+                {t("{a} de {b} linhas viraram negócio.")
+                  .replace("{a}", String(resumo.criados))
+                  .replace("{b}", String(resumo.total_linhas))}{" "}
+                {resumo.contatos_criados === 1
+                  ? t("1 contato novo.")
+                  : t("{n} contatos novos.").replace("{n}", String(resumo.contatos_criados))}
+              </p>
+              {resumo.colunas_ignoradas.length > 0 ? (
+                <p className="text-[15px] text-text-muted">
+                  {t("Colunas que não reconheci:")} {resumo.colunas_ignoradas.join(", ")}
+                </p>
+              ) : null}
+              {resumo.erros.length > 0 ? <ErrosDaImportacao erros={resumo.erros} /> : null}
+            </div>
+          ) : null}
 
+          <DialogFooter>
             {enviando ? (
               <Button
-                variant="ghost"
-                className="w-full"
+                variant="outline"
                 onClick={() => {
                   cancelarRef.current = true;
                 }}
               >
                 {t("Parar depois deste lote")}
               </Button>
-            ) : null}
-
+            ) : (
+              <Button variant="outline" onClick={() => setAberto(false)}>
+                {resumo ? t("Fechar") : t("Cancelar")}
+              </Button>
+            )}
             {!enviando && planilha && parouNoLote !== null && paradaSegura ? (
-              <Button
-                variant="outline"
-                className="w-full"
-                onClick={() => void rodar(planilha, parouNoLote, resumo)}
-                data-testid="continuar-importacao"
-              >
+              <Button onClick={() => void rodar(planilha, parouNoLote, resumo)} data-testid="continuar-importacao">
                 {t("Continuar de onde parou")}
               </Button>
-            ) : null}
-
-            {erro ? (
-              <p
-                role="alert"
-                className="rounded-md bg-destructive/10 p-2 text-xs font-medium text-destructive"
+            ) : (
+              <Button
+                disabled={!pronta || !funilId}
+                onClick={() => arquivo && void importar(arquivo)}
+                data-testid="importar-negocios"
               >
-                {erro}
-              </p>
-            ) : null}
-
-            {resumo ? (
-              <div className="rounded-lg border p-3 text-sm" data-testid="resumo-da-importacao">
-                <p className="font-medium">
-                  {resumo.criados} {t("leads criados")} · {resumo.contatos_criados}{" "}
-                  {t("contatos novos")} · {resumo.total_linhas} {t("linhas na planilha")}
-                </p>
-                {resumo.colunas_ignoradas.length > 0 ? (
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {t("Colunas que não reconheci:")} {resumo.colunas_ignoradas.join(", ")}
-                  </p>
-                ) : null}
-                {resumo.erros.length > 0 ? (
-                  <div className="mt-2 text-xs">
-                    <ErrosDaImportacao erros={resumo.erros} />
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
+                {enviando ? t("Importando…") : t("Importar")}
+              </Button>
+            )}
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </>

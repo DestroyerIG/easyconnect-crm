@@ -225,7 +225,7 @@ export function PainelDeProvedores({ abas }: { abas?: ReactNode } = {}) {
 
       {/*
         Sem chave própria, duas situações diferentes, e só uma é problema.
-        Com a chave da instalação, a IA já atende (no ArvisX é a IA incluída no
+        Com a chave da instalação, a IA já atende (no EasyConnect é a IA incluída no
         plano, dentro da franquia e do teto): a chave própria é OPCIONAL, e um
         aviso âmbar ali dizia ao cliente que faltava algo que não falta. Sem
         chave nenhuma, aí sim é aviso: nada responde até alguém cadastrar uma.

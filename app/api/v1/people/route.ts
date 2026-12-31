@@ -120,7 +120,10 @@ export async function GET(req: NextRequest): Promise<Response> {
       "updated_at",
       "desc",
     );
+    const papel = req.nextUrl.searchParams.get("papel");
     const result = await listPeopleHandler(supabase, ctxFromAuthz(authz, requestId), {
+      papel: papel === "decide" || papel === "influencia" ? papel : undefined,
+      resumo: req.nextUrl.searchParams.get("resumo") === "1",
       search,
       limit: pagina?.limit ?? limit,
       pagina,

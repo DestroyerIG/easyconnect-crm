@@ -29,7 +29,7 @@ const PLANO_BASICO: PlanoDaTela = {
   franquia_conversas_ia: null,
   padrao_no_cadastro: true,
   oferecido_ao_cliente: true,
-  // Campos do ArvisX (migrations 9802, 9803, 9807 e Equipe Completa).
+  // Campos do EasyConnect (migrations 9802, 9803, 9807 e Equipe Completa).
   interface_settings: null,
   descricao_curta: null,
   para_quem: null,

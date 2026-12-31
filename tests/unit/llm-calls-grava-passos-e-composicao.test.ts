@@ -129,7 +129,7 @@ describe("llm_calls grava passos e composição do pedido", () => {
     expect(inserts).toHaveLength(1);
     // 26 desde o merge do upstream 1.160.1: a 9481 (#5020, upstream) trouxe
     // `cache_write_1h_tokens` em $23, o #6304 (upstream) trouxe `motivo_da_queda`
-    // em $24, a origem da chave (migration 9825, ArvisX) fica em $25, e
+    // em $24, a origem da chave (migration 9825, EasyConnect) fica em $25, e
     // `preview_run_id` segue a ÚLTIMA coluna ($26). As posições `$1..$24` são as
     // do upstream (é por isso que o custo continua em params[11] e os passos em
     // params[15]). Aqui o provedor não manda a divisão de TTL e não houve queda
@@ -144,7 +144,7 @@ describe("llm_calls grava passos e composição do pedido", () => {
     expect(params[21]).toMatch(/^[0-9a-f]{64}$/); // prefixo_hash
     expect(params[22]).toBeNull(); // cache_write_1h_tokens — sem cache_creation, não medido
     expect(params[23]).toBeNull(); // motivo_da_queda — sem queda na reserva da assinatura
-    expect(["cliente", "plataforma"]).toContain(params[24]); // origem_da_chave (ArvisX)
+    expect(["cliente", "plataforma"]).toContain(params[24]); // origem_da_chave (EasyConnect)
     expect(params[25]).toBeNull(); // preview_run_id — execução real não tem prévia
 
     // A soma dos passos segue sendo o total gravado, e o custo não mudou de posição.
@@ -154,9 +154,9 @@ describe("llm_calls grava passos e composição do pedido", () => {
     expect(resultado.costCents).toBeCloseTo(esperado!, 9);
   });
 
-  it("o run de prévia viaja em $26 (ArvisX; $25 no upstream) — é o elo até a pergunta e a resposta do teste", async () => {
+  it("o run de prévia viaja em $26 (EasyConnect; $25 no upstream) — é o elo até a pergunta e a resposta do teste", async () => {
     const { params } = await rodar({}, undefined, RUN_DE_PREVIA);
-    // 26 no ArvisX: `motivo_da_queda` (upstream) em $24, a origem da chave
+    // 26 no EasyConnect: `motivo_da_queda` (upstream) em $24, a origem da chave
     // (migration 9825) em $25, e o run de prévia segue a ÚLTIMA coluna, em $26.
     expect(params).toHaveLength(26);
     expect(params[25]).toBe(RUN_DE_PREVIA);

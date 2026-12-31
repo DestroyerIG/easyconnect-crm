@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * ONBOARDING DE ACORDO COM O PLANO (ArvisX): o Essencial não tem os passos de IA.
+ * ONBOARDING DE ACORDO COM O PLANO (EasyConnect): o Essencial não tem os passos de IA.
  *
  * O roteiro do wizard era o MESMO para todos os planos, e ele é inteiro sobre
  * montar um "funcionário" de IA. No Essencial, que não tem IA:

@@ -22,7 +22,7 @@ import {
 import { interfaceDoPlanoSchema } from "@/lib/schemas/cobranca-plano";
 
 /**
- * A RÉGUA ÚNICA das telas do plano (ArvisX, migration 9802): o que o plano
+ * A RÉGUA ÚNICA das telas do plano (EasyConnect, migration 9802): o que o plano
  * libera, o que o membro vê (plano ∩ empresa ∩ vínculo), e as decisões de falha.
  */
 

@@ -82,7 +82,7 @@ export default async function OnboardingLayout({ children }: { children: React.R
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3.5">
           {/* O nome da organização está na caixa — a marca aqui é só assinatura. */}
           {simboloDoProduto ? (
-            <LogotipoDoProduto nome={marcaDoIcone.nome} className="h-[22px] w-auto" />
+            <LogotipoDoProduto nome={marcaDoIcone.nome} className="h-8 w-auto" />
           ) : (
             <span className="flex items-center gap-2">
               {/* <img> em vez de next/image de propósito, mesmo motivo de

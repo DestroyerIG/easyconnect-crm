@@ -19,14 +19,14 @@ export function ModeloDaCampanhaNoDetalhe({ campanha }: { campanha: CampanhaDeta
     doCanal.data?.modelos.find((m) => m.name === nome && m.language === idioma) ?? null;
 
   if (!nome) {
-    return <p className="text-sm text-muted-foreground">{t("Nenhum modelo escolhido ainda.")}</p>;
+    return <p className="text-sm text-text-muted">{t("Nenhum modelo escolhido ainda.")}</p>;
   }
 
   return (
     <div className="space-y-2" data-testid="modelo-no-detalhe">
       <p className="text-sm">
         {t("Modelo aprovado")}: <strong>{nome}</strong> ({idioma})
-        {modelo?.category ? ` · ${t(ROTULO_DA_CATEGORIA[modelo.category] ?? modelo.category)}` : ""}
+        {modelo?.category ? `, ${t(ROTULO_DA_CATEGORIA[modelo.category] ?? modelo.category)}` : ""}
       </p>
       {modelo && !modelo.aprovado && (
         <p className="text-sm text-warning-fg">
@@ -34,17 +34,17 @@ export function ModeloDaCampanhaNoDetalhe({ campanha }: { campanha: CampanhaDeta
         </p>
       )}
       {modelo && modelo.variaveis.length > 0 && (
-        <ul className="space-y-1 text-sm text-muted-foreground">
+        <ul className="space-y-1 text-sm text-text-muted">
           {modelo.variaveis.map((v) => {
             const f = variaveis[v.chave];
             return (
               <li key={v.chave}>
-                <span className="font-mono text-xs">{v.rotulo}</span> —{" "}
+                <b className="font-semibold">{v.rotulo}</b>:{" "}
                 {f ? t(ROTULO_DA_ORIGEM[f.kind]) : t("sem origem")}
                 {f?.kind === "fixed"
-                  ? `: ${f.value}`
+                  ? ` “${f.value}”`
                   : f?.kind === "lead_custom"
-                    ? `: ${f.key}`
+                    ? ` ${f.key}`
                     : ""}
               </li>
             );

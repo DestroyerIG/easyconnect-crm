@@ -1,5 +1,5 @@
 /**
- * ASSINAR A PARTIR DO PLANO "TESTE" (ArvisX, etapa 3 dos planos).
+ * ASSINAR A PARTIR DO PLANO "TESTE" (EasyConnect, etapa 3 dos planos).
  *
  * A empresa nasce no plano de entrada (o "Teste": 7 dias, completa, sem
  * limites, padrão do cadastro e NÃO oferecido). Para pagar, ela escolhe um dos

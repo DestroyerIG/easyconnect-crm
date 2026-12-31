@@ -1,7 +1,7 @@
 /**
  * A tabela dos painéis que, abaixo de 1024px, vira um CARTÃO POR LINHA, em uma
  * coluna: o nome em cima e cada número numa linha "Rótulo ········ valor"
- * (`.tcel` do protótipo `docs/arvisx/prototipo/ads-desempenho`). Nada rola para
+ * (`.tcel` do protótipo `docs/easyconnect/prototipo/ads-desempenho`). Nada rola para
  * o lado e nada sai da tela.
  *
  * O rótulo viaja na própria célula, no `data-rotulo`, e o CSS o desenha antes

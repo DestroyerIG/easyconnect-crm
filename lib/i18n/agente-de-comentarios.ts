@@ -1,6 +1,6 @@
 /**
  * Os textos da tela do AGENTE DE COMENTÁRIOS (entrega 4 da spec
- * `docs/arvisx/specs/agente-de-comentarios.md`): o "Novo agente" com escolha de
+ * `docs/easyconnect/specs/agente-de-comentarios.md`): o "Novo agente" com escolha de
  * tipo, o editor com as abas, o Testar e a linha do agente no cartão de
  * Conexões. Num arquivo próprio para não disputar linha com o dicionário.
  *

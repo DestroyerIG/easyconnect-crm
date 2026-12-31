@@ -27,7 +27,7 @@ export function IaDoPlano({
   const t = (texto: string) => traduzir(texto, idioma);
   const data = formatadorDeData(idioma, fuso, { dateStyle: "short" });
   const saidas = t(
-    "Para a IA voltar: fale com a ArvisX para contratar um pacote extra, ou cadastre uma chave de IA própria em IA › Credenciais.",
+    "Para a IA voltar: fale com a EasyConnect para contratar um pacote extra, ou cadastre uma chave de IA própria em IA › Credenciais.",
   );
 
   const conversas =
@@ -41,7 +41,7 @@ export function IaDoPlano({
       : ia.situacao === "esgotada"
         ? `${t("A IA incluída no plano acabou neste ciclo. As conversas novas vão para a equipe.")} ${saidas}`
         : ia.situacao === "perto_do_fim"
-          ? t("A IA incluída no plano está perto do fim neste ciclo. Ao chegar ao limite, a IA para e as conversas passam para a equipe. Para continuar: fale com a ArvisX para contratar um pacote extra, ou cadastre uma chave de IA própria em IA › Credenciais.")
+          ? t("A IA incluída no plano está perto do fim neste ciclo. Ao chegar ao limite, a IA para e as conversas passam para a equipe. Para continuar: fale com a EasyConnect para contratar um pacote extra, ou cadastre uma chave de IA própria em IA › Credenciais.")
           : null;
 
   return (

@@ -42,7 +42,7 @@ import { higienizarEmailsDeAterro } from "./email-de-aterro";
 import { INSTRUCOES, crmGetGuide, versaoEmExecucao } from "./guia";
 import type { McpContext, McpToolDefinition } from "./types";
 
-const SERVER_NAME = "arvisx-crm";
+const SERVER_NAME = "easyconnect-crm";
 
 /**
  * Um NOME de erro (`service_channel_not_found`), e não uma frase. É filtro de

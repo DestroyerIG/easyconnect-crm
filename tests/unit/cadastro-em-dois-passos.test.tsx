@@ -1,5 +1,5 @@
 /**
- * O CADASTRO EM DOIS PASSOS: primeiro o plano, depois os dados (ArvisX).
+ * O CADASTRO EM DOIS PASSOS: primeiro o plano, depois os dados (EasyConnect).
  *
  * O plano era uma lista suspensa com o mais barato já marcado, e quase todo
  * cadastro saía nele. O que estes casos seguram:

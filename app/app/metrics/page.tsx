@@ -40,7 +40,7 @@ export default async function MetricsPage() {
 
   return (
     // Grade de 12 colunas com largura máxima de 1360px, centrada (protótipo
-    // `docs/arvisx/prototipo/ads-desempenho`): numa tela larga o conteúdo não
+    // `docs/easyconnect/prototipo/ads-desempenho`): numa tela larga o conteúdo não
     // estica até a borda. O respiro é o do `<main>` do AppShell.
     <div className="mx-auto flex h-full w-full max-w-[1360px] flex-col gap-3 lg:gap-4">
       <CabecalhoDaPagina

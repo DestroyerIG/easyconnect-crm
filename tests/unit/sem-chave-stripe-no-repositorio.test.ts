@@ -18,7 +18,7 @@ import { describe, expect, it } from "vitest";
 const PADRAO = String.raw`(sk|rk)_(live|test)_[A-Za-z0-9]{60,}|whsec_[A-Za-z0-9]{32,}`;
 
 /** Exemplo comentado do próprio Supabase (base64 de "This is an example of a shorter Base64 string"). */
-const PERMITIDOS = new Set(["deploy/arvisx/supabase/UPSTREAM-docker-compose.yml"]);
+const PERMITIDOS = new Set(["deploy/easyconnect/supabase/UPSTREAM-docker-compose.yml"]);
 
 function achados(): string[] {
   try {

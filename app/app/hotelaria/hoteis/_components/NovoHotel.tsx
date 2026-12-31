@@ -3,15 +3,15 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { BarraDaSubtela } from "@/components/shell/BarraDaSubtela";
+import { Campo, CAMPO, MaisOpcoes } from "@/components/tela/Campo";
+import { SecaoDaTela } from "@/components/tela/SecaoDaTela";
+import { TopoDaTela } from "@/components/tela/TopoDaTela";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 
-import { QuadroDoSegredo } from "./QuadroDoSegredo";
+import { ParaCopiar, QuadroDoSegredo } from "./QuadroDoSegredo";
+import { SeletorDeFuso } from "./SeletorDeFuso";
 import { SeletorDeNumero } from "./SeletorDeNumero";
 import { mensagemDoErro, URL_DOS_HOTEIS } from "./tipos";
 
@@ -31,6 +31,7 @@ export function NovoHotel() {
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [criado, setCriado] = useState<Criado | null>(null);
+  const voltar = { href: "/app/hotelaria/hoteis", nome: t("Hotéis") };
 
   async function cadastrar(e: React.FormEvent) {
     e.preventDefault();
@@ -51,52 +52,80 @@ export function NovoHotel() {
   }
 
   if (criado) {
-    const url = `${window.location.origin}${criado.caminho_da_entrada}`;
     return (
-      <div className="mx-auto max-w-3xl space-y-6 p-6">
-        <BarraDaSubtela voltar={{ href: "/app/hotelaria/hoteis", rotulo: t("Hotéis") }} titulo={t("Hotel cadastrado")} />
-        <h1 className="text-2xl font-semibold tracking-tight max-lg:sr-only lg:text-4xl lg:leading-[1.05]">{t("Hotel cadastrado")}</h1>
-        <Card className="space-y-4 p-6">
-          <p>
-            {t("Endereço que o sistema do hotel chama:")} <code className="break-all text-sm">{url}</code>
-          </p>
-          <QuadroDoSegredo segredo={criado.segredo} />
-          {criado.aviso && <p className="text-sm text-warning-fg">{criado.aviso}</p>}
+      <div className="grid gap-5">
+        <TopoDaTela
+          voltar={voltar}
+          titulo={t("Hotel adicionado")}
+          frase={t("Para receber as reservas de {nome}, leve estes dois dados ao sistema dele.").replace(
+            "{nome}",
+            () => criado.propriedade.nome,
+          )}
+        >
           <Button asChild>
             <Link href={`/app/hotelaria/hoteis/${criado.propriedade.id}`}>{t("Abrir o hotel")}</Link>
           </Button>
-        </Card>
+        </TopoDaTela>
+        <SecaoDaTela
+          titulo={t("Reservas")}
+          frase={t("Se o hotel ainda não usa um sistema, guarde o segredo e ligue depois.")}
+        >
+          <div data-testid="endereco-da-entrada">
+            <p className="mb-1 font-semibold">{t("Endereço que o sistema do hotel chama")}</p>
+            <ParaCopiar texto={`${window.location.origin}${criado.caminho_da_entrada}`} />
+          </div>
+          <QuadroDoSegredo segredo={criado.segredo} />
+          {criado.aviso && <p className="text-error-fg">{criado.aviso}</p>}
+        </SecaoDaTela>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 p-6">
-      {/* Celular (protótipo `#/hotelaria/hoteis/novo`): barra da sub-tela com voltar. */}
-      <BarraDaSubtela voltar={{ href: "/app/hotelaria/hoteis", rotulo: t("Hotéis") }} titulo={t("Cadastrar hotel")} />
-      <h1 className="text-2xl font-semibold tracking-tight max-lg:sr-only lg:text-4xl lg:leading-[1.05]">{t("Cadastrar hotel")}</h1>
-      <Card className="p-6">
-        <form className="space-y-4" onSubmit={(e) => void cadastrar(e)}>
-          <div className="space-y-1">
-            <Label htmlFor="nome-do-hotel">{t("Nome do hotel")}</Label>
-            <Input id="nome-do-hotel" value={nome} maxLength={120} required onChange={(e) => setNome(e.target.value)} />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="fuso-do-hotel">{t("Fuso horário")}</Label>
-            <Input id="fuso-do-hotel" value={fuso} onChange={(e) => setFuso(e.target.value)} />
-            <p className="text-xs text-text-muted">{t("O horário da cidade do hotel, como America/Sao_Paulo.")}</p>
-          </div>
-          <div className="space-y-1">
-            <Label>{t("Número de WhatsApp do hotel")}</Label>
-            <SeletorDeNumero valor={numero} onChange={setNumero} />
-            <p className="text-xs text-text-muted">{t("É por ele que saem as mensagens prontas da estadia. Dá para escolher depois.")}</p>
-          </div>
-          {erro && <p className="text-sm text-destructive">{erro}</p>}
-          <Button type="submit" disabled={salvando || !nome.trim()}>
-            {salvando ? t("Cadastrando…") : t("Cadastrar")}
-          </Button>
-        </form>
-      </Card>
-    </div>
+    <form className="grid gap-5" onSubmit={(e) => void cadastrar(e)}>
+      <TopoDaTela
+        voltar={voltar}
+        titulo={t("Novo hotel")}
+        frase={t("Só o nome é obrigatório. O resto pode vir depois.")}
+      >
+        <Button type="submit" disabled={salvando || !nome.trim()}>
+          {salvando ? t("Salvando…") : t("Adicionar hotel")}
+        </Button>
+      </TopoDaTela>
+      <SecaoDaTela titulo={t("Dados")} frase={t("Aparecem para a equipe e para a IA.")}>
+        <Campo nome={t("Nome")} para="nome-do-hotel">
+          <input
+            id="nome-do-hotel"
+            className={CAMPO}
+            value={nome}
+            maxLength={120}
+            required
+            placeholder={t("Como o hóspede conhece")}
+            onChange={(e) => setNome(e.target.value)}
+          />
+        </Campo>
+        <Campo
+          nome={t("Número de WhatsApp do hotel")}
+          para="numero-do-hotel"
+          opcional
+          ajuda={t("É por ele que saem as mensagens prontas da estadia.")}
+        >
+          <SeletorDeNumero id="numero-do-hotel" valor={numero} onChange={setNumero} />
+        </Campo>
+        <MaisOpcoes>
+          <SeletorDeFuso id="fuso-do-hotel" valor={fuso} onChange={setFuso} />
+        </MaisOpcoes>
+        {erro && (
+          <p role="alert" className="text-error-fg">
+            {erro}
+          </p>
+        )}
+      </SecaoDaTela>
+      <SecaoDaTela titulo={t("Reservas")}>
+        <p className="text-text-muted">
+          {t("Ao adicionar o hotel, você recebe o endereço e o segredo para ligar o sistema de reservas dele.")}
+        </p>
+      </SecaoDaTela>
+    </form>
   );
 }

@@ -3726,8 +3726,8 @@ VAPID_PRIVATE_KEY=\"\""
 ) || fail=1
 rm -rf "$TMP_AVISO"
 
-echo "estrela: na ArvisX o kit nunca pede estrela ao upstream"
-# ArvisX: o pedido de estrela do upstream aponta para o repositório DELE
+echo "estrela: na EasyConnect o kit nunca pede estrela ao upstream"
+# EasyConnect: o pedido de estrela do upstream aponta para o repositório DELE
 # (DeskcommCRM). A regra d5b7391e84 ("instalação sem upstream por padrão") o
 # desliga: pedido_de_estrela (_common.sh) existe, mas não imprime nada nem
 # grava marcador, na instalação e na atualização.
@@ -3781,7 +3781,7 @@ NEXT_PUBLIC_APP_URL='https://crm.exemplo.com.br'"
   if ! grep -q 'próximo heartbeat' <<<"$um" || grep -q 'próximo heartbeat' <<<"$painel"; then
     printf '  ✗ as rodadas não separaram terminal e painel — cenário inconclusivo, não verde\n'; exit 1
   fi
-  # ArvisX: nenhuma rodada (terminal, de novo, painel) pede estrela ao upstream.
+  # EasyConnect: nenhuma rodada (terminal, de novo, painel) pede estrela ao upstream.
   for par in "terminal:$um" "terminal-de-novo:$dois" "painel:$painel"; do
     nome="${par%%:*}"; saida="${par#*:}"
     if grep -qiE 'docs/obrigado.md|estrela no github' <<<"$saida"; then

@@ -20,7 +20,7 @@ import {
  * ou sem sessão (issue #5091). O próprio comentário do Sentry no
  * `next.config.ts` avisa: a rota não pode casar com o middleware.
  */
-// O proxy lê `env.SENTRY_DSN` no import. ArvisX: não há "Sentry da comunidade"
+// O proxy lê `env.SENTRY_DSN` no import. EasyConnect: não há "Sentry da comunidade"
 // (`DEFAULT_SENTRY_DSN` é `undefined`, ver lib/sentry/dsn.ts) — o token
 // `comunidade` DESLIGA. A instalação do teste aponta para o PRÓPRIO Sentry SaaS
 // (DSN fictício com região), que é o único caso em que o túnel existe.
@@ -91,7 +91,7 @@ describe("guarda do túnel: só o projeto desta instalação, com teto", () => {
     recusaDoTunelDoSentry(req, dsn);
 
   it("a query do teste é a que o SDK monta do DSN da comunidade", () => {
-    // ArvisX: não existe DSN da comunidade — o token `comunidade` desliga, e a
+    // EasyConnect: não existe DSN da comunidade — o token `comunidade` desliga, e a
     // query do teste é a do DSN da própria instalação.
     expect(DEFAULT_SENTRY_DSN).toBeUndefined();
     expect(resolveSentryDsn("comunidade")).toBeUndefined();

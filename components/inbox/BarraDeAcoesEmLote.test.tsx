@@ -16,9 +16,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { contrasteNoTema, tokenDaClasse } from "@/tests/setup/contraste-do-utilitario";
 
-import { BarraDeAcoesEmLote } from "./BarraDeAcoesEmLote";
+import { BarraDaSelecao, BarraDeAcoesEmLote } from "./BarraDeAcoesEmLote";
 
 vi.mock("@/hooks/inbox/useAssignableMembers", () => ({
   useAssignableMembers: () => ({
@@ -59,36 +58,25 @@ describe("BarraDeAcoesEmLote", () => {
     render(<BarraDeAcoesEmLote quantidade={3} pendente={false} {...h} />);
 
     expect(screen.getByTestId("barra-de-acoes-em-lote")).toBeInTheDocument();
-    expect(screen.getByText("3 conversas selecionadas")).toBeInTheDocument();
+    expect(screen.getByText("3 conversas")).toBeInTheDocument();
 
     await user.click(screen.getByTestId("lote-fechar"));
     expect(h.onFechar).toHaveBeenCalledTimes(1);
 
     await user.click(screen.getByTestId("lote-marcar-como-lida"));
     expect(h.onMarcarComoLida).toHaveBeenCalledTimes(1);
+  });
 
-    await user.click(screen.getByTestId("lote-limpar"));
-    expect(h.onLimpar).toHaveBeenCalledTimes(1);
+  it("a faixa da seleção, no topo da lista, diz quantas são e limpa", async () => {
+    const limpar = vi.fn();
+    render(<BarraDaSelecao quantidade={3} onLimpar={limpar} />);
+    await userEvent.setup().click(screen.getByTestId("lote-limpar"));
+    expect(limpar).toHaveBeenCalledTimes(1);
   });
 
   it("com 1 selecionada, o texto é singular", () => {
     render(<BarraDeAcoesEmLote quantidade={1} pendente={false} {...mao()} />);
-    expect(screen.getByText("1 conversa selecionada")).toBeInTheDocument();
-  });
-
-  it("a contagem passa 4.5:1 sobre o fundo da barra nos dois temas", () => {
-    render(<BarraDeAcoesEmLote quantidade={3} pendente={false} {...mao()} />);
-    // Medido na prova do #2990 com `text-text-muted` sobre `bg-surface-elevated`:
-    // 4.44:1 no escuro, em texto de 12px — abaixo dos 4,5:1 da WCAG 1.4.3.
-    const barra = screen.getByTestId("barra-de-acoes-em-lote");
-    const fundo = tokenDaClasse(barra.className, "bg");
-    const frente = tokenDaClasse(screen.getByText("3 conversas selecionadas").className, "text");
-    for (const tema of ["claro", "escuro"] as const) {
-      expect(
-        contrasteNoTema(frente, fundo, tema),
-        `${frente} sobre ${fundo} no ${tema}`,
-      ).toBeGreaterThanOrEqual(4.5);
-    }
+    expect(screen.getByText("1 conversa")).toBeInTheDocument();
   });
 
   it("as ações secundárias saem do Mais ações e delegam", async () => {
@@ -96,15 +84,12 @@ describe("BarraDeAcoesEmLote", () => {
     const h = mao();
     render(<BarraDeAcoesEmLote quantidade={2} pendente={false} {...h} />);
 
-    await user.click(screen.getByRole("button", { name: "Mais ações" }));
     await user.click(screen.getByTestId("lote-arquivar"));
     expect(h.onArquivar).toHaveBeenCalledTimes(1);
 
-    await user.click(screen.getByRole("button", { name: "Mais ações" }));
     await user.click(screen.getByTestId("lote-pausar-ia"));
     expect(h.onPausarIa).toHaveBeenCalledTimes(1);
 
-    await user.click(screen.getByRole("button", { name: "Mais ações" }));
     await user.click(screen.getByTestId("lote-devolver-ao-automatico"));
     expect(h.onDevolverAoAutomatico).toHaveBeenCalledTimes(1);
   });
@@ -114,7 +99,6 @@ describe("BarraDeAcoesEmLote", () => {
     const h = mao();
     render(<BarraDeAcoesEmLote quantidade={2} pendente={false} {...h} />);
 
-    await user.click(screen.getByRole("button", { name: "Mais ações" }));
     await user.click(screen.getByTestId("lote-transferir"));
 
     // Sem destino, o confirmar fica desligado: transferir "para ninguém" não

@@ -107,14 +107,14 @@ describe("SyncPhoneContactsDialog — retomada", () => {
       .mockReturnValueOnce(respostaDaRota(resumo({ lidos: 500, importados: 500 })));
 
     montar();
-    await usuario.click(await screen.findByRole("button", { name: "Sincronizar" }));
+    await usuario.click(await screen.findByRole("button", { name: "Trazer contatos" }));
 
     // A tela mostra o resumo da passada e oferece CONTINUAR (não recomeçar).
     expect(await screen.findByText("1000 lido(s) no aparelho")).toBeInTheDocument();
     expect(screen.getByText("500 importado(s)")).toBeInTheDocument();
     const continuar = await screen.findByRole("button", { name: "Continuar de onde parou" });
-    // Enquanto há cursor, "Sincronizar de novo" (que volta ao zero) não aparece.
-    expect(screen.queryByRole("button", { name: "Sincronizar de novo" })).toBeNull();
+    // Enquanto há cursor, "Trazer de novo" (que volta ao zero) não aparece.
+    expect(screen.queryByRole("button", { name: "Trazer de novo" })).toBeNull();
 
     await usuario.click(continuar);
 
@@ -126,9 +126,9 @@ describe("SyncPhoneContactsDialog — retomada", () => {
       { channel_session_id: "canal-1", offset: 500 },
     ]);
 
-    // A agenda acabou: some o aviso de teto e volta o "Sincronizar de novo".
-    expect(await screen.findByRole("button", { name: "Sincronizar de novo" })).toBeInTheDocument();
-    expect(screen.queryByText(/bateu no teto/i)).toBeNull();
+    // A agenda acabou: some o aviso de teto e volta o "Trazer de novo".
+    expect(await screen.findByRole("button", { name: "Trazer de novo" })).toBeInTheDocument();
+    expect(screen.queryByText(/tem mais contatos/i)).toBeNull();
     expect(screen.queryByRole("button", { name: "Continuar de onde parou" })).toBeNull();
   });
 
@@ -137,12 +137,12 @@ describe("SyncPhoneContactsDialog — retomada", () => {
     fetchMock.mockReturnValueOnce(respostaDaRota(resumo({ lidos: 12, importados: 12 })));
 
     montar();
-    await usuario.click(await screen.findByRole("button", { name: "Sincronizar" }));
+    await usuario.click(await screen.findByRole("button", { name: "Trazer contatos" }));
 
     expect(await screen.findByText("12 importado(s)")).toBeInTheDocument();
-    expect(screen.queryByText(/bateu no teto/i)).toBeNull();
+    expect(screen.queryByText(/tem mais contatos/i)).toBeNull();
     expect(screen.queryByRole("button", { name: "Continuar de onde parou" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Sincronizar de novo" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Trazer de novo" })).toBeInTheDocument();
     expect(corposEnviados()).toEqual([{ channel_session_id: "canal-1", offset: 0 }]);
   });
 });
@@ -166,7 +166,7 @@ describe("SyncPhoneContactsDialog — o motivo da falha (#4102)", () => {
     );
 
     montar();
-    await usuario.click(await screen.findByRole("button", { name: "Sincronizar" }));
+    await usuario.click(await screen.findByRole("button", { name: "Trazer contatos" }));
 
     // O aviso fica na TELA (não só no toast): é o que a pessoa lê para destravar.
     const aviso = await screen.findByRole("alert");
@@ -191,7 +191,7 @@ describe("SyncPhoneContactsDialog — o motivo da falha (#4102)", () => {
     );
 
     montar();
-    await usuario.click(await screen.findByRole("button", { name: "Sincronizar" }));
+    await usuario.click(await screen.findByRole("button", { name: "Trazer contatos" }));
 
     const aviso = await screen.findByRole("alert");
     expect(aviso).toHaveTextContent("não respondeu");

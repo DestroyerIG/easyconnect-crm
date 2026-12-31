@@ -42,7 +42,7 @@ import { describe, expect, it } from "vitest";
 const RAIZ = path.resolve(__dirname, "../..");
 
 /** Os documentos que ENSINAM a instalar. É a lista inteira do gênero, não uma amostra. */
-// ArvisX: o `README.md` da raiz é o do fork (marca, sem instalação self-host); o
+// EasyConnect: o `README.md` da raiz é o do fork (marca, sem instalação self-host); o
 // README em português do upstream, que ensina a instalar, mora em
 // `docs/upstream/README.md`. É ele o documento de referência desta cerca.
 const DOCUMENTOS = ["docs/upstream/README.md", "docs/SETUP.md", "README.en.md"];

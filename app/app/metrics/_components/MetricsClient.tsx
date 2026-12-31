@@ -123,7 +123,7 @@ export function MetricsClient({ canCompare, currentUserId, fuso, funis }: Props)
         ? "vazio"
         : "ok";
 
-  // Pares de quadros (protótipo `docs/arvisx/prototipo/ads-desempenho`):
+  // Pares de quadros (protótipo `docs/easyconnect/prototipo/ads-desempenho`):
   // Funil atual ao lado de Perdas, Performance por agente de IA ao lado de Por
   // canal. O agente só existe quando há linha, o funil só quando a leitura por
   // atendente respondeu (ou está carregando) e Perdas só para manager+.

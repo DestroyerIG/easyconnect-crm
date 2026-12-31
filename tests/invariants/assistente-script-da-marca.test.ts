@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { GOV_ORG, lastLine, seedGov, sql } from "./gov-helpers";
 
 /**
- * O SCRIPT QUE O DONO RODA À MÃO (`docs/arvisx/ci/VIX-MARCA-DE-ISENTA-2026-11.sql`)
+ * O SCRIPT QUE O DONO RODA À MÃO (`docs/upstream/arvisx/ci/VIX-MARCA-DE-ISENTA-2026-11.sql`)
  * FUNCIONA, É IDEMPOTENTE E NÃO GRAVA NADA SEM VALOR INFORMADO.
  *
  * Script de produção que ninguém executou é promessa. Aqui ele roda de verdade,
@@ -23,7 +23,7 @@ import { GOV_ORG, lastLine, seedGov, sql } from "./gov-helpers";
 const container = process.env.TEST_DB_CONTAINER;
 if (!container) throw new Error("TEST_DB_CONTAINER ausente — rode por `pnpm test:db`.");
 
-const SCRIPT = readFileSync(join(process.cwd(), "docs", "arvisx", "ci", "VIX-MARCA-DE-ISENTA-2026-11.sql"), "utf8");
+const SCRIPT = readFileSync(join(process.cwd(), "docs", "upstream", "arvisx", "ci", "VIX-MARCA-DE-ISENTA-2026-11.sql"), "utf8");
 
 function rodar(slug = ""): string {
   return execFileSync(

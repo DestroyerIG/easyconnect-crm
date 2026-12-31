@@ -54,7 +54,7 @@ configurada depois pela interface.
 
 Se o .env desta pasta ja aponta para um Supabase da nuvem (*.supabase.co), o
 instalador para: seguir ligaria o CRM a um banco novo e vazio nesta VPS. Para
-levar os dados, fale com o suporte da ArvisX (suporte@arvisx.com.br). Para descartar de proposito o
+levar os dados, fale com o suporte da EasyConnect (suporte@easyconnectcg.com.br). Para descartar de proposito o
 Supabase da nuvem e comecar do zero, use --substituir-supabase-da-nuvem (ou
 SUBSTITUIR_SUPABASE_NUVEM=1).
 EOF
@@ -148,7 +148,7 @@ done
 if [[ "$substituir_nuvem" != "1" ]] && supabase_da_nuvem_no_env "$ROOT_DIR/.env"; then
   die "Esta instalação usa o Supabase da nuvem ($(ler_env "$ROOT_DIR/.env" NEXT_PUBLIC_SUPABASE_URL)): os seus dados estão lá.
 Seguir com o instalador single-server ligaria o CRM a um banco NOVO e VAZIO nesta VPS.
-Para trazer os dados para esta VPS, fale com o suporte da ArvisX: suporte@arvisx.com.br
+Para trazer os dados para esta VPS, fale com o suporte da EasyConnect: suporte@easyconnectcg.com.br
 Para descartar o Supabase da nuvem e começar do zero, rode de novo com --substituir-supabase-da-nuvem (ou SUBSTITUIR_SUPABASE_NUVEM=1).
 Nada foi alterado."
 fi

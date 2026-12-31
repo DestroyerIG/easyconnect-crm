@@ -4,7 +4,7 @@
  *
  * O modelo fica o mesmo (decisão do dono: "o segredo não é trocar o modelo, é
  * melhorar como o Vix usa ele"). A medida de verdade é `pnpm vix:ensaios`
- * (docs/arvisx/vix/ensaios/); aqui só se trava o TEXTO, para uma edição futura
+ * (docs/easyconnect/vix/ensaios/); aqui só se trava o TEXTO, para uma edição futura
  * não apagar a regra sem ninguém ver.
  */
 import { describe, expect, it, vi } from "vitest";

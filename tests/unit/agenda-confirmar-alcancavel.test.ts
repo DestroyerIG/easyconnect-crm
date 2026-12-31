@@ -37,34 +37,35 @@ function classesApos(ancora: number): string {
 
 /**
  * O modal de marcar é o que envolve o `PainelDeMarcacao`, não o de cancelar.
- * Fidelidade 22/12: era um Sheet de 1040px; virou o modal pequeno (560px) do
- * protótipo, com o painel empilhado. A regra de rolagem é a mesma.
+ * EasyConnect: a rolagem deixou de ser escrita em cada tela e mora na moldura
+ * única das janelas (`components/ui/dialog.tsx`). A regra é a mesma.
  */
+const MOLDURA = /"(ds-modal [^"]+)"/.exec(
+  fs.readFileSync(path.join(RAIZ, "components", "ui", "dialog.tsx"), "utf8"),
+)?.[1];
 const posPainel = FONTE.indexOf("<PainelDeMarcacao");
-const classesDoSheet = classesApos(FONTE.lastIndexOf("<DialogContent", posPainel));
-const classesDoInvolucro = (() => {
-  const i = FONTE.lastIndexOf("<div", posPainel);
-  return i < 0 ? "" : (/className="([^"]+)"/.exec(FONTE.slice(i, posPainel))?.[1] ?? "");
-})();
+const classesDaJanela = classesApos(FONTE.lastIndexOf("<DialogContent", posPainel));
+const DESLIGA_A_ROLAGEM = /(^|\s)([a-z0-9-]+:)*(overflow(-y)?-(hidden|clip|visible)|max-h-none)(\s|$)/;
 
 describe("o Confirmar da Agenda é alcançável em janela baixa", () => {
-  it("CONTROLE: o Sheet e o invólucro do painel foram encontrados", () => {
+  it("CONTROLE: a janela de marcar e a moldura foram encontradas", () => {
     expect(posPainel).toBeGreaterThan(0);
-    expect(classesDoSheet).toMatch(/max-w-\[560px\]/);
-    expect(classesDoInvolucro.length).toBeGreaterThan(0);
+    expect(classesDaJanela.length).toBeGreaterThan(0);
+    expect(MOLDURA).toBeTruthy();
   });
 
-  it("⛔ o modal rola na vertical em TODO breakpoint — nada de `*:overflow-hidden`", () => {
-    expect(classesDoSheet.split(/\s+/)).toContain("overflow-y-auto");
-    // Qualquer variante que desligue a rolagem vertical num breakpoint volta a
-    // cortar em silêncio naquele breakpoint — foi exatamente `lg:`.
-    expect(classesDoSheet).not.toMatch(/(^|\s)([a-z0-9-]+:)*overflow(-y)?-(hidden|clip|visible)(\s|$)/);
+  it("⛔ a moldura cabe na tela e rola na vertical", () => {
+    expect(MOLDURA!.split(/\s+/)).toContain("overflow-y-auto");
+    expect(MOLDURA).toMatch(/(^|\s)max-h-\[calc\(100dvh/);
+    expect(MOLDURA).not.toMatch(DESLIGA_A_ROLAGEM);
   });
 
-  it("⛔ o painel tem a altura do conteúdo — não divide a altura do Sheet com o formulário", () => {
-    // `flex-1 min-h-0` é o par que deixa o painel encolher até a fresta. Com
-    // `shrink-0` ele mantém a altura natural e o excedente vira rolagem do Sheet.
-    expect(classesDoInvolucro.split(/\s+/)).toContain("shrink-0");
-    expect(classesDoInvolucro).not.toMatch(/(^|\s)([a-z0-9-]+:)*(flex-1|min-h-0)(\s|$)/);
+  it("⛔ a janela de marcar não desliga a rolagem em nenhum breakpoint", () => {
+    expect(classesDaJanela).not.toMatch(DESLIGA_A_ROLAGEM);
+  });
+
+  it("⛔ o painel tem a altura do conteúdo — não encolhe até a fresta", () => {
+    const entre = FONTE.slice(FONTE.lastIndexOf("<div", posPainel), posPainel);
+    expect(entre).not.toMatch(/flex-1|min-h-0|overflow-hidden/);
   });
 });

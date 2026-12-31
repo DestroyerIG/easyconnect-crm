@@ -111,7 +111,7 @@
  *
  * ## A volta ao automático zera a amostra (#4714)
  *
- * "Devolver ao automático" é uma pessoa dizendo que o que estava ali NÃO era
+ * "Devolver para a IA" é uma pessoa dizendo que o que estava ali NÃO era
  * atendimento automático. A devolução grava `conversations.metadata.ia_retomada.em`
  * (`lib/routing/retomada-da-ia.ts`) — e a amostra começa DEPOIS desse instante.
  *
@@ -135,7 +135,7 @@
  * `conversations.bot_silenced_until = 'infinity'` com
  * `last_handoff_reason = 'interlocutor_automatico'`. O aviso vem PRIMEIRO e, se
  * ele não gravar, o silêncio não é aplicado — silêncio sem aviso é proibido.
- * A volta é a que já existe: "Devolver ao automático" na conversa.
+ * A volta é a que já existe: "Devolver para a IA" na conversa.
  */
 import type pg from 'pg';
 
@@ -630,7 +630,7 @@ export async function avisarEquipeDoInterlocutorAutomatico(
           'As mensagens recebidas nesta conversa têm sinais de atendimento automático ' +
           `(${input.pistas} pistas: ${input.familias.join(', ') || 'sem família'}). ` +
           'A IA parou de responder e a conversa foi silenciada. Confira se do outro lado é um ' +
-          'robô; se for um cliente, use "Devolver ao automático" para a IA voltar.',
+          'robô; se for um cliente, use "Devolver para a IA" para a IA voltar.',
         refKind: 'conversation',
         refId: input.conversationId,
       },
@@ -651,7 +651,7 @@ export async function avisarEquipeDoInterlocutorAutomatico(
  * silêncio da conversa pelo mecanismo que já existe
  * (`conversations.bot_silenced_until = 'infinity'` + `last_handoff_reason`).
  *
- * Sem coluna nova: a conversa volta com "Devolver ao automático", o mesmo
+ * Sem coluna nova: a conversa volta com "Devolver para a IA", o mesmo
  * caminho humano de sempre. `contacts.force_human` NÃO é tocado — este gate é
  * heurística, e uma heurística não pode marcar o contato como "sempre humano".
  *

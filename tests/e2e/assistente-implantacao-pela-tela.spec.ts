@@ -1,6 +1,6 @@
 /**
  * A IMPLANTAÇÃO CONDUZIDA PELO VIX, PELA TELA, NUMA INSTALAÇÃO FRESCA
- * (protótipo aprovado em 07/12/2026, `docs/arvisx/prototipo/vix-painel/missao-pronto-resumo.html`).
+ * (protótipo aprovado em 07/12/2026, `docs/easyconnect/prototipo/vix-painel/missao-pronto-resumo.html`).
  *
  * O ambiente é o do e2e: banco do `baseline.sql`, nenhuma chave de IA no
  * servidor. É de propósito: o caminho da implantação NÃO depende de modelo, e

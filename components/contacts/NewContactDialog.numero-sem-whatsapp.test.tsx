@@ -154,7 +154,7 @@ async function salvarEIniciar() {
   const user = userEvent.setup();
   envolver(<NewContactDialog open onOpenChange={vi.fn()} nomeInicial="Joana Prado" />);
   await user.type(screen.getByLabelText(/Telefone/i), TELEFONE);
-  await user.click(screen.getByRole("button", { name: "Salvar e iniciar conversa" }));
+  await user.click(screen.getByRole("button", { name: "Salvar e conversar" }));
   const cadastro = screen.getByRole("dialog", { name: "Novo contato" });
   return { user, cadastro: within(cadastro) };
 }

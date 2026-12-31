@@ -33,7 +33,8 @@ interface Comum {
   onOpen?: (leadId: string) => void;
   etapas?: Stage[];
   onMoverPara?: (lead: Lead, stageId: string) => void;
-  denso?: boolean;
+  /** Mostrar detalhes no cartão (ver `KanbanCard`). */
+  detalhes?: boolean;
   somenteLeitura?: boolean;
   /** Cartão do celular (ver `KanbanCard`, prop `celular`). */
   celular?: boolean;
@@ -108,7 +109,7 @@ export const CardsDaColuna = memo(function CardsDaColuna({
   leads: Lead[];
   selectedLeadIds?: Set<string>;
   pulses?: Map<string, number>;
-  /** "Selecionar" ligado sem nada marcado ainda (o celular já mostra as caixas). */
+  /** "Selecionar vários" ligado sem nada marcado ainda: as caixas já aparecem. */
   emSelecao?: boolean;
 }) {
   const selecionando = emSelecao || (selectedLeadIds?.size ?? 0) > 0;

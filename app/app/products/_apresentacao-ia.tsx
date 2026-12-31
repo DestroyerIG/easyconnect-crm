@@ -1,10 +1,11 @@
 "use client";
 
-import { CheckboxField, RadioField } from "@/components/ui/checkbox";
 import * as React from "react";
 import { toast } from "sonner";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
+import { Campo, CAMPO, Segmento } from "@/components/tela/Campo";
+import { Liga, SecaoDaTela } from "@/components/tela/SecaoDaTela";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
@@ -133,8 +134,8 @@ export function CatalogProductAiPresentation({
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={url}
-                alt={`${product.nome} — ${t("foto")} ${payload.position + 1}`}
-                className="h-16 w-16 rounded-md border object-cover"
+                alt=""
+                className="quina-p size-16 object-cover"
               />
             ) : null}
             <span>
@@ -219,151 +220,125 @@ export function CatalogProductAiPresentation({
   }
 
   return (
-    <section className="mt-4 rounded-md border bg-background" data-testid="apresentacao-ia">
-      <button
+    <SecaoDaTela
+      titulo={t("Apresentação pela IA")}
+      frase={t("As mensagens que a IA envia, nesta ordem, quando apresenta este produto.")}
+      testId="apresentacao-ia"
+    >
+      <Button
         type="button"
-        className="flex w-full items-center justify-between px-3 py-3 text-left text-sm font-medium"
+        variant="outline"
+        className="w-fit"
         onClick={() => void toggle()}
         aria-expanded={open}
         data-testid="abrir-apresentacao-ia"
       >
-        <span>{t("Apresentação pela IA")}</span>
-        <span aria-hidden="true">{open ? "−" : "+"}</span>
-      </button>
+        {open ? t("Fechar") : t("Montar apresentação")}
+      </Button>
 
       {open ? (
-        <div className="border-t p-3" data-testid="painel-apresentacao-ia">
+        <div className="grid gap-4" data-testid="painel-apresentacao-ia">
           {loading && !presentation ? (
-            <p className="text-sm text-muted-foreground">{t("Carregando…")}</p>
+            <p className="text-text-muted">{t("Carregando…")}</p>
           ) : (
             <>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <CheckboxField
-                  checked={draft.enabled}
-                  onChange={(event) => change({ enabled: event.target.checked })}
-                  data-testid="apresentacao-ativa"
-                  label={t("Ativa")}
+              <Liga
+                id={`apresentacao-ativa-${product.id}`}
+                testId="apresentacao-ativa"
+                nome={t("Apresentação ligada")}
+                marcado={draft.enabled}
+                aoMudar={(enabled) => change({ enabled })}
+              />
+              <Segmento
+                nome={t("Como a IA apresenta")}
+                testId="apresentacao-tipo"
+                valor={draft.kind}
+                aoMudar={(kind) => change({ kind })}
+                opcoes={[
+                  { valor: "text", nome: t("Texto") },
+                  { valor: "audio", nome: t("Áudio") },
+                ]}
+              />
+              <Campo nome={t("Título")} para="apresentacao-titulo" opcional>
+                <input
+                  id="apresentacao-titulo"
+                  value={draft.title ?? ""}
+                  onChange={(event) => change({ title: event.target.value || null })}
+                  placeholder={product.nome}
+                  maxLength={200}
+                  className={CAMPO}
+                  data-testid="apresentacao-titulo"
                 />
+              </Campo>
 
-                <fieldset className="flex items-center gap-4 text-sm">
-                  <legend className="sr-only">{t("Tipo")}</legend>
-                  {(["text", "audio"] as const).map((kind) => (
-                    <RadioField
-                      key={kind}
-                      name={`presentation-kind-${product.id}`}
-                      value={kind}
-                      checked={draft.kind === kind}
-                      onChange={() => change({ kind })}
-                      label={t(kind === "text" ? "Texto" : "Áudio")}
-                    />
-                  ))}
-                </fieldset>
-
-                <label className="text-sm sm:col-span-2">
-                  {t("Título")} <span className="text-muted-foreground">{t("(opcional)")}</span>
-                  <input
-                    value={draft.title ?? ""}
-                    onChange={(event) => change({ title: event.target.value || null })}
-                    placeholder={product.nome}
-                    maxLength={200}
-                    className="mt-1 h-9 w-full rounded-md border px-3"
-                    data-testid="apresentacao-titulo"
+              {draft.kind === "text" ? (
+                <Campo nome={t("Texto de apresentação")} para="apresentacao-texto">
+                  <textarea
+                    id="apresentacao-texto"
+                    value={draft.text_content ?? ""}
+                    onChange={(event) => change({ text_content: event.target.value || null })}
+                    rows={4}
+                    maxLength={4096}
+                    className={CAMPO}
+                    data-testid="apresentacao-texto"
                   />
-                </label>
-
-                {draft.kind === "text" ? (
-                  <label className="text-sm sm:col-span-2">
-                    {t("Texto de apresentação")}
-                    <textarea
-                      value={draft.text_content ?? ""}
-                      onChange={(event) => change({ text_content: event.target.value || null })}
-                      rows={4}
-                      maxLength={4096}
-                      className="mt-1 w-full rounded-md border px-3 py-2"
-                      data-testid="apresentacao-texto"
-                    />
-                  </label>
-                ) : (
-                  <div className="sm:col-span-2">
-                    {draft.audio_url ? (
-                      <audio
-                        controls
-                        src={draft.audio_url}
-                        className="w-full"
-                        data-testid="apresentacao-audio"
-                      />
-                    ) : (
-                      <p className="text-sm text-muted-foreground">{t("Nenhum áudio enviado.")}</p>
-                    )}
-                    <input
-                      ref={fileRef}
-                      type="file"
-                      accept="audio/ogg,audio/webm,video/webm,audio/mp4,audio/x-m4a,video/mp4,.ogg,.webm,.m4a,.mp4"
-                      className="hidden"
-                      data-testid="arquivo-apresentacao-audio"
-                      onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        if (file) void upload(file);
-                      }}
-                    />
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={saving}
-                        onClick={() => fileRef.current?.click()}
-                      >
-                        {t(draft.has_audio ? "Substituir áudio" : "Enviar áudio")}
+                </Campo>
+              ) : (
+                <div className="grid gap-2">
+                  {draft.audio_url ? (
+                    <audio controls src={draft.audio_url} className="w-full" data-testid="apresentacao-audio" />
+                  ) : (
+                    <p className="text-text-muted">{t("Nenhum áudio enviado.")}</p>
+                  )}
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="audio/ogg,audio/webm,video/webm,audio/mp4,audio/x-m4a,video/mp4,.ogg,.webm,.m4a,.mp4"
+                    className="hidden"
+                    data-testid="arquivo-apresentacao-audio"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (file) void upload(file);
+                    }}
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" variant="outline" disabled={saving} onClick={() => fileRef.current?.click()}>
+                      {draft.has_audio ? t("Substituir áudio") : t("Enviar áudio")}
+                    </Button>
+                    {draft.has_audio ? (
+                      <Button type="button" variant="ghost" disabled={saving} onClick={() => void removeAudio()}>
+                        {t("Remover áudio")}
                       </Button>
-                      {draft.has_audio ? (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          disabled={saving}
-                          onClick={() => void removeAudio()}
-                        >
-                          {t("Remover áudio")}
-                        </Button>
-                      ) : null}
-                    </div>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {t("OGG/Opus, WebM/Opus ou M4A, até 16 MB. O arquivo é guardado como OGG/Opus.")}
-                    </p>
+                    ) : null}
                   </div>
-                )}
+                  <p className="text-sm text-text-muted">{t("Áudio em OGG, WebM ou M4A, até 16 MB.")}</p>
+                </div>
+              )}
 
-                <CheckboxField
-                  checked={draft.use_catalog_photos}
-                  onChange={(event) => change({ use_catalog_photos: event.target.checked })}
-                  data-testid="apresentacao-usar-fotos"
-                  label={t("Usar fotos cadastradas")}
-                />
-                <CheckboxField
-                  checked={draft.show_price}
-                  onChange={(event) => change({ show_price: event.target.checked })}
-                  data-testid="apresentacao-exibir-preco"
-                  label={t("Exibir preço")}
-                />
-              </div>
+              <Liga
+                id={`apresentacao-fotos-${product.id}`}
+                testId="apresentacao-usar-fotos"
+                nome={t("Usar fotos cadastradas")}
+                marcado={draft.use_catalog_photos}
+                aoMudar={(use_catalog_photos) => change({ use_catalog_photos })}
+              />
+              <Liga
+                id={`apresentacao-preco-${product.id}`}
+                testId="apresentacao-exibir-preco"
+                nome={t("Exibir preço")}
+                marcado={draft.show_price}
+                aoMudar={(show_price) => change({ show_price })}
+              />
 
-              <div
-                className="mt-4 rounded-md border border-dashed p-3"
-                data-testid="preview-apresentacao"
-              >
-                <div className="mb-2 flex items-center justify-between gap-3">
-                  <p className="text-sm font-medium">{t("Ordem de envio")}</p>
-                  <span
-                    className="text-xs text-muted-foreground"
-                    data-testid="quantidade-mensagens"
-                  >
-                    {preparationResult?.ok ? preparationResult.prepared.physical_payload_count : 0}{" "}
-                    {t("mensagens físicas estimadas")}
+              <div className="quina-p bg-accent-50 p-4 dark:bg-accent-soft" data-testid="preview-apresentacao">
+                <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
+                  <p className="font-semibold">{t("Ordem de envio")}</p>
+                  <span className="text-sm text-text-muted" data-testid="quantidade-mensagens">
+                    {preparationResult?.ok ? preparationResult.prepared.physical_payload_count : 0} {t("mensagens")}
                   </span>
                 </div>
                 {previewPayloads ? (
-                  <ol className="space-y-2 text-sm">
+                  <ol className="grid gap-2">
                     {previewPayloads.map((payload, index) => (
                       <li
                         key={`${payload.kind}-${index}`}
@@ -371,15 +346,12 @@ export function CatalogProductAiPresentation({
                         data-testid={`mensagem-apresentacao-${index}`}
                       >
                         <strong>{index + 1}.</strong>
-                        <div className="min-w-0 flex-1">{renderPreviewPayload(payload)}</div>
+                        <div className="min-w-0 flex-1 wrap-anywhere">{renderPreviewPayload(payload)}</div>
                       </li>
                     ))}
                   </ol>
                 ) : (
-                  <p
-                    className="text-sm text-muted-foreground"
-                    data-testid="estado-preview-apresentacao"
-                  >
+                  <p className="text-text-muted" data-testid="estado-preview-apresentacao">
                     {!previewResult.ok && previewResult.error.code === "presentation_disabled"
                       ? `${t("Apresentação pela IA")}: ${t("Desativada")}`
                       : t("Configuração incompleta: escreva o texto de apresentação.")}
@@ -389,10 +361,10 @@ export function CatalogProductAiPresentation({
 
               {previewBlockers.length > 0 ? (
                 <div
-                  className="mt-3 rounded-md border border-warning bg-warning-bg p-3 text-sm text-warning-fg"
+                  className="quina-p bg-[#ffe3dc] px-4 py-3 text-[#a3240d] dark:bg-[#4d202c] dark:text-[#ffb09e]"
                   data-testid="bloqueios-apresentacao"
                 >
-                  <p className="font-medium">{t("Bloqueios")}</p>
+                  <p className="font-semibold">{t("Falta resolver")}</p>
                   <ul className="mt-1 list-disc pl-5">
                     {previewBlockers.map((blocker) => (
                       <li key={blocker}>{t(BLOCKER_LABEL[blocker])}</li>
@@ -403,22 +375,21 @@ export function CatalogProductAiPresentation({
 
               <Button
                 type="button"
-                className="mt-4"
+                className="w-fit"
                 disabled={
                   saving ||
                   (draft.enabled &&
-                    (previewBlockers.length > 0 ||
-                      Boolean(preparationResult && !preparationResult.ok)))
+                    (previewBlockers.length > 0 || Boolean(preparationResult && !preparationResult.ok)))
                 }
                 onClick={() => void save()}
                 data-testid="salvar-apresentacao-ia"
               >
-                {t(saving ? "Salvando…" : "Salvar apresentação")}
+                {saving ? t("Salvando…") : t("Salvar apresentação")}
               </Button>
             </>
           )}
         </div>
       ) : null}
-    </section>
+    </SecaoDaTela>
   );
 }

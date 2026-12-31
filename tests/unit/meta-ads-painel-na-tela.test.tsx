@@ -1,5 +1,5 @@
 /**
- * O PAINEL DO META ADS (protótipo `docs/arvisx/prototipo/dashboards/meta-ads.html`).
+ * O PAINEL DO META ADS (protótipo `docs/easyconnect/prototipo/dashboards/meta-ads.html`).
  *
  * Prova que os números do painel são SOMA das linhas que a tabela já recebeu —
  * sem dado novo —, que ausência não vira zero, e que o resultado e o custo por

@@ -7,7 +7,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-// ArvisX: com o jsdom 31.3 o `matchMedia` responde pela largura (1024px é tela
+// EasyConnect: com o jsdom 31.3 o `matchMedia` responde pela largura (1024px é tela
 // larga). Estes casos medem o desenho do celular, como no jsdom anterior.
 vi.mock("@/lib/ui/tela-larga", async (original) => ({
   ...(await original<object>()),

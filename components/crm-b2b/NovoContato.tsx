@@ -9,8 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { CAMPO, Campo } from "@/components/tela/Campo";
 import { mensagemDeErro } from "@/components/crm-b2b/BuscarEEscolher";
 import { telefoneOuEmail } from "@/components/crm-b2b/telefone-ou-email";
 import { useT } from "@/hooks/i18n/useT";
@@ -103,28 +102,28 @@ export function NovoContato({
         <DialogHeader>
           <DialogTitle>{t("Novo contato")}</DialogTitle>
         </DialogHeader>
-        <div className="grid gap-3 py-1">
-          <div className="grid gap-1.5">
-            <Label htmlFor="novo-contato-telefone">{t("Telefone")}</Label>
-            <Input
+        <div className="grid gap-4">
+          <Campo nome={t("Telefone")} para="novo-contato-telefone">
+            <input
+              className={CAMPO}
               id="novo-contato-telefone"
               value={telefone}
               inputMode="tel"
               placeholder="(16) 99999-0001"
               onChange={(e) => setTelefone(e.target.value)}
             />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="novo-contato-email">{t("E-mail")}</Label>
-            <Input
+          </Campo>
+          <Campo nome={t("E-mail")} para="novo-contato-email">
+            <input
+              className={CAMPO}
               id="novo-contato-email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
-          </div>
+          </Campo>
           {erro ? (
-            <p className="text-sm text-destructive" role="alert">
+            <p className="text-error-fg" role="alert">
               {erro}
             </p>
           ) : null}

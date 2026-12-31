@@ -27,7 +27,7 @@
  * o turno é exatamente o de antes da opção: `null`, sem banco e sem rede).
  *
  * Ligada, a carga resolve o contato NO BANCO (id + organização do turno) e
- * amarra ao servidor montado os cabeçalhos `X-Arvisx-*` (`CABECALHOS_DO_CONTATO`)
+ * amarra ao servidor montado os cabeçalhos `X-EasyConnect-*` (`CABECALHOS_DO_CONTATO`)
  * e, com os mesmos valores, os legados `X-Deskcomm-*`
  * (`CABECALHOS_DO_CONTATO_LEGADOS`), que vão em toda requisição — listar e chamar. O
  * valor nunca vem de argumento de ferramenta. Contato que não resolve (erro,
@@ -94,7 +94,7 @@ export interface OpcoesDeCarga {
   contatoDoTurno?: string;
   /** `ai_agents.config.mcp_externo_no_atendimento` do agente do turno. */
   noAtendimento?: boolean;
-  /** A CONVERSA deste turno — de onde sai `X-Arvisx-Canal` (e o legado `X-Deskcomm-Canal`). */
+  /** A CONVERSA deste turno — de onde sai `X-EasyConnect-Canal` (e o legado `X-Deskcomm-Canal`). */
   conversaDoTurno?: string;
   /** `fetch` de saída para a descoberta — teste stuba o ERP em `127.0.0.1`. */
   fetch?: FetchLike;

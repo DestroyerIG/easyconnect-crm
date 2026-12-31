@@ -46,10 +46,10 @@
  * reprova lá. Não remova essa derivação pensando que é redundante — ela é o que
  * torna a âncora não-falsificável de dentro do diff.
  *
- * ArvisX CRM (fork BarrosPL/arvisx-crm): o `publish-image.yml` do fork publica
- * os mesmos nomes de pacote sob `ghcr.io/barrospl` (o GHCR minusculiza o dono).
+ * EasyConnect CRM (fork DestroyerIG/easyconnect-crm): o `publish-image.yml` do fork publica
+ * os mesmos nomes de pacote sob `ghcr.io/destroyerig` (o GHCR minusculiza o dono).
  */
-export const NAMESPACE_DESTE_REPO = "ghcr.io/barrospl";
+export const NAMESPACE_DESTE_REPO = "ghcr.io/destroyerig";
 
 /**
  * O dono de uma referência `<registry>/<dono>`.
@@ -73,14 +73,14 @@ export const DONO_DESTE_REPO = donoDo(NAMESPACE_DESTE_REPO);
 /**
  * O repositório do fork no GitHub. No upstream a URL era
  * `https://github.com/<dono>/DeskcommCRM`, com o dono DERIVADO da âncora; no
- * fork o NOME do repo é outro (`arvisx-crm`) e o login tem caixa própria
- * (`BarrosPL`, enquanto o GHCR exige `barrospl`). Por isso o dono da URL é
+ * fork o NOME do repo é outro (`easyconnect-crm`) e o login tem caixa própria
+ * (`DestroyerIG`, enquanto o GHCR exige `destroyerig`). Por isso o dono da URL é
  * declarado aqui, e `namespace-das-imagens.test.ts` cobra que ele seja o MESMO
  * dono da âncora (sem distinção de caixa): trocar só `NAMESPACE_DESTE_REPO`
  * continua reprovando lá, que é o que torna a âncora não-falsificável.
  */
-export const DONO_NO_GITHUB = "BarrosPL";
-export const NOME_DO_REPO = "arvisx-crm";
+export const DONO_NO_GITHUB = "DestroyerIG";
+export const NOME_DO_REPO = "easyconnect-crm";
 export const URL_DESTE_REPO = `https://github.com/${DONO_NO_GITHUB}/${NOME_DO_REPO}`;
 
 /**

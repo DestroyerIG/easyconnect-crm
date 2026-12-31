@@ -21,6 +21,8 @@
  * por um `Record` de objetos deixaria o par cego.
  */
 
+import type { ContatoNomeavel } from "@/lib/contacts/rotulo-do-contato";
+
 import type { SetorDaTarefa } from "./setor-da-tarefa";
 
 /** Onde o aviso de tarefa leva: quem recebe é sempre o responsável. */
@@ -57,6 +59,8 @@ export interface NegocioDaTarefa {
   title: string;
   /** O contato do card: é por ele que o setor do NEGÓCIO é achado (#4883). */
   contact_id?: string | null;
+  /** Quem é o cliente do negócio. Só pela tela (o token não recebe). */
+  contact?: ContatoNomeavel | null;
 }
 
 /**
@@ -157,6 +161,8 @@ export interface Tarefa {
    * quando a tarefa é avulsa — ou quando o negócio não está mais visível.
    */
   lead?: NegocioDaTarefa | null;
+  /** Derivado: o contato de `contact_id`, para a tarefa que não tem negócio. Só pela tela. */
+  contact?: ContatoNomeavel | null;
   /**
    * DERIVADO (#4883): o setor que o SELO mostra, e de onde ele veio — conversa,
    * negócio ou (fallback, declarado) responsável. Anexado pela rota quando a
@@ -410,4 +416,13 @@ export function diaLocalDoPrazo(iso: string): string {
   const mes = String(d.getMonth() + 1).padStart(2, "0");
   const dia = String(d.getDate()).padStart(2, "0");
   return `${d.getFullYear()}-${mes}-${dia}`;
+}
+
+/** Um negócio da busca de "Nova tarefa" e "Aplicar plano" (`GET /api/v1/tasks/negocios`). */
+export interface NegocioParaTarefa {
+  id: string;
+  title: string | null;
+  contact_id: string;
+  contact: ContatoNomeavel | null;
+  tem_responsavel: boolean;
 }

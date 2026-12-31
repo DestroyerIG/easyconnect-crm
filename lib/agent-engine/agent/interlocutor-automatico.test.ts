@@ -93,7 +93,7 @@ function bancada(
   opcoes: {
     amostra?: MensagemDaAmostra[];
     falharAmostra?: boolean;
-    /** Instante de "Devolver ao automático" — vira `conversations.metadata.ia_retomada`. */
+    /** Instante de "Devolver para a IA" — vira `conversations.metadata.ia_retomada`. */
     retomadaEm?: Date;
   } = {},
 ) {
@@ -733,7 +733,7 @@ describe("paciente humano com abertura fixa (#4714)", () => {
 });
 
 describe("volta ao automático (#4714)", () => {
-  // "Devolver ao automático" é uma pessoa dizendo que o outro lado NÃO era
+  // "Devolver para a IA" é uma pessoa dizendo que o outro lado NÃO era
   // robô. Sem piso na amostra, as mensagens que causaram o primeiro silêncio
   // continuavam entre as 12 lidas e o turno seguinte vetava DE NOVO com as
   // mesmas pistas — o botão não valia nada para este gate.
@@ -747,14 +747,14 @@ describe("volta ao automático (#4714)", () => {
     respostaDaIa("Olá! Sou o assistente virtual e posso ajudar com a sua conta aqui", em(80)),
   ];
 
-  it('depois de "Devolver ao automático", as mensagens do primeiro silêncio NÃO silenciam de novo', async () => {
+  it('depois de "Devolver para a IA", as mensagens do primeiro silêncio NÃO silenciam de novo', async () => {
     // (1) A cena silencia ANTES da devolução: é o primeiro silêncio de verdade.
     const antes = bancada({ amostra: PRIMEIRO_SILENCIO });
     const quadroAntes = avaliarInterlocutor(antes.amostra);
     expect(interlocutorEhAutomatico(quadroAntes)).toBe(true);
     expect((await tentaEnviar(antes, em(100)).resultado).status).toBe("vetoed");
 
-    // (2) Uma pessoa clica em "Devolver ao automático" em 200 s e o cliente
+    // (2) Uma pessoa clica em "Devolver para a IA" em 200 s e o cliente
     // escreve de novo em 240 s — nada de menu, nada de repetição.
     const depois = bancada({
       amostra: [

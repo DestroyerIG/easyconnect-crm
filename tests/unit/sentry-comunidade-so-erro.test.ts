@@ -215,7 +215,7 @@ describe("o init do cliente honra a política", () => {
  * Mesma família do e2e que escrevia no banco de produção: o default é a coisa
  * mais perigosa quando o default é "manda para o nosso servidor de verdade".
  * No upstream, `resolveSentryDsn("")` caía no DSN da comunidade — então a AUSÊNCIA
- * da chave no ambiente da suíte é o que mandava dado de teste para lá. No ArvisX o
+ * da chave no ambiente da suíte é o que mandava dado de teste para lá. No EasyConnect o
  * vazio já desliga (ver `lib/sentry/dsn.ts`); o `off` explícito do gerador fica
  * como cinto e suspensório, e o caso abaixo prende o padrão novo.
  */
@@ -240,7 +240,7 @@ describe("o ambiente da suíte desliga a telemetria", () => {
     // `.env` deixou de ser consentimento.
     expect(resolveSentryDsn("")).toBeUndefined();
     expect(resolveSentryDsn("   ")).toBeUndefined();
-    // No ArvisX não há DSN do projeto (`DEFAULT_SENTRY_DSN` é `undefined`): o
+    // No EasyConnect não há DSN do projeto (`DEFAULT_SENTRY_DSN` é `undefined`): o
     // token do aceite do upstream (`comunidade`) também não envia nada.
     expect(resolveSentryDsn("comunidade")).toBeUndefined();
     expect(isCommunityDsn(resolveSentryDsn("comunidade"))).toBe(false);
@@ -257,10 +257,10 @@ describe("o ambiente da suíte desliga a telemetria", () => {
 });
 
 /**
- * NO ARVISX O PADRÃO É DESLIGADO (risco LGPD).
+ * NO EASYCONNECT O PADRÃO É DESLIGADO (risco LGPD).
  *
  * O upstream mandava, sem `SENTRY_DSN`, os erros de toda instalação para o Sentry
- * DELE. Num CRM com dados de clientes da ArvisX isso é dado saindo para terceiro
+ * DELE. Num CRM com dados de clientes da EasyConnect isso é dado saindo para terceiro
  * sem decisão de ninguém. Estes casos prendem o padrão: vazio e ausente desligam,
  * e não existe DSN embutido para onde cair.
  */

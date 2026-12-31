@@ -106,7 +106,7 @@ export function retentionCopy(
       return make(
         "handoff",
         t(
-          "O atendimento automático está pausado porque a conversa foi passada para a equipe. Use “Devolver ao automático” para a IA voltar a responder.",
+          "O atendimento automático está pausado porque a conversa foi passada para a equipe. Use “Devolver para a IA” para a IA voltar a responder.",
         ),
       );
     case "lgpd_anonymized":

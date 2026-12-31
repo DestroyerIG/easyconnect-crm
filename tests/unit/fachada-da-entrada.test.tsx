@@ -40,7 +40,7 @@ async function fachada(marca: MarcaDeSaida, filho: React.ReactNode = <p>formulá
 }
 
 /**
- * ArvisX: a casca é a da direção D · Simples (aprovada pelo Lucas em 22/12/2026,
+ * EasyConnect: a casca é a da direção D · Simples (aprovada pelo Lucas em 22/12/2026,
  * `components/auth/CascaDaEntrada.tsx`). O logo mora em `data-entrada="logo"`,
  * acima do que a página puser; nos casos daqui a página é `<p>formulário</p>`.
  */
@@ -65,7 +65,7 @@ describe("a casca das telas de acesso", () => {
     });
   });
 
-  // ArvisX: na direção D, sem logo e com nome trocado, o logo vira o NOME em texto
+  // EasyConnect: na direção D, sem logo e com nome trocado, o logo vira o NOME em texto
   // (`LogoDaEntrada`, regra 3); o upstream deixava o contêiner vazio. Continua sem <img>.
   it("sem logo e com nome personalizado, o logo é o nome em texto, sem <img>", async () => {
     const html = await fachada(MARCA_PERSONALIZADA);
@@ -115,14 +115,14 @@ describe("a casca das telas de acesso", () => {
 
     // Tirando as tags, o único texto visível é o da página: nenhuma frase fixa ao
     // lado do formulário (o `alt` do logo é atributo, não texto).
-    // ArvisX: fora o rodapé mínimo da direção D (LGPD/RGPD, Termos e Privacidade).
+    // EasyConnect: fora o rodapé mínimo da direção D (LGPD/RGPD, Termos e Privacidade).
     expect(semORodape(html).replace(/<[^>]+>/g, "")).toBe("Entrar");
     expect(html).not.toMatch(/<aside\b|<h2\b/);
     expect(html.match(/<h1\b/g)).toHaveLength(1);
     // O teto do logo do revendedor é o que `tests/e2e/marca-logo.spec.ts` mede (80 px).
     expect(html).toMatch(/data-testid="logo-da-fachada"[^>]*class="[^"]*\bmax-h-20\b/);
     expect(html).not.toMatch(/max-h-14|lg:absolute/);
-    // ArvisX: o logo fica centrado em cima do cartão, no contêiner `data-entrada="logo"`.
+    // EasyConnect: o logo fica centrado em cima do cartão, no contêiner `data-entrada="logo"`.
     expect(html).toMatch(/<div data-entrada="logo"><div class="flex justify-center">/);
   });
 
@@ -140,7 +140,7 @@ describe("a casca das telas de acesso", () => {
     expect(html.match(/href="\/login\/forgot"/g)).toHaveLength(1);
     expect(html.match(/>Esqueci minha senha</g)).toHaveLength(1);
     expect(html.indexOf("/login/forgot")).toBeGreaterThan(html.indexOf("</form>"));
-    // ArvisX: a direção D tirou o link de cadastro da tela de login (f761323e2b).
+    // EasyConnect: a direção D tirou o link de cadastro da tela de login (f761323e2b).
     expect(html).not.toContain('href="/signup"');
   });
 });
@@ -157,7 +157,7 @@ describe("as páginas públicas mantêm um título (h1) próprio", () => {
     "trocar-senha/page.tsx",
   ];
 
-  // ArvisX: na direção D o título de cada página sai pelo `CabecalhoDaEntrada`
+  // EasyConnect: na direção D o título de cada página sai pelo `CabecalhoDaEntrada`
   // (components/auth/CartaoDeEntrada.tsx), que desenha o único <h1>.
   it("o CabecalhoDaEntrada desenha o título como <h1>", async () => {
     const { CabecalhoDaEntrada } = await import("@/components/auth/CartaoDeEntrada");

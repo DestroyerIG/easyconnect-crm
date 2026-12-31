@@ -20,6 +20,7 @@ export const propostaCreateSchema = z.object({
   titulo: z.string().trim().min(1).max(200),
   condicoes: z.string().max(4000).nullable().optional(),
   valid_until: z.string().date().nullable().optional(),
+  pagamento: z.string().trim().max(500).nullable().optional(),
   itens: z.array(propostaItemSchema).default([]),
 });
 export type PropostaCreateInput = z.infer<typeof propostaCreateSchema>;

@@ -1,18 +1,27 @@
 // app/app/proposals/[id]/_components/DocumentoCanvas.tsx
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
+import { CAMPO, Campo, MaisOpcoes, NOME_DO_CAMPO } from "@/components/tela/Campo";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import type { ApiSuccess } from "@/lib/api/wrappers";
 import { ROTULO_DO_MODELO } from "@/lib/propostas/modelos/rotulos";
 
-interface SecaoDocumento {
+import { Recado } from "../../_components/Recado";
+
+export interface SecaoDocumento {
   id: string;
   title: string;
   body: string;
@@ -91,10 +100,12 @@ export interface DocumentoCanvasProps {
    * dele não ser recusada como desatualizada.
    */
   onDocumentoGravado?: () => void;
+  /** Os textos do documento a cada leitura, para o papel ao lado. */
+  onDocumento?: (secoes: SecaoDocumento[]) => void;
 }
 
 const DICA_POR_ONDE: Record<Exclude<Onde, "briefing">, string> = {
-  campo_prazo: "Preencha no campo Prazo (dias úteis), abaixo.",
+  campo_prazo: "Preencha o prazo em “Mais opções”, abaixo.",
   itens: "Vem do total dos itens da proposta.",
   contato: "Vem do cadastro do contato.",
   negocio: "Vem do card do negócio, no funil.",
@@ -121,25 +132,27 @@ function CampoQueFalta({
   if (campo.onde !== "briefing" || !editavel) {
     return (
       <li>
-        <span className="font-medium">{t(campo.rotulo)}</span>
-        {campo.onde !== "briefing" ? (
-          <>
-            <span aria-hidden> — </span>
-            <span>{t(DICA_POR_ONDE[campo.onde])}</span>
-          </>
-        ) : null}
+        <span className="block">{t(campo.rotulo)}</span>
+        {campo.onde !== "briefing" ? <span className="block text-sm font-normal">{t(DICA_POR_ONDE[campo.onde])}</span> : null}
       </li>
     );
   }
   return (
-    <li className="flex flex-col gap-1 sm:flex-row sm:items-center">
-      <label htmlFor={idDoCampo} className="font-medium sm:w-56">
+    <li>
+      <label htmlFor={idDoCampo} className="mb-1 block">
         {t(campo.rotulo)}
       </label>
-      <Input id={idDoCampo} value={valor} onChange={(e) => setValor(e.target.value)} className="flex-1 bg-surface" />
-      <Button size="sm" disabled={ocupado || valor.trim().length === 0} onClick={() => onPreencher(valor.trim())}>
-        {t("Preencher")}
-      </Button>
+      <div className="flex gap-2">
+        <input id={idDoCampo} value={valor} onChange={(e) => setValor(e.target.value)} className={CAMPO} />
+        <Button
+          variant="outline"
+          className="min-h-11 flex-none"
+          disabled={ocupado || valor.trim().length === 0}
+          onClick={() => onPreencher(valor.trim())}
+        >
+          {t("Preencher")}
+        </Button>
+      </div>
     </li>
   );
 }
@@ -161,26 +174,31 @@ function EditorDeSecao({
   const idDaCaixa = `secao-${secao.id}`;
   const mudou = texto.trim() !== secao.body.trim();
   return (
-    <div className="space-y-1">
-      <label htmlFor={idDaCaixa} className="block text-sm font-semibold">
+    <div>
+      <label htmlFor={idDaCaixa} className={NOME_DO_CAMPO}>
         {secao.title}
       </label>
-      <Textarea
+      <textarea
         id={idDaCaixa}
+        className={CAMPO}
         value={texto}
         onChange={(e) => setTexto(e.target.value)}
-        rows={Math.min(12, Math.max(3, Math.ceil(texto.length / 90)))}
+        rows={Math.min(12, Math.max(3, Math.ceil(texto.length / 60)))}
       />
-      <div className="flex gap-2">
-        <Button size="sm" disabled={ocupado || !mudou || texto.trim().length === 0} onClick={() => onSalvar(texto.trim())}>
-          {t("Salvar seção")}
-        </Button>
-        {secao.editada ? (
-          <Button size="sm" variant="outline" disabled={ocupado} onClick={onRestaurar}>
-            {t("Voltar ao texto do modelo")}
-          </Button>
-        ) : null}
-      </div>
+      {mudou || secao.editada ? (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {mudou ? (
+            <Button variant="outline" disabled={ocupado || texto.trim().length === 0} onClick={() => onSalvar(texto.trim())}>
+              {t("Salvar texto")}
+            </Button>
+          ) : null}
+          {secao.editada ? (
+            <Button variant="ghost" disabled={ocupado} onClick={onRestaurar}>
+              {t("Voltar ao texto do modelo")}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -192,10 +210,17 @@ export function DocumentoCanvas({
   versao = 0,
   onModeloConfirmado,
   onDocumentoGravado,
+  onDocumento,
 }: DocumentoCanvasProps) {
   const t = useT();
   const [doc, setDoc] = useState<Documento | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  /** O modelo pedido enquanto a pessoa decide se aceita perder os textos que reescreveu. */
+  const [trocaPedida, setTrocaPedida] = useState<string | null>(null);
+  const aoLer = useRef(onDocumento);
+  useEffect(() => {
+    aoLer.current = onDocumento;
+  });
   const [recarga, setRecarga] = useState(0);
   const [modelosDisponiveis, setModelosDisponiveis] = useState<ModeloDisponivel[] | null>(null);
 
@@ -244,7 +269,9 @@ export function DocumentoCanvas({
     apiClient
       .get<ApiSuccess<Documento>>(`/api/v1/proposals/${propostaId}/documento`, { signal: controller.signal })
       .then((res) => {
-        if (!controller.signal.aborted) setDoc(res.data);
+        if (controller.signal.aborted) return;
+        setDoc(res.data);
+        aoLer.current?.(res.data.secoes ?? []);
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
@@ -280,125 +307,93 @@ export function DocumentoCanvas({
 
   if (!doc) return null;
 
-  const secoes = doc.secoes ?? [];
   const camposFaltando = doc.camposFaltando ?? [];
   // Resposta de rota antiga (sem camposFaltando) ainda conta pelas ocorrências.
   const totalDePendencias = camposFaltando.length > 0 ? camposFaltando.length : (doc.variaveisFaltando ?? []).length;
   const editavel = podeRevisar && emRascunho;
-
-  if (!doc.modeloSlug) {
-    const rotuloSugerido = doc.modeloSlugSugerido ? opcoesDeModelo.find(([s]) => s === doc.modeloSlugSugerido)?.[1] : null;
-    return (
-      <div className="space-y-3 rounded-lg border border-border bg-surface p-5 text-sm">
-        <h2 className="font-display text-lg font-semibold text-text">{t("Modelo do documento")}</h2>
-        {doc.modeloSlugSugerido ? (
-          <p className="rounded-md border border-ouro-linha bg-ouro-fundo p-3 text-text">
-            {t("A IA sugeriu o modelo")} <strong>{rotuloSugerido ?? doc.modeloSlugSugerido}</strong>.
-          </p>
-        ) : (
-          <p className="text-text-muted">{t("Nenhum modelo escolhido para esta proposta ainda.")}</p>
-        )}
-        <div className="flex flex-wrap items-center gap-2">
-          {doc.modeloSlugSugerido && (
-            <button
-              type="button"
-              disabled={ocupado}
-              onClick={() => void confirmarModelo(doc.modeloSlugSugerido!)}
-              className="rounded-md bg-cta px-3 py-1.5 text-sm font-semibold text-cta-foreground hover:bg-cta-hover disabled:opacity-50"
-            >
-              {t("Usar este modelo")}
-            </button>
-          )}
-          <select
-            disabled={ocupado}
-            defaultValue=""
-            onChange={(e) => e.target.value && void confirmarModelo(e.target.value)}
-            className="rounded-md border border-border-control bg-surface px-2 py-1.5 text-sm"
-          >
-            <option value="" disabled>
-              {t("Ou escolha outro modelo")}
-            </option>
-            {opcoesDeModelo.map(([slug, rotulo]) => (
-              <option key={slug} value={slug}>
-                {rotulo}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-    );
-  }
+  const sugerido = doc.modeloSlug ? null : doc.modeloSlugSugerido;
+  const nomeDoModelo = (slug: string) => opcoesDeModelo.find(([s]) => s === slug)?.[1] ?? slug;
 
   const trocarModelo = (slug: string) => {
     if (!slug || slug === doc.modeloSlug) return;
-    if (doc.temSecaoEditada) {
-      if (!window.confirm(t("Trocar o modelo descarta as seções reescritas à mão. Continuar?"))) return;
-      void confirmarModelo(slug, true);
-      return;
-    }
-    void confirmarModelo(slug);
+    if (doc.modeloSlug && doc.temSecaoEditada) setTrocaPedida(slug);
+    else void confirmarModelo(slug);
   };
 
   return (
-    <div className="space-y-4 rounded-lg border border-border bg-surface p-5">
-      <h2 className="font-display text-lg font-semibold">{t("Modelo do documento")}</h2>
-      {editavel && (
-        <div className="flex items-center gap-2 text-sm">
-          <select
-            aria-label={t("Modelo do documento")}
-            disabled={ocupado}
-            value={doc.modeloSlug}
-            onChange={(e) => trocarModelo(e.target.value)}
-            className="rounded-md border border-border-control bg-surface px-2 py-1.5 text-sm"
-          >
-            {opcoesDeModelo.map(([slug, rotulo]) => (
-              <option key={slug} value={slug}>
-                {rotulo}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
+    <>
+      <Campo
+        nome={t("Modelo")}
+        para="modelo-da-proposta"
+        ajuda={doc.modeloSlug ? null : t("Escolha e confirme o modelo da proposta antes de enviar.")}
+      >
+        <select
+          id="modelo-da-proposta"
+          className={CAMPO}
+          disabled={ocupado || !editavel}
+          value={doc.modeloSlug ?? ""}
+          onChange={(e) => trocarModelo(e.target.value)}
+        >
+          {doc.modeloSlug ? null : <option value="">{t("Escolha um modelo")}</option>}
+          {opcoesDeModelo.map(([slug, rotulo]) => (
+            <option key={slug} value={slug}>
+              {t(rotulo)}
+            </option>
+          ))}
+        </select>
+      </Campo>
 
-      {totalDePendencias > 0 && (
-        <div role="alert" className="space-y-2 rounded-md border border-warning/40 bg-warning-bg p-3 text-sm text-text">
-          <p className="font-medium">
-            {t("Não é possível enviar")} — {totalDePendencias} {t("pendência(s)")}
+      {sugerido ? (
+        <Recado>
+          <p>
+            {t("A IA sugeriu o modelo")} <strong>{t(nomeDoModelo(sugerido))}</strong>.
           </p>
-          {camposFaltando.length > 0 && (
-            <>
-              <p>{t("O que falta preencher:")}</p>
-              {editavel && camposFaltando.some((c) => c.onde === "briefing") && (
-                <div className="flex items-center gap-2">
-                  <Button size="sm" variant="outline" disabled={preenchendo || ocupado} onClick={preencherComConversa}>
-                    {preenchendo ? t("Lendo a conversa…") : t("Preencher com a conversa")}
-                  </Button>
-                  {avisoDeSugestao && <span className="text-text-muted">{avisoDeSugestao}</span>}
-                </div>
-              )}
-              <ul className="space-y-2">
-                {camposFaltando.map((c) => (
-                  <CampoQueFalta
-                    key={`${c.caminho}:${sugestoes[c.caminho] ?? ""}`}
-                    campo={c}
-                    editavel={editavel}
-                    ocupado={ocupado}
-                    valorInicial={sugestoes[c.caminho]}
-                    t={t}
-                    onPreencher={(valor) =>
-                      executar(() => apiClient.patch(`/api/v1/proposals/${propostaId}/documento`, { campo: c.caminho, valor }))
-                    }
-                  />
-                ))}
-              </ul>
-            </>
-          )}
-        </div>
-      )}
+          {editavel ? (
+            <Button className="w-fit" disabled={ocupado} onClick={() => void confirmarModelo(sugerido)}>
+              {t("Usar este modelo")}
+            </Button>
+          ) : null}
+        </Recado>
+      ) : null}
 
-      <div className="space-y-4">
-        {secoes.map((s) =>
-          editavel ? (
+      {doc.modeloSlug && emRascunho && totalDePendencias > 0 ? (
+        <Recado tom="espera" papel="alert">
+          <p>
+            {totalDePendencias === 1
+              ? t("Falta 1 informação para enviar.")
+              : t("Faltam {n} informações para enviar.").replace("{n}", String(totalDePendencias))}
+          </p>
+          {editavel && camposFaltando.some((c) => c.onde === "briefing") ? (
+            <div className="grid gap-1.5">
+              <Button variant="outline" className="w-fit" disabled={preenchendo || ocupado} onClick={() => void preencherComConversa()}>
+                {preenchendo ? t("Lendo a conversa…") : t("Preencher com a conversa")}
+              </Button>
+              {avisoDeSugestao ? <span className="text-sm">{avisoDeSugestao}</span> : null}
+            </div>
+          ) : null}
+          {camposFaltando.length > 0 ? (
+            <ul className="grid gap-3">
+              {camposFaltando.map((c) => (
+                <CampoQueFalta
+                  key={`${c.caminho}:${sugestoes[c.caminho] ?? ""}`}
+                  campo={c}
+                  editavel={editavel}
+                  ocupado={ocupado}
+                  valorInicial={sugestoes[c.caminho]}
+                  t={t}
+                  onPreencher={(valor) =>
+                    executar(() => apiClient.patch(`/api/v1/proposals/${propostaId}/documento`, { campo: c.caminho, valor }))
+                  }
+                />
+              ))}
+            </ul>
+          ) : null}
+        </Recado>
+      ) : null}
+
+      {doc.modeloSlug && editavel && (doc.secoes ?? []).length > 0 ? (
+        <MaisOpcoes nome={t("Ajustar os textos")} testId="textos-do-documento">
+          {doc.secoes.map((s) => (
             <EditorDeSecao
               key={`${s.id}:${s.body}`}
               secao={s}
@@ -411,14 +406,34 @@ export function DocumentoCanvas({
                 executar(() => apiClient.patch(`/api/v1/proposals/${propostaId}/documento`, { secaoId: s.id, texto: null }))
               }
             />
-          ) : (
-            <div key={s.id}>
-              <div className="text-sm font-semibold">{s.title}</div>
-              <div className="text-sm whitespace-pre-wrap">{s.body}</div>
-            </div>
-          ),
-        )}
-      </div>
-    </div>
+          ))}
+        </MaisOpcoes>
+      ) : null}
+
+      <Dialog open={trocaPedida !== null} onOpenChange={(v) => !v && setTrocaPedida(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("Trocar o modelo?")}</DialogTitle>
+            <DialogDescription>{t("Os textos que você reescreveu serão perdidos.")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setTrocaPedida(null)}>
+              {t("Cancelar")}
+            </Button>
+            <Button
+              variant="destructive"
+              data-perigo=""
+              onClick={() => {
+                const slug = trocaPedida!;
+                setTrocaPedida(null);
+                void confirmarModelo(slug, true);
+              }}
+            >
+              {t("Trocar modelo")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

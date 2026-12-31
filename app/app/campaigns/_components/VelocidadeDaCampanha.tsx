@@ -14,6 +14,7 @@
  * mesmo valor a todos. Com variável por pessoa a opção fica à vista, travada,
  * com o motivo — a mesma regra que a rota cobra (`decidirVelocidade`).
  */
+import { NOME_DO_CAMPO } from "@/components/tela/Campo";
 import { useT } from "@/hooks/i18n/useT";
 import { RAJADA } from "@/lib/campanhas/rajada";
 
@@ -85,8 +86,8 @@ export function VelocidadeDaCampanha({
   const fixas = transmissao ? transmissao.variaveis.filter((v) => v.kind === "fixed") : [];
   if (!ehOficial) {
     return (
-      <p className="text-sm text-muted-foreground" data-testid="velocidade-so-gradual">
-        {t("Número por QR envia uma mensagem por minuto: é a proteção contra banimento. O envio rápido é do número oficial.")}
+      <p className="text-sm text-text-muted" data-testid="velocidade-so-gradual">
+        {t("Este número envia uma mensagem por minuto, para não ser bloqueado. O envio rápido é só do número oficial.")}
       </p>
     );
   }
@@ -119,15 +120,15 @@ export function VelocidadeDaCampanha({
       : []),
   ];
   return (
-    <fieldset className="space-y-2" data-testid="velocidade-da-campanha" disabled={desabilitado}>
-      <legend className="text-sm font-medium">{t("Velocidade de envio")}</legend>
+    <fieldset className="grid gap-2" data-testid="velocidade-da-campanha" disabled={desabilitado}>
+      <legend className={NOME_DO_CAMPO}>{t("Velocidade de envio")}</legend>
       <div className={`grid gap-2 ${opcoes.length > 2 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
         {opcoes.map((o) => (
           <label
             key={o.v}
-            className={`flex items-start gap-2 rounded-md border p-3 text-sm ${
+            className={`flex items-start gap-2.5 rounded-[4px_12px_4px_12px] border p-3 text-sm ${
               o.travada ? "cursor-not-allowed opacity-60" : "cursor-pointer"
-            } ${valor === o.v ? "border-primary bg-primary/5" : "border-border"}`}
+            } ${valor === o.v ? "border-cta bg-cta-leve" : "border-border-control"}`}
           >
             <input
               type="radio"
@@ -139,9 +140,9 @@ export function VelocidadeDaCampanha({
               className="mt-1"
               aria-label={o.titulo}
             />
-            <span className="space-y-1">
-              <span className="block font-medium">{o.titulo}</span>
-              <span className="block text-muted-foreground">{o.texto}</span>
+            <span>
+              <span className="block text-base font-semibold">{o.titulo}</span>
+              <span className="block text-text-muted">{o.texto}</span>
             </span>
           </label>
         ))}
@@ -154,19 +155,19 @@ export function VelocidadeDaCampanha({
         </p>
       )}
       {valor === "transmissao" && impedem.length === 0 && fixas.length > 0 && (
-        <p className="text-sm text-muted-foreground" data-testid="broadcast-texto-fixo">
+        <p className="text-sm text-text-muted" data-testid="broadcast-texto-fixo">
           {t("No broadcast, as variáveis saem iguais para todos:")}{" "}
-          {fixas.map((v) => `${v.rotulo} = «${v.valor ?? ""}»`).join(" · ")}
+          {fixas.map((v) => `${v.rotulo}: “${v.valor ?? ""}”`).join(", ")}
         </p>
       )}
       {valor === "transmissao" && (
         <>
-          <p className="text-sm text-muted-foreground" data-testid="broadcast-teto">
+          <p className="text-sm text-text-muted" data-testid="broadcast-teto">
             {t(
               "No broadcast vale a janela de horário, e a lista inteira tem de caber no teto diário do número (Conexões › Proteção de envio): ponha nele o nível de mensagens que a plataforma deu ao número. Se a lista não couber, a campanha pausa antes de mandar — o broadcast não manda em partes.",
             )}
           </p>
-          <p className="text-sm text-muted-foreground" data-testid="broadcast-parar">
+          <p className="text-sm text-text-muted" data-testid="broadcast-parar">
             {t(
               "Quem pedir para parar enquanto o provedor entrega a lista sai das próximas campanhas, mas o provedor não tira uma pessoa do broadcast: para parar o envio, só cancelando a campanha inteira.",
             )}

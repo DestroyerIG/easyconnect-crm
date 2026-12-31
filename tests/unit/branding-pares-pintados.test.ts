@@ -319,7 +319,7 @@ describe("o bloco emitido não pode contradizer o globals.css", () => {
     // Guarda de vacuidade da sabotagem: se nenhuma semente deslocasse, emitir a
     // rampa crua e emiti-la deslocada dariam o mesmo texto, e os testes acima
     // seriam verdes contra o defeito. 12 combos (semente × tema) andam na paleta
-    // Petróleo (os mesmos 12 da ArvisX; eram 13 na Sage) — o mesmo número que
+    // Petróleo (os mesmos 12 da EasyConnect; eram 13 na Sage) — o mesmo número que
     // `branding-contraste.test.ts` mede na derivação.
     let andaram = 0;
     for (const hex of SEMENTES) {
@@ -346,34 +346,35 @@ describe("o bloco emitido não pode contradizer o globals.css", () => {
 
 describe("controle positivo — o produto sem marca não pode se mexer", () => {
   it("a Petróleo do produto reproduz, pintada, os números do design system", () => {
-    // `#0f3d45` é a semente do próprio produto (era a navy ArvisX `#283a55` até o
+    // `#0f3d45` é a semente do próprio produto (era a navy EasyConnect `#283a55` até o
     // design Folha): ela não desloca nada, e os pares pintados têm que dar o que o
     // `globals.css` dá sem marca nenhuma. Se estes números mudarem sem a paleta ter
     // mudado, o conserto vazou para quem não pediu.
     // Órbita: a semente do produto passou a ser a navy `#15213e` (rampa gerada por
     // `rampaDeSemente`), o anel escuro é o `accent-300`, e as bases são as do protótipo.
-    const cor = corDe("#1c6e4d");
+    // EasyConnect: a semente é o azul `#0b34e0`; o anel é `#255bff` no claro e `#81a9ff` no escuro.
+    const cor = corDe("#0b34e0");
     expect(cor.derivada?.claro.deslocamento).toBe(0);
     expect(cor.derivada?.escuro.deslocamento).toBe(0);
 
-    const p = pintadosDaSemente("#1c6e4d");
+    const p = pintadosDaSemente("#0b34e0");
     // Claro: o anel é `accent-500` `#2d5f68` contra `#eef2f1` e `#f5f8f7` — os mesmos
-    // dois números que `branding-contraste.test.ts` mede na régua. (Na ArvisX: 6,481
+    // dois números que `branding-contraste.test.ts` mede na régua. (Na EasyConnect: 6,481
     // e 6,095.)
-    expect(foco(p.claro, "--color-bg")).toBeCloseTo(3.675, 2);
-    expect(foco(p.claro, "--color-surface-elevated")).toBeCloseTo(3.445, 2);
+    expect(foco(p.claro, "--color-bg")).toBeCloseTo(4.869, 2);
+    expect(foco(p.claro, "--color-surface-elevated")).toBeCloseTo(4.529, 2);
     // Escuro: o anel é `accent-400` `#517e87` contra `#070f11` e `#0f1c1e`. A rampa
     // do `globals.css` FOI gerada por `rampaDeSemente("#15213e")`, então a rampa
     // derivada e os literais coincidem byte a byte (na Sage havia 0,01 de
-    // arredondamento entre os dois). (Na ArvisX: 4,343 e 3,903.)
-    expect(foco(p.escuro, "--color-bg")).toBeCloseTo(8.758, 2);
-    expect(foco(p.escuro, "--color-surface-elevated")).toBeCloseTo(7.414, 2);
+    // arredondamento entre os dois). (Na EasyConnect: 4,343 e 3,903.)
+    expect(foco(p.escuro, "--color-bg")).toBeCloseTo(7.970, 2);
+    expect(foco(p.escuro, "--color-surface-elevated")).toBeCloseTo(6.058, 2);
     // No escuro o anel NÃO fica apertado contra as bases: quem aperta é o
     // `-soft` COMPOSTO (`#517e87` a 16% sobre cada base). 3,49 e 3,24 aqui — a
     // 0,24 do piso 3,0 no pior caso; `superficiesDoTema` documenta o trio
-    // 3,69 · 3,49 · 3,24. (Na ArvisX: 3,476 e 3,261.)
-    expect(foco(p.escuro, "--color-accent-soft@--color-surface")).toBeCloseTo(5.96, 2);
-    expect(foco(p.escuro, "--color-accent-soft@--color-surface-elevated")).toBeCloseTo(5.377, 2);
+    // 3,69 · 3,49 · 3,24. (Na EasyConnect: 3,476 e 3,261.)
+    expect(foco(p.escuro, "--color-accent-soft@--color-surface")).toBeCloseTo(5.127, 2);
+    expect(foco(p.escuro, "--color-accent-soft@--color-surface-elevated")).toBeCloseTo(4.476, 2);
   });
 
   it("sem marca configurada nada é injetado, e a tela fica como está", () => {
@@ -391,14 +392,14 @@ describe("a navy #0f172a — o defeito que a prova em tela achou", () => {
     // tema escuro anda -1, então o anel agora pinta `#828a9d`, o stop 300 da rampa
     // da marca. Os números abaixo são os mesmos stops (`#303a52` no claro, `#828a9d`
     // no escuro) contra as bases Petróleo (`#eef2f1`/`#f5f8f7` e `#070f11`/`#0f1c1e`).
-    // Contra as bases ArvisX eram 10,481 · 9,858 · 5,553 · 4,990.
+    // Contra as bases EasyConnect eram 10,481 · 9,858 · 5,553 · 4,990.
     // Órbita: os números abaixo são contra as bases do protótipo (`#f2f4f8`/`#ebeef4` e
     // `#0a0f19`/`#182132`).
     const p = pintadosDaSemente("#0f172a");
-    expect(foco(p.claro, "--color-bg")).toBeCloseTo(9.940, 2);
-    expect(foco(p.claro, "--color-surface-elevated")).toBeCloseTo(9.318, 2);
-    expect(foco(p.escuro, "--color-bg")).toBeCloseTo(5.374, 2);
-    expect(foco(p.escuro, "--color-surface-elevated")).toBeCloseTo(4.550, 2);
+    expect(foco(p.claro, "--color-bg")).toBeCloseTo(10.562, 2);
+    expect(foco(p.claro, "--color-surface-elevated")).toBeCloseTo(9.826, 2);
+    expect(foco(p.escuro, "--color-bg")).toBeCloseTo(5.346, 2);
+    expect(foco(p.escuro, "--color-surface-elevated")).toBeCloseTo(4.063, 2);
     for (const superficie of ["--color-bg", "--color-surface-elevated"] as const) {
       expect(foco(p.escuro, superficie), superficie).toBeGreaterThanOrEqual(PISOS.componente);
     }

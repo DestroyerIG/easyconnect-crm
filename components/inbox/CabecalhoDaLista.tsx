@@ -19,14 +19,13 @@
  */
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
 import { usePermission } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
 import { Plus } from "@/lib/ui/icons";
 
 import { IniciarConversaDialog } from "./PainelIniciarConversa";
 
-export function NovaConversaNoCabecalho() {
+export function NovaConversaNoCabecalho({ className }: { className?: string } = {}) {
   const t = useT();
   const podeIniciar = usePermission("inbox.claim");
   const [aberto, setAberto] = useState(false);
@@ -35,17 +34,16 @@ export function NovaConversaNoCabecalho() {
     <>
       {/* O `.btn--primary.btn--sm` do protótipo: "+" e "Nova". O nome
           acessível diz o que o botão faz e contém o texto visível. */}
-      <Button
+      <button
         type="button"
-        size="sm"
         aria-label={t("Nova conversa")}
+        title={t("Nova conversa")}
         data-testid="nova-conversa"
-        className="gap-1.5 px-3 text-[13px] max-md:hidden"
+        className={className}
         onClick={() => setAberto(true)}
       >
-        <Plus size={16} weight="bold" aria-hidden />
-        {t("Nova")}
-      </Button>
+        <Plus size={20} aria-hidden />
+      </button>
       {/* Montado só quando aberto: o diálogo lê canais e equipe ao montar, e
           a lista não precisa pagar essa leitura antes do clique. */}
       {aberto && <IniciarConversaDialog open onOpenChange={setAberto} />}

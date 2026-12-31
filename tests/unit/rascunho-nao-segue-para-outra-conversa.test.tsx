@@ -72,6 +72,7 @@ vi.mock("@/hooks/inbox/useClaimConversation", () => ({
   useClaimConversation: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock("@/hooks/inbox/useCloseConversation", () => ({
+  useReopenConversation: () => ({ mutate: vi.fn(), isPending: false }),
   useCloseConversation: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock("@/components/inbox/CRMSidePanel", () => ({ CRMSidePanel: () => null }));

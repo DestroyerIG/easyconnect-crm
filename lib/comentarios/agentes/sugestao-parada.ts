@@ -1,6 +1,6 @@
 /**
  * A SUGESTÃO DO AGENTE DE COMENTÁRIOS QUE NINGUÉM APROVOU (spec
- * `docs/arvisx/specs/agente-de-comentarios.md`, seção 15, anti-morte).
+ * `docs/easyconnect/specs/agente-de-comentarios.md`, seção 15, anti-morte).
  *
  * Em "Só sugerir", cada comentário espera uma pessoa em Comentários › Para
  * aprovar. Se ninguém abre a fila, o comentário fica sem resposta e nada avisa

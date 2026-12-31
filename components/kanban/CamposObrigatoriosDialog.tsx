@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
+import { QueryClientContext } from "@tanstack/react-query";
 import { useT } from "@/hooks/i18n/useT";
 import { useMoedaDaOrgAtiva } from "@/hooks/auth/AuthProvider";
 import { exemploDoCampoDeMoeda, lerCampoDeMoeda } from "@/lib/leads/campo-de-moeda";
@@ -12,18 +13,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { CAMPO, Campo } from "@/components/tela/Campo";
+import { Liga } from "@/components/tela/SecaoDaTela";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { FileUploadCustomField } from "@/components/kanban/FileUploadCustomField";
+import { chaveDoQuadro } from "@/hooks/kanban/useBoard";
+import type { BoardData } from "@/lib/kanban/types";
 import type { RecusaDeCampos } from "@/hooks/kanban/useMoveCard";
 
 /**
@@ -64,6 +59,8 @@ interface CamposObrigatoriosDialogProps {
    * texto livre que fazia a pessoa digitar o que o servidor ia recusar.
    */
   wonReasons?: string[];
+  /** O nome da etapa de destino; sem ele, sai do quadro já carregado. */
+  etapa?: string;
 }
 
 /** `won_reason` NÃO é campo do funil: sai como parâmetro próprio do move. */
@@ -95,11 +92,15 @@ export function CamposObrigatoriosDialog({
   onConfirmar,
   isPending = false,
   wonReasons,
+  etapa,
 }: CamposObrigatoriosDialogProps) {
   const t = useT();
   // O campo de moeda na moeda da organização, não em real fixo.
   const moeda = useMoedaDaOrgAtiva() ?? MOEDA_PADRAO;
   const [valores, setValores] = useState<Record<string, string>>({});
+
+  // Pelo contexto, e não por `useQueryClient`: a janela também abre sem o quadro por perto.
+  const qc = useContext(QueryClientContext);
 
   // Troca de recusa zera o formulário: um diálogo reaproveitado com os valores
   // do card anterior pediria ao operador para confirmar dados que não são dele.
@@ -110,6 +111,12 @@ export function CamposObrigatoriosDialog({
   if (!recusa) return null;
 
   const campos = recusa.faltando;
+  const nomeDaEtapa =
+    etapa ??
+    qc
+      ?.getQueriesData<BoardData>({ queryKey: chaveDoQuadro(null).slice(0, 1) })
+      .flatMap(([, quadro]) => quadro?.stages ?? [])
+      .find((s) => s.id === recusa.args.stageId)?.name;
 
   const valido = campos.every((campo) => {
     if (campo.tipo === "boolean") return true;
@@ -161,22 +168,29 @@ export function CamposObrigatoriosDialog({
     onConfirmar({ customFields, ...(wonReason !== undefined ? { wonReason } : {}) });
   };
 
+  const mudar = (chave: string, valor: string) => setValores((v) => ({ ...v, [chave]: valor }));
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t("Campos obrigatórios")}</DialogTitle>
+          <DialogTitle>
+            {campos.length === 1
+              ? t("Falta um dado para mover")
+              : t("Faltam {n} dados para mover").replace("{n}", () => String(campos.length))}
+          </DialogTitle>
           <DialogDescription>
-            {t(
-              "Este funil exige alguns dados antes de mover o negócio. Preencha o que falta para continuar.",
-            )}
+            {nomeDaEtapa
+              ? t("A etapa {etapa} pede estas informações.").replace("{etapa}", () => nomeDaEtapa)
+              : t("A próxima etapa pede estas informações.")}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-3">
+        <div className="grid gap-4">
           {campos.map((campo) => {
-            const nome = campo.chave === "won_reason" ? t("Motivo do ganho") : campo.rotulo;
-            const rotuloCampo = `${nome}${campo.tipo === "boolean" ? "" : " *"}`;
+            const doGanho = campo.chave === CHAVE_DO_MOTIVO_DE_GANHO;
+            const nome = doGanho ? t("Motivo do ganho") : campo.rotulo;
+            const id = `campo-${campo.chave}`;
             /*
               #5181: a régua do servidor reporta o `won_reason` só com chave e
               rótulo (a lista é do funil, não dela), então a lista entra AQUI —
@@ -187,28 +201,19 @@ export function CamposObrigatoriosDialog({
             const opcoes =
               campo.opcoes && campo.opcoes.length > 0
                 ? campo.opcoes
-                : campo.chave === CHAVE_DO_MOTIVO_DE_GANHO && wonReasons && wonReasons.length > 0
+                : doGanho && wonReasons && wonReasons.length > 0
                   ? wonReasons.map((motivo) => ({ value: motivo, label: motivo }))
                   : undefined;
+            const valor = valores[campo.chave] ?? "";
             if (campo.tipo === "boolean") {
               return (
-                <div key={campo.chave} className="flex items-center gap-2">
-                  <input
-                    id={`campo-${campo.chave}`}
-                    type="checkbox"
-                    className="checkbox"
-                    checked={(valores[campo.chave] ?? "") === "true"}
-                    onChange={(e) =>
-                      setValores((v) => ({
-                        ...v,
-                        [campo.chave]: e.target.checked ? "true" : "false",
-                      }))
-                    }
-                  />
-                  <Label htmlFor={`campo-${campo.chave}`} className="text-sm">
-                    {rotuloCampo}
-                  </Label>
-                </div>
+                <Liga
+                  key={campo.chave}
+                  id={id}
+                  nome={nome}
+                  marcado={valor === "true"}
+                  aoMudar={(v) => mudar(campo.chave, v ? "true" : "false")}
+                />
               );
             }
             if (campo.tipo === "file") {
@@ -219,64 +224,60 @@ export function CamposObrigatoriosDialog({
                   label={nome}
                   required
                   leadId={recusa.args.leadId}
-                  onChange={(files) =>
-                    setValores((v) => ({ ...v, [campo.chave]: String(files.length) }))
-                  }
+                  onChange={(files) => mudar(campo.chave, String(files.length))}
                 />
               );
             }
             if (
               opcoes &&
               opcoes.length > 0 &&
-              (campo.tipo === "select" ||
-                campo.tipo === "searchable_select" ||
-                campo.chave === CHAVE_DO_MOTIVO_DE_GANHO)
+              (campo.tipo === "select" || campo.tipo === "searchable_select" || doGanho)
             ) {
               return (
-                <div key={campo.chave} className="space-y-1">
-                  <Label className="text-xs">{rotuloCampo}</Label>
-                  <Select
-                    value={valores[campo.chave] ?? ""}
-                    onValueChange={(valor) => setValores((v) => ({ ...v, [campo.chave]: valor }))}
+                <Campo key={campo.chave} nome={nome} para={id}>
+                  <select
+                    id={id}
+                    className={CAMPO}
+                    value={valor}
+                    onChange={(e) => mudar(campo.chave, e.target.value)}
                   >
-                    <SelectTrigger aria-label={nome}>
-                      <SelectValue placeholder={t("Selecione…")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {opcoes.map((opcao) => (
-                        <SelectItem key={opcao.value} value={opcao.value}>
-                          {opcao.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                    <option value="" disabled>
+                      {t("Escolha")}
+                    </option>
+                    {opcoes.map((opcao) => (
+                      <option key={opcao.value} value={opcao.value}>
+                        {opcao.label}
+                      </option>
+                    ))}
+                  </select>
+                </Campo>
               );
             }
             if (campo.tipo === "textarea") {
               return (
-                <div key={campo.chave} className="space-y-1">
-                  <Label className="text-xs">{rotuloCampo}</Label>
-                  <Textarea
-                    aria-label={nome}
-                    value={valores[campo.chave] ?? ""}
-                    onChange={(e) => setValores((v) => ({ ...v, [campo.chave]: e.target.value }))}
+                <Campo key={campo.chave} nome={nome} para={id}>
+                  <textarea
+                    id={id}
+                    rows={3}
+                    className={CAMPO}
+                    value={valor}
+                    onChange={(e) => mudar(campo.chave, e.target.value)}
                   />
-                </div>
+                </Campo>
               );
             }
             return (
-              <div key={campo.chave} className="space-y-1">
-                <Label className="text-xs">{rotuloCampo}</Label>
-                <Input
-                  aria-label={nome}
+              <Campo key={campo.chave} nome={nome} para={id}>
+                <input
+                  id={id}
+                  className={CAMPO}
                   type={inputHtmlParaTipo(campo.tipo)}
                   inputMode={campo.tipo === "currency" ? "decimal" : undefined}
                   placeholder={campo.tipo === "currency" ? exemploDoCampoDeMoeda(moeda, 1250) : undefined}
-                  value={valores[campo.chave] ?? ""}
-                  onChange={(e) => setValores((v) => ({ ...v, [campo.chave]: e.target.value }))}
+                  value={valor}
+                  onChange={(e) => mudar(campo.chave, e.target.value)}
                 />
-              </div>
+              </Campo>
             );
           })}
         </div>
@@ -286,7 +287,7 @@ export function CamposObrigatoriosDialog({
             {t("Cancelar")}
           </Button>
           <Button onClick={confirmar} disabled={!valido || isPending}>
-            {isPending ? t("Salvando…") : t("Mover agora")}
+            {isPending ? t("Salvando…") : t("Salvar e mover")}
           </Button>
         </DialogFooter>
       </DialogContent>

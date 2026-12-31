@@ -62,6 +62,7 @@ import {
   termoSeguroParaOr,
   termoSemAcento,
 } from "@/lib/inbox/termo-de-busca";
+import { anexarResumo } from "@/lib/contacts/resumo-da-lista";
 import {
   camposQueMudaram,
   defsDoPadraoDaOrg,
@@ -73,7 +74,7 @@ import { testaComPrazo } from "@/lib/leads/padrao-do-campo-no-servidor";
 type SB = SupabaseClient;
 
 const SELECT_COLS =
-  "id, organization_id, name, display_name, address_book_name, zip_code, street, number, complement, district, city, state, email, email_normalized, phone_number, cpf_encrypted, birthdate, is_blocked, blocked_reason, is_personal, contact_type, ai_opt_out, is_anonymized, anonymized_at, is_merged_into, merged_at, consent, tags, source, source_metadata, custom_fields, created_at, updated_at, last_activity_at, first_service_at, avatar_source, avatar_updated_at";
+  "id, organization_id, name, display_name, address_book_name, zip_code, street, number, complement, district, city, state, email, email_normalized, phone_number, cpf_encrypted, birthdate, is_blocked, blocked_reason, blocked_at, is_personal, contact_type, ai_opt_out, is_anonymized, anonymized_at, is_merged_into, merged_at, consent, tags, source, source_metadata, custom_fields, created_at, updated_at, last_activity_at, first_service_at, avatar_source, avatar_updated_at";
 
 /**
  * A linha como o banco devolve. `cpf_encrypted` é interno a este módulo e só diz
@@ -87,7 +88,11 @@ type LinhaDeContato = Omit<Contact, "cpf_available"> & { cpf_encrypted: unknown 
  * A ficha que sai deste módulo: o sinal de que há CPF, nunca a coluna. Toda
  * saída de `SELECT_COLS` passa aqui — os handlers servem à REST e ao MCP.
  */
-function fichaDaResposta({ cpf_encrypted, ...ficha }: LinhaDeContato): Contact {
+function fichaDaResposta({
+  cpf_encrypted,
+  ganhos: _ganhos,
+  ...ficha
+}: LinhaDeContato & { ganhos?: unknown }): Contact {
   return { ...ficha, cpf_available: !!cpf_encrypted };
 }
 
@@ -211,7 +216,7 @@ export async function listContactsHandler(
 
   let query = supabase
     .from("contacts")
-    .select(SELECT_COLS)
+    .select(q.clientes ? `${SELECT_COLS}, ganhos:crm_leads!crm_leads_contact_id_fkey(id)` : SELECT_COLS)
     .eq("organization_id", ctx.organization_id)
     // O placeholder de GRUPO (`kind='whatsapp_group'`) não é uma pessoa da
     // base: é o registro técnico que a conversa do grupo pendura para caber no
@@ -390,6 +395,22 @@ export async function listContactsHandler(
   // construiu — e o MCP search herdaria o furo junto.
   if (q.pessoais) query = query.eq("is_personal", true);
   else query = query.eq("is_personal", false);
+  if (q.clientes) {
+    query = query
+      .eq("ganhos.status", "won")
+      .or(
+        (await clientePelaAgenda(supabase, ctx))
+          ? "ganhos.not.is.null,first_service_at.not.is.null"
+          : "ganhos.not.is.null",
+      );
+  }
+  if (q.criado_desde) query = query.gte("created_at", q.criado_desde);
+  if (q.sem_atividade_desde) {
+    const corte = `"${q.sem_atividade_desde}"`;
+    query = query.or(
+      `last_activity_at.lt.${corte},and(last_activity_at.is.null,created_at.lt.${corte})`,
+    );
+  }
 
   if (q.cursor) {
     const c = decodeCursor(q.cursor);
@@ -422,7 +443,7 @@ export async function listContactsHandler(
     throw new ApiError(500, "internal_error", undefined, ctx.requestId, error.message);
   }
 
-  const rows = ((data ?? []) as LinhaDeContato[]).map(fichaDaResposta);
+  const rows = ((data ?? []) as unknown as LinhaDeContato[]).map(fichaDaResposta);
   const hasMore = rows.length > q.limit;
   const page = hasMore ? rows.slice(0, q.limit) : rows;
   const last = page[page.length - 1];
@@ -439,7 +460,28 @@ export async function listContactsHandler(
     throw new ApiError(500, "internal_error", undefined, ctx.requestId, convErr);
   }
 
-  return { contacts, cursor: nextCursor, has_more: hasMore };
+  if (!q.resumo) return { contacts, cursor: nextCursor, has_more: hasMore };
+  try {
+    return {
+      contacts: await anexarResumo(supabase, ctx.organization_id, contacts),
+      cursor: nextCursor,
+      has_more: hasMore,
+    };
+  } catch (e) {
+    throw new ApiError(500, "internal_error", undefined, ctx.requestId, (e as Error).message);
+  }
+}
+
+/** A organização marca como cliente quem já teve horário na agenda? */
+async function clientePelaAgenda(supabase: SB, ctx: HandlerCtx): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("organizations")
+    .select("settings")
+    .eq("id", ctx.organization_id)
+    .maybeSingle();
+  if (error) throw new ApiError(500, "internal_error", undefined, ctx.requestId, error.message);
+  const settings = data?.settings as { crm?: { cliente_pela_agenda?: unknown } } | null | undefined;
+  return settings?.crm?.cliente_pela_agenda === true;
 }
 
 /**

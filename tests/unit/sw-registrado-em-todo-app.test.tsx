@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ prefetch: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
-vi.mock("@/components/shell/Sidebar", () => ({ Sidebar: () => null }));
+vi.mock("@/components/shell/MenuDoTopo", () => ({ MenuDoTopo: () => null }));
 vi.mock("@/components/shell/TopBar", () => ({ TopBar: () => null }));
 vi.mock("@/components/shell/BarraDeProgressoNavegacao", () => ({ BarraDeProgressoNavegacao: () => null }));
 vi.mock("@/components/shell/BarraInferior", () => ({ BarraInferior: () => null }));
@@ -32,7 +32,7 @@ describe("service worker em todo /app", () => {
     expect(typeof Notification === "undefined" || Notification.permission !== "granted").toBe(true);
     render(
       <ProvedorDaOcupacaoDoRodape>
-        <AppShell sidebarCollapsed={false} podeAtender={false}>
+        <AppShell podeAtender={false}>
           <p>conteúdo</p>
         </AppShell>
       </ProvedorDaOcupacaoDoRodape>,

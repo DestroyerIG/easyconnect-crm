@@ -112,7 +112,7 @@ describe("NumeroForaDoAr — responder por outro número", () => {
 
   it("com o número caído, abre o Transferir na aba Número e continua pelo escolhido", async () => {
     const onAbrirConversa = montar();
-    await userEvent.click(screen.getByRole("button", { name: "Responder por outro número" }));
+    await userEvent.click(screen.getByRole("button", { name: "Usar outro número" }));
 
     expect(screen.getByRole("option", { name: /Número c/ })).toBeDisabled();
     await userEvent.click(screen.getByRole("option", { name: /Número b/ }));
@@ -134,7 +134,7 @@ describe("NumeroForaDoAr — responder por outro número", () => {
 
   it("contato sem telefone: explica e não deixa continuar", async () => {
     montar(null);
-    await userEvent.click(screen.getByRole("button", { name: "Responder por outro número" }));
+    await userEvent.click(screen.getByRole("button", { name: "Usar outro número" }));
     await userEvent.click(screen.getByRole("option", { name: /Número b/ }));
     expect(screen.getByTestId("btn-continuar-pelo-numero")).toBeDisabled();
     expect(screen.getByText(/não tem telefone salvo/)).toBeInTheDocument();

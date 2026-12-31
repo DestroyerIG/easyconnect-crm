@@ -364,6 +364,18 @@ export async function GET(req: NextRequest): Promise<Response> {
     return typeof achado === "string" ? achado : null;
   };
 
+  /**
+   * O pedaço "Equipe" da fita da Inbox: tem responsável e não é quem pergunta.
+   * Espelha `tabToFilter("equipe")` (`assigned_to=colegas` + `exclude_finished`).
+   * Corre junto da passada principal; se falhar, o número some da tela em vez de
+   * derrubar os outros.
+   */
+  const contagemDaEquipe = countExact()
+    .not("status", "in", `(${CONVERSATION_TERMINAL_STATUSES.join(",")})`)
+    .not("assigned_to_user_id", "is", null)
+    .neq("assigned_to_user_id", user.id)
+    .then((r) => (r.error ? undefined : (r.count ?? 0)));
+
   let placar: PlacarDasAbas;
   let porFila: Record<string, number>;
 
@@ -523,6 +535,7 @@ export async function GET(req: NextRequest): Promise<Response> {
     {
       fila: placar.fila,
       automatico: placar.automatico,
+      equipe: await contagemDaEquipe,
       // `unassigned` continua respondendo, com o MESMO valor de `fila`. É rota
       // `/api/v1/` versionada: campo não some de uma versão para outra, e um
       // cliente com a página aberta desde antes do deploy segue lendo o nome

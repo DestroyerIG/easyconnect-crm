@@ -213,7 +213,7 @@ export interface PecaDoSistema {
 }
 
 /**
- * A Equipe de IA pronta (ArvisX, 9808): o atalho de quem tem o plano que a
+ * A Equipe de IA pronta (EasyConnect, 9808): o atalho de quem tem o plano que a
  * libera. Vai na FRENTE do tour: para essa empresa é o caminho mais curto até
  * ter atendimento, e os outros cards explicam peças que a equipe já usa.
  *

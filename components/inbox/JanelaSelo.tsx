@@ -81,7 +81,7 @@ export function JanelaSelo({
       <div
         role="status"
         data-testid="janela-selo"
-        className={cn(FAIXA, "bg-warning-bg text-warning-fg")}
+        className={cn(FAIXA, "text-espera-texto")}
         title={usaModelos ? t(
           "Passaram 24h desde a última mensagem do cliente. Só um modelo aprovado sai daqui — texto livre é recusado pela plataforma.",
         ) : t("Aguarde uma nova mensagem do cliente para reabrir o atendimento nesta rede.")}
@@ -99,7 +99,7 @@ export function JanelaSelo({
     <div
       role="status"
       data-testid="janela-selo"
-      className={cn(FAIXA, urgente ? "bg-warning-bg text-warning-fg" : "bg-info-bg text-info-fg")}
+      className={cn(FAIXA, urgente ? "text-espera-texto" : "text-text-muted")}
       title={usaModelos ? t("Tempo restante para escrever texto livre. Depois disso, só modelo aprovado.") : t("Tempo restante para responder. Uma nova mensagem do cliente reabre a janela.")}
     >
       <Clock size={14} aria-hidden className="shrink-0" />
@@ -111,4 +111,4 @@ export function JanelaSelo({
 }
 
 /** `.win` do protótipo: faixa fina, texto pequeno, borda de baixo. */
-const FAIXA = "flex flex-wrap items-center gap-2 border-b border-border px-4 py-1.5 text-xs font-medium";
+const FAIXA = "flex flex-wrap items-center gap-2 border-t border-border bg-surface px-[22px] pt-2 text-sm max-md:px-3";

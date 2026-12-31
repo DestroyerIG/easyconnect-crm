@@ -4,7 +4,7 @@ import { portaDosHoteis } from "../_porta";
 import { NovoHotel } from "../_components/NovoHotel";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Cadastrar hotel" };
+export const metadata: Metadata = { title: "Novo hotel" };
 
 export default async function NovoHotelPage() {
   await portaDosHoteis();

@@ -62,9 +62,9 @@ export function SincronizacaoDoCompromisso({
         }).formatRange(new Date(value.starts_at), new Date(value.ends_at));
   const c = sync.conflict;
   return (
-    <section className="space-y-2 rounded-md border p-3" aria-label={t("Sincronização Google")}>
-      <h3 className="text-sm font-medium">{t("Sincronização Google")}</h3>
-      <p className="text-sm">
+    <section className="quina-p grid justify-items-start gap-2.5 bg-accent-50 p-4 dark:bg-accent-soft" aria-label={t("Sincronização Google")}>
+      <h3 className="font-display text-lg leading-tight font-semibold">{t("Sincronização Google")}</h3>
+      <p>
         {t(
           sync.configured === false ? "Somente no CRM" : c
             ? "Este compromisso precisa de uma decisão de sincronização."
@@ -76,7 +76,7 @@ export function SincronizacaoDoCompromisso({
         )}
       </p>
       {sync.synced_at && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[15px] text-text-muted">
           {t("Última sincronização")}:{" "}
           {new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" }).format(
             new Date(sync.synced_at),
@@ -84,12 +84,12 @@ export function SincronizacaoDoCompromisso({
         </p>
       )}
       {sync.error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-error-fg">
           {sync.error}
         </p>
       )}
       {c && (
-        <div className="space-y-2 text-sm" role="alert">
+        <div className="grid gap-2.5" role="alert">
           <p>
             {t("Aqui")}: {period(c.local)}
           </p>
@@ -112,7 +112,7 @@ export function SincronizacaoDoCompromisso({
             </p>
           )}
           {sync.can_resolve && !["outcome", "series", "identity", "missing"].includes(c.reason) && (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2.5">
               {!c.groups.length && (
                 <Button
                   variant="outline"
@@ -149,7 +149,7 @@ export function SincronizacaoDoCompromisso({
       {((sent === `${sync.revision}:${sync.local_revision}:${sync.etag}` &&
         (sync.pending || !!sync.conflict)) ||
         c?.resolution) && (
-        <p className="text-xs">
+        <p className="text-[15px]">
           {t(
             "Decisão registrada. O Google será relido antes de aplicar; mudanças novas exigem outra decisão.",
           )}
@@ -160,7 +160,7 @@ export function SincronizacaoDoCompromisso({
           {t("Tentar sincronizar novamente")}
         </Button>
       )}
-      <Link href="/app/settings/tenant/agenda" className="block text-xs underline">
+      <Link href="/app/settings/tenant/agenda" className="font-semibold text-cta-forte underline-offset-4 hover:underline">
         {t("Configurar suas agendas")}
       </Link>
     </section>

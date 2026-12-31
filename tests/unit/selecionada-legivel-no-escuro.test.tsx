@@ -73,22 +73,23 @@ function contraste(a: Rgba, b: Rgba): number {
 }
 
 /** Classe `bg-accent-soft` solta — `hover:bg-accent-soft` não pinta em repouso. */
-const PINTA_ACCENT_SOFT = /(?:^|\s)bg-ouro-fundo(?=\s|$)/;
+const PINTA_ACCENT_SOFT = /(?:^|\s)bg-accent-50(?=\s|$)/;
 
 describe("a conversa selecionada é legível no tema escuro", () => {
   it("o fundo da selecionada é o token que muda com o tema, não um degrau fixo da rampa", () => {
     render(<ConversationListItem {...conversaDeExemplo.props} conversation={conversaDeExemplo.conversation} isSelected />);
     const linha = screen.getByRole("button", { current: true });
     // Design "Órbita": a aberta é pintada de ouro (`--color-ouro-fundo`, que muda com o tema).
-    expect(linha.className).toContain("bg-ouro-fundo");
-    expect(linha.className).not.toMatch(/\bbg-accent-(50|100|200|300|400|500|600|700|800|900|950)\b/);
+    expect(linha.className).toContain("bg-accent-50");
+    // O degrau claro da rampa tem par próprio no escuro.
+    expect(linha.className).toContain("dark:bg-accent-300/12");
   });
 
   it("a não selecionada não ganha o fundo", () => {
     render(<ConversationListItem {...conversaDeExemplo.props} conversation={conversaDeExemplo.conversation} isSelected={false} />);
     const linha = screen.getByRole("button");
     expect(linha.getAttribute("aria-current")).toBeNull();
-    expect(linha.className).not.toContain("bg-ouro-fundo");
+    expect(linha.className).not.toContain("bg-accent-50");
   });
 
   it("aberta E marcada no lote: o accent-soft é pintado uma vez só (no escuro ele é translúcido e somava)", () => {
@@ -108,7 +109,7 @@ describe("a conversa selecionada é legível no tema escuro", () => {
     expect(pintam).toHaveLength(1);
   });
 
-  it("aberta E marcada: hover e foco não pintam o botão (senão a linha fica em dois tons) e o foco vira anel", () => {
+  it("aberta E marcada: o ponteiro não troca o azul da linha, e o foco vira anel", () => {
     render(
       <ConversationListItem
         {...conversaDeExemplo.props}
@@ -119,16 +120,18 @@ describe("a conversa selecionada é legível no tema escuro", () => {
       />,
     );
     const classes = (screen.getByRole("button", { current: true }).getAttribute("class") ?? "").split(/\s+/);
-    expect(classes).toEqual(expect.arrayContaining(["hover:bg-transparent", "focus-visible:bg-transparent", "focus-visible:ring-2"]));
+    expect(classes).toContain("focus-visible:ring-2");
     expect(classes.filter((c) => /^(hover|focus-visible):bg-(?!transparent$)/.test(c))).toEqual([]);
   });
 
-  it.each(["dark", "light"] as const)("na aberta, a prévia tem contraste ≥ 4,5 sobre o ouro-fundo (%s)", (tema) => {
+  it.each(["dark", "light"] as const)("na aberta, a prévia tem contraste ≥ 4,5 sobre o azul da aberta (%s)", (tema) => {
     render(<ConversationListItem {...conversaDeExemplo.props} conversation={conversaDeExemplo.conversation} isSelected />);
-    const classe = screen.getByText("bom dia").closest("p")?.getAttribute("class") ?? "";
+    const classe = screen.getByText("bom dia").closest("span")?.getAttribute("class") ?? "";
     const m = classe.match(/(?:^|\s)text-(text(?:-muted|-subtle)?)(?=\s|$)/);
     expect(m?.[1], `classe de cor da prévia: ${classe}`).toBeTruthy();
-    const fundo = sobre(cor(token(tema, "--color-ouro-fundo")), cor(token(tema, "--color-bg")));
+    const base = cor(token(tema, "--color-surface"));
+    const azul = cor(token(tema, tema === "dark" ? "--color-accent-300" : "--color-accent-50"));
+    const fundo = tema === "dark" ? sobre([azul[0]!, azul[1]!, azul[2]!, 0.12] as unknown as Rgba, base) : azul;
     const valor = contraste(cor(token(tema, `--color-${m![1]}`)), fundo);
     expect(valor, `prévia ${m![1]} no ${tema}: ${valor.toFixed(2)}`).toBeGreaterThanOrEqual(4.5);
   });

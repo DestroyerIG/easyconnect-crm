@@ -23,7 +23,6 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 
 import { InboxFilters, type InboxFiltersValue } from "@/components/inbox/InboxFilters";
 import type * as CanaisModule from "@/hooks/channels/useChannelSessions";
@@ -42,6 +41,7 @@ const activeOrgRef: { current: ActiveOrg | null } = { current: null };
 const tagsRef: { current: string[] } = { current: [] };
 
 vi.mock("@/hooks/auth/AuthProvider", () => ({
+  usePermission: () => true,
   useAuth: () => ({ activeOrg: activeOrgRef.current }),
 }));
 vi.mock("@/hooks/channels/useChannelSessions", async (original) => {
@@ -63,9 +63,9 @@ vi.mock("@/hooks/inbox/useConversationCounts", () => ({
   useConversationCounts: () => ({ data: { unassigned: 1 } }),
 }));
 
-const GATILHO = "Filtrar por tag";
+const GATILHO = "Etiqueta";
 /** O gatilho deixou de ser um `Select` (#1274): é botão com `aria-label`. */
-const gatilho = () => screen.queryByLabelText(GATILHO);
+const gatilho = () => screen.queryByRole("group", { name: GATILHO });
 const base: InboxFiltersValue = { tab: "unassigned", search: "", onlyUnread: false };
 
 beforeEach(() => {
@@ -114,8 +114,6 @@ describe("seletor de etiqueta x vocabulário voltando a undefined (dublês que r
     activeOrgRef.current = null;
     rerender(<InboxFilters value={{ ...comFiltro }} onChange={() => {}} />);
 
-    const user = userEvent.setup({ delay: null });
-    await user.click(screen.getByRole("button", { name: GATILHO }));
-    expect(screen.getByRole("menuitemcheckbox", { name: /apagada/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "apagada" })).toBeInTheDocument();
   });
 });

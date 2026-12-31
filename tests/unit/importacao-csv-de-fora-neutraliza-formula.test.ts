@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { csvDasLinhasDeFora, type Previa } from "@/app/app/imports/_client";
+import { csvDasLinhasDeFora, type Previa } from "@/app/app/imports/nova/_client";
 
 /**
  * O CSV "o que ficou de fora" da importação segue a regra de todo export do

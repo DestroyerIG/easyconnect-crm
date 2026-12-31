@@ -21,7 +21,7 @@
  * REGRA 2.31 NO BANCO (migration 9824, Tarefa 6.1). O agente não fecha conversa
  * que uma pessoa assumiu, e a conferência mora DENTRO da `fn_service_status`
  * (`p_ator = 'agente'`), com a linha travada. O bloco "conversa assumida por uma
- * pessoa" prova os seis casos do desenho (docs/arvisx/ci/REGRA-2.31-FECHAR-CONVERSA.md,
+ * pessoa" prova os seis casos do desenho (docs/upstream/arvisx/ci/REGRA-2.31-FECHAR-CONVERSA.md,
  * seção 4.3): a janela entre a leitura e o fechamento, as duas ordens da corrida
  * com duas conexões de verdade, a tela, a idempotência e a compatibilidade da
  * chamada posicional de 4 argumentos.

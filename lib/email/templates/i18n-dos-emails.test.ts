@@ -75,7 +75,7 @@ function idiomaDe(tag: string): Idioma {
 }
 
 // ─── (a) tabela por locale, nos três moldes ────────────────────────────────
-// No ArvisX a cópia de acesso e a linha de "copie e cole" são as da casca nova
+// No EasyConnect a cópia de acesso e a linha de "copie e cole" são as da casca nova
 // (`estrutura.ts`): as frases esperadas em espanhol são a tradução DELA.
 
 describe("(a) acesso: assunto e corpo no mesmo idioma", () => {

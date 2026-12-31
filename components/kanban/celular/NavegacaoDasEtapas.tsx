@@ -3,8 +3,8 @@
 import { useState } from "react";
 
 import { Folha } from "@/components/crm-celular/Folha";
-import { IconeDoCelular } from "@/components/crm-celular/icones";
-import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
+import { CaixaDeEscolha } from "@/components/kanban/CaixaDeEscolha";
+import { FILTRO, FILTRO_LIGADO } from "@/components/tela/FiltrosDaTela";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useT } from "@/hooks/i18n/useT";
@@ -16,18 +16,13 @@ import { cn } from "@/lib/utils";
 const semCentavos = (centavos: number, moeda: string) =>
   formatValorDoNegocio(centavos, moeda, { semCentavos: true });
 
+const trazerParaAVista = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "nearest", inline: "center" });
+
 /**
- * AS ETAPAS DO FUNIL NO CELULAR (protótipo `mobile-novo`, `#/funil`): no lugar
- * do quadro de colunas lado a lado, uma etapa por vez.
- *
- * - `.stagebar`: uma barrinha por etapa com o número de leads embaixo; a atual
- *   em verde. Todas cabem na largura (grade de colunas iguais), por mais etapas
- *   que o funil tenha: nada rola de lado.
- * - `.stagehead`: setas "Etapa anterior" / "Próxima etapa", o nome da etapa (que
- *   abre "Renomear etapa" para quem pode), "etapa N de M · X leads · soma" e o
- *   ponderado embaixo. No modo de seleção, a caixa "Selecionar todos em …".
- *
- * Deslizar o dedo para o lado na lista troca de etapa (quem escuta é o quadro).
+ * AS ETAPAS DO FUNIL NO CELULAR: no lugar das colunas lado a lado, uma etapa por
+ * vez. Em cima, as etapas com a contagem, que rolam de lado; embaixo, o nome da
+ * etapa à vista (que renomeia, para quem pode) e o total dela. Deslizar o dedo na
+ * lista troca de etapa (quem escuta é o quadro).
  */
 export function NavegacaoDasEtapas({
   etapas,
@@ -73,116 +68,70 @@ export function NavegacaoDasEtapas({
 
   return (
     <div data-testid="etapas-no-celular">
-      <div
-        role="tablist"
-        aria-label={t("Etapas")}
-        className="mt-3.5 grid gap-1"
-        style={{ gridTemplateColumns: `repeat(${etapas.length}, minmax(0, 1fr))` }}
-      >
-        {etapas.map((e, k) => {
-          const qtd = (leadsPorEtapa.get(e.id) ?? []).length;
-          const atual = k === indice;
-          return (
-            <button
-              key={e.id}
-              type="button"
-              role="tab"
-              aria-selected={atual}
-              aria-label={`${e.name}, ${qtd} ${qtd === 1 ? t("lead") : t("leads")}`}
-              onClick={() => onIr(k)}
-              className={cn(
-                "grid min-h-11 justify-items-center gap-[5px] pt-1 pb-0.5 text-xs font-semibold tabular-nums",
-                atual ? "text-text" : "text-text-subtle",
-              )}
-            >
-              <i
-                aria-hidden
-                className={cn("h-1.5 w-full rounded-[3px]", atual ? "bg-accent" : "bg-border")}
-              />
-              <span>{qtd}</span>
-            </button>
-          );
-        })}
+      <div className="-mx-4 bg-surface pt-0.5 pb-3">
+        <div
+          role="tablist"
+          aria-label={t("Etapas")}
+          className="flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {etapas.map((e, k) => {
+            const qtd = (leadsPorEtapa.get(e.id) ?? []).length;
+            return (
+              <button
+                key={e.id}
+                type="button"
+                role="tab"
+                aria-selected={k === indice}
+                aria-label={`${e.name}, ${qtd === 1 ? t("1 negócio") : t("{n} negócios").replace("{n}", String(qtd))}`}
+                ref={k === indice ? trazerParaAVista : undefined}
+                onClick={() => onIr(k)}
+                className={cn(FILTRO, k === indice && FILTRO_LIGADO)}
+              >
+                {e.name} <span className="tabular-nums">{qtd}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <div className="-mx-1 flex items-center gap-1 pt-0.5 pb-2.5">
-        <button
-          type="button"
-          aria-label={t("Etapa anterior")}
-          disabled={indice === 0}
-          onClick={() => onIr(Math.max(0, indice - 1))}
-          className="grid size-10 shrink-0 place-items-center rounded-full text-text-muted active:bg-surface-elevated disabled:opacity-30"
-        >
-          <IconeDoMenu nome="left" pequeno />
-        </button>
-        <div className="grid min-w-0 flex-1 gap-0.5 text-center">
-          <h2 className="truncate font-display text-lg leading-tight font-semibold">
-            {podeRenomear ? (
-              <button
-                type="button"
-                title={t("Renomear etapa")}
-                data-testid="renomear-etapa-no-celular"
-                onClick={() => {
-                  setRascunho(etapa.name);
-                  setRenomeando(true);
-                }}
-                className="max-w-full truncate rounded-lg px-1.5 py-0.5 underline decoration-text-subtle decoration-dotted underline-offset-4"
-              >
-                {etapa.name}
-              </button>
-            ) : (
-              etapa.name
-            )}
-          </h2>
-          <span className="text-[12.5px] text-text-subtle tabular-nums">
-            {t("etapa")} {indice + 1} {t("de")} {etapas.length} · {n}{" "}
-            {n === 1 ? t("lead") : t("leads")}
-            {temTotal && (
-              <>
-                {" · "}
-                <b className="font-semibold text-text-muted">
-                  {formatSomaPorMoeda(total, semCentavos)}
-                </b>
-              </>
-            )}
-          </span>
-          {temTotal && ponderado !== null && (
-            <span className="text-xs text-text-subtle tabular-nums">
-              {t("ponderado")} {formatSomaPorMoeda(ponderado, semCentavos)}
+      <div className="flex min-h-11 items-center justify-between gap-3 pt-4 pb-2">
+        <h2 className="min-w-0 font-display text-xl leading-tight font-semibold">
+          {podeRenomear ? (
+            <button
+              type="button"
+              title={t("Renomear etapa")}
+              data-testid="renomear-etapa-no-celular"
+              onClick={() => {
+                setRascunho(etapa.name);
+                setRenomeando(true);
+              }}
+              className="max-w-full truncate rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+            >
+              {etapa.name}
+            </button>
+          ) : (
+            etapa.name
+          )}
+        </h2>
+        <span className="flex flex-none items-center gap-3">
+          {temTotal && (
+            <span className="text-right font-display text-xl leading-tight font-semibold tabular-nums">
+              {formatSomaPorMoeda(total, semCentavos)}
+              {ponderado !== null && !etapa.is_won && !etapa.is_lost && (
+                <small className="block text-sm font-normal text-text-muted">
+                  {t("provável")} {formatSomaPorMoeda(ponderado, semCentavos)}
+                </small>
+              )}
             </span>
           )}
-        </div>
-        {emSelecao && (
-          <button
-            type="button"
-            aria-pressed={todosSelecionados}
-            aria-label={`${todosSelecionados ? t("Desmarcar todos em") : t("Selecionar todos em")} ${etapa.name}`}
-            disabled={n === 0}
-            onClick={onAlternarTodos}
-            className="grid size-10 shrink-0 place-items-center rounded-full"
-          >
-            <span
-              aria-hidden
-              className={cn(
-                "grid size-[22px] place-items-center rounded-md border-2",
-                todosSelecionados
-                  ? "border-accent bg-accent text-accent-foreground"
-                  : "border-border-control",
-              )}
-            >
-              {todosSelecionados && <IconeDoCelular nome="check" tamanho={14} />}
-            </span>
-          </button>
-        )}
-        <button
-          type="button"
-          aria-label={t("Próxima etapa")}
-          disabled={indice >= etapas.length - 1}
-          onClick={() => onIr(Math.min(etapas.length - 1, indice + 1))}
-          className="grid size-10 shrink-0 place-items-center rounded-full text-text-muted active:bg-surface-elevated disabled:opacity-30"
-        >
-          <IconeDoMenu nome="right" pequeno />
-        </button>
+          {emSelecao && n > 0 && (
+            <CaixaDeEscolha
+              marcada={todosSelecionados}
+              rotulo={`${todosSelecionados ? t("Desmarcar todos em") : t("Selecionar todos em")} ${etapa.name}`}
+              aoClicar={onAlternarTodos}
+            />
+          )}
+        </span>
       </div>
 
       {podeRenomear && (

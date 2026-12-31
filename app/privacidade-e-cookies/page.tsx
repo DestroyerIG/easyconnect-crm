@@ -5,10 +5,10 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { idiomaDoVisitante } from "@/lib/i18n/idiomaAnonimo";
 
 /**
- * Privacidade e cookies da vitrine do Arvisx CRM (crm.arvisx.com.br).
+ * Privacidade e cookies da vitrine do EasyConnect CRM (crm.easyconnectcg.com.br).
  *
- * Texto padrão aprovado no protótipo (docs/arvisx/prototipo/landing/privacidade-e-cookies.html),
- * com os campos da empresa ainda por preencher — marcados em dourado na tela
+ * Texto padrão aprovado no protótipo (docs/easyconnect/prototipo/landing/privacidade-e-cookies.html),
+ * com os campos da empresa ainda por preencher — marcados em destaque na tela
  * (`.campo`). Os documentos legais do APP (`/legal/terms` e `/legal/privacy`)
  * continuam separados: eles resolvem o operador da instalação e trazem a seção
  * que a verificação do Google exige.
@@ -17,9 +17,9 @@ import { idiomaDoVisitante } from "@/lib/i18n/idiomaAnonimo";
  * Frase cortada por `<strong>`/`<span>` vira um pedaço por trecho, na mesma ordem.
  */
 export const metadata: Metadata = {
-  title: "Privacidade e cookies | Arvisx CRM",
+  title: "Privacidade e cookies | EasyConnect CRM",
   description:
-    "Política de privacidade e cookies do Arvisx CRM: quais dados tratamos, para quê, com quem compartilhamos, por quanto tempo guardamos e quais cookies usamos.",
+    "Política de privacidade e cookies do EasyConnect CRM: quais dados tratamos, para quê, com quem compartilhamos, por quanto tempo guardamos e quais cookies usamos.",
   robots: { index: false },
 };
 
@@ -36,17 +36,17 @@ export default async function PrivacidadeECookiesPage() {
       <div className="resumo">
         <b>{t("Em resumo:")}</b>{" "}
         {t(
-          "tratamos os dados necessários para você acessar o Arvisx CRM e para a sua empresa atender os clientes dela. Não vendemos dados. Esta página pública usa apenas cookies necessários; a Plataforma usa cookies de sessão e de preferências. Você pode exercer os seus direitos pela LGPD pelo contato indicado no fim.",
+          "tratamos os dados necessários para você acessar o EasyConnect CRM e para a sua empresa atender os clientes dela. Não vendemos dados. Esta página pública usa apenas cookies necessários; a Plataforma usa cookies de sessão e de preferências. Você pode exercer os seus direitos pela LGPD pelo contato indicado no fim.",
         )}
       </div>
 
       <h2>{t("1. Quem é responsável")}</h2>
       <p>
         {t("Esta Política explica como")}{" "}
-        <span className="campo">{t("[RAZÃO SOCIAL DA ARVISX]")}</span>, CNPJ{" "}
+        <span className="campo">{t("[RAZÃO SOCIAL DA EASYCONNECT]")}</span>, CNPJ{" "}
         <span className="campo">[CNPJ]</span>{" "}
         {t(
-          '("Arvisx"), trata dados pessoais na página crm.arvisx.com.br e na plataforma Arvisx CRM (a "Plataforma"), em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018, "LGPD").',
+          '("EasyConnect"), trata dados pessoais na página crm.easyconnectcg.com.br e na plataforma EasyConnect CRM (a "Plataforma"), em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018, "LGPD").',
         )}
       </p>
       <p>
@@ -59,7 +59,7 @@ export default async function PrivacidadeECookiesPage() {
       <ul>
         <li>
           <strong>{t("Dados de conta dos usuários")}</strong>{" "}
-          {t("(pessoas da equipe da empresa contratante): a Arvisx é a")}{" "}
+          {t("(pessoas da equipe da empresa contratante): a EasyConnect é a")}{" "}
           <strong>{t("controladora")}</strong>.
         </li>
         <li>
@@ -67,10 +67,10 @@ export default async function PrivacidadeECookiesPage() {
           {t(
             "(leads e clientes da empresa contratante, registrados na Plataforma ou vindos do WhatsApp): a",
           )}{" "}
-          <strong>{t("empresa contratante é a controladora")}</strong> {t("e a Arvisx é a")}{" "}
+          <strong>{t("empresa contratante é a controladora")}</strong> {t("e a EasyConnect é a")}{" "}
           <strong>{t("operadora")}</strong>
           {t(
-            ", tratando os dados conforme as instruções dela e o contrato. Pedidos sobre esses dados devem ser feitos à empresa contratante; a Arvisx a apoia no atendimento.",
+            ", tratando os dados conforme as instruções dela e o contrato. Pedidos sobre esses dados devem ser feitos à empresa contratante; a EasyConnect a apoia no atendimento.",
           )}
         </li>
       </ul>
@@ -146,7 +146,7 @@ export default async function PrivacidadeECookiesPage() {
       <h2>{t("6. Agentes de inteligência artificial")}</h2>
       <p>
         {t(
-          "As conversas atendidas pelos agentes de IA são processadas por provedores de modelos de linguagem contratados pela Arvisx, apenas para gerar as respostas e executar as ações configuradas. As instruções enviadas a esses provedores contêm o necessário para o atendimento. Os provedores atuam como suboperadores, sob contrato, e não usam esses dados para treinar modelos, conforme as condições que firmamos com eles.",
+          "As conversas atendidas pelos agentes de IA são processadas por provedores de modelos de linguagem contratados pela EasyConnect, apenas para gerar as respostas e executar as ações configuradas. As instruções enviadas a esses provedores contêm o necessário para o atendimento. Os provedores atuam como suboperadores, sob contrato, e não usam esses dados para treinar modelos, conforme as condições que firmamos com eles.",
         )}
       </p>
 
@@ -206,7 +206,7 @@ export default async function PrivacidadeECookiesPage() {
       <h2>{t("9. Seus direitos")}</h2>
       <p>
         {t(
-          "Nos termos do art. 18 da LGPD, você pode solicitar: confirmação do tratamento, acesso, correção, anonimização, bloqueio ou eliminação, portabilidade, informação sobre compartilhamentos e revogação do consentimento. Se for usuário da Plataforma, escreva para o Encarregado indicado no item 1. Se for contato de uma empresa que usa o Arvisx CRM, dirija o pedido a essa empresa; se preferir, escreva para nós e encaminharemos.",
+          "Nos termos do art. 18 da LGPD, você pode solicitar: confirmação do tratamento, acesso, correção, anonimização, bloqueio ou eliminação, portabilidade, informação sobre compartilhamentos e revogação do consentimento. Se for usuário da Plataforma, escreva para o Encarregado indicado no item 1. Se for contato de uma empresa que usa o EasyConnect CRM, dirija o pedido a essa empresa; se preferir, escreva para nós e encaminharemos.",
         )}
       </p>
       <p>

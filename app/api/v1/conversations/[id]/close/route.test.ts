@@ -136,7 +136,7 @@ describe("close — fechar sem a escolha não devolve nada", () => {
   });
 });
 
-describe("close — 'Devolver ao automático ao fechar' (o padrão marcado)", () => {
+describe("close — 'Devolver para a IA ao fechar' (o padrão marcado)", () => {
   it("chama a MESMA regra do botão, com a conversa, a org e o ator humano", async () => {
     const res = await chamar({ expected_revision: 7, devolver_ao_automatico: true });
     const corpo = (await res.json()) as Resposta;
@@ -211,7 +211,7 @@ describe("close — 'Devolver ao automático ao fechar' (o padrão marcado)", ()
 });
 
 /**
- * A MESMA REGRA DO BOTÃO "Devolver ao automático" — QUALQUER PESSOA DA EQUIPE
+ * A MESMA REGRA DO BOTÃO "Devolver para a IA" — QUALQUER PESSOA DA EQUIPE
  * DEVOLVE (11/12/2026).
  *
  * `reactivate-bot` deixou de exigir `manager` para devolver conversa de outro

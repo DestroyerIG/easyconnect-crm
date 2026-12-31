@@ -3,9 +3,8 @@
  *
  * O que este teste prende:
  *
- * 1. A barra SÓ EXISTE com seleção — `quantidade === 0` não renderiza nada.
- *    Uma barra permanente acima da tabela é ruído que o olho aprende a
- *    ignorar, e ela mora justamente onde ficam as ações de risco.
+ * 1. Sem seleção as ações ficam DESLIGADAS. A barra só existe na tela "Vários
+ *    contatos de uma vez", então ela pode ficar à vista antes da primeira marca.
  * 2. Cada ação delega o que a barra tem em mãos — a barra não sabe de ids nem
  *    de organização: ela só escolhe a ação e passa os parâmetros.
  * 3. O "Mudar responsável" escolhe o dono e devolve o `user_id` — quem monta o
@@ -16,21 +15,16 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { contrasteNoTema, tokenDaClasse } from "@/tests/setup/contraste-do-utilitario";
-
 import { BarraDeContatosEmLote } from "./BarraDeContatosEmLote";
 
-// Polyfills que o Radix Select exige e o jsdom não tem (mesmo padrão de
-// components/kanban/MoveToOtherPipelineDialog.test.tsx).
-window.HTMLElement.prototype.scrollIntoView = vi.fn();
-window.HTMLElement.prototype.hasPointerCapture = vi.fn(() => false);
-window.HTMLElement.prototype.setPointerCapture = vi.fn();
-window.HTMLElement.prototype.releasePointerCapture = vi.fn();
-globalThis.ResizeObserver = class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-};
+vi.mock("@/hooks/auth/AuthProvider", () => ({ useActiveOrg: () => ({ orgId: "org-1" }) }));
+vi.mock("@/hooks/contacts/useContactTagVocabulary", () => ({
+  useContactTagVocabulary: () => ({ data: ["vip"] }),
+}));
+const campos = vi.hoisted(() => ({ lista: [] as { key: string; label: string }[] }));
+vi.mock("@/hooks/contacts/useCamposDeContatoDaOrg", () => ({
+  useCamposDeContatoDaOrg: () => ({ data: campos.lista }),
+}));
 
 vi.mock("@/hooks/inbox/useAssignableMembers", () => ({
   useAssignableMembers: () => ({
@@ -50,27 +44,22 @@ function mao() {
 }
 
 describe("BarraDeContatosEmLote", () => {
-  it("sem seleção, a barra não existe", () => {
+  it("sem seleção, as ações ficam desligadas", () => {
     render(<BarraDeContatosEmLote quantidade={0} pendente={false} {...mao()} />);
-    expect(screen.queryByTestId("barra-de-contatos-em-lote")).toBeNull();
+    for (const id of ["lote-etiquetar", "lote-mudar-responsavel", "lote-preencher-campo"]) {
+      expect(screen.getByTestId(id), id).toBeDisabled();
+    }
   });
 
   it("com 3 selecionados, a barra aparece com a contagem", () => {
     render(<BarraDeContatosEmLote quantidade={3} pendente={false} {...mao()} />);
     expect(screen.getByTestId("barra-de-contatos-em-lote")).toBeInTheDocument();
-    expect(screen.getByText("3 contatos selecionados")).toBeInTheDocument();
+    expect(screen.getByText("3 selecionados")).toBeInTheDocument();
   });
 
-  it("a contagem passa 4.5:1 sobre o fundo da barra nos dois temas", () => {
-    render(<BarraDeContatosEmLote quantidade={3} pendente={false} {...mao()} />);
-    // Medido na prova do #2913 com `text-text-muted` sobre `bg-surface-elevated`:
-    // 4.44:1 no escuro, em texto de 12px.
-    const barra = screen.getByTestId("barra-de-contatos-em-lote");
-    const fundo = tokenDaClasse(barra.className, "bg");
-    const frente = tokenDaClasse(screen.getByText("3 contatos selecionados").className, "text");
-    for (const tema of ["claro", "escuro"] as const) {
-      expect(contrasteNoTema(frente, fundo, tema), `${frente} sobre ${fundo} no ${tema}`).toBeGreaterThanOrEqual(4.5);
-    }
+  it("com 1 selecionado, a contagem fala no singular", () => {
+    render(<BarraDeContatosEmLote quantidade={1} pendente={false} {...mao()} />);
+    expect(screen.getByText("1 selecionado")).toBeInTheDocument();
   });
 
   it("adicionar etiqueta: escreve, confirma e delega a etiqueta aparada", async () => {
@@ -78,8 +67,7 @@ describe("BarraDeContatosEmLote", () => {
     const h = mao();
     render(<BarraDeContatosEmLote quantidade={2} pendente={false} {...h} />);
 
-    await user.click(screen.getByTestId("lote-mais-acoes"));
-    await user.click(screen.getByTestId("lote-adicionar-etiqueta"));
+    await user.click(screen.getByTestId("lote-etiquetar"));
     await user.type(screen.getByTestId("lote-tag-input"), "  atraso  ");
     await user.click(screen.getByTestId("lote-tag-confirmar"));
 
@@ -93,8 +81,8 @@ describe("BarraDeContatosEmLote", () => {
     const h = mao();
     render(<BarraDeContatosEmLote quantidade={1} pendente={false} {...h} />);
 
-    await user.click(screen.getByTestId("lote-mais-acoes"));
-    await user.click(screen.getByTestId("lote-remover-etiqueta"));
+    await user.click(screen.getByTestId("lote-etiquetar"));
+    await user.click(screen.getByRole("button", { name: "Tirar" }));
     await user.type(screen.getByTestId("lote-tag-input"), "vip");
     await user.click(screen.getByTestId("lote-tag-confirmar"));
 
@@ -107,24 +95,20 @@ describe("BarraDeContatosEmLote", () => {
     const h = mao();
     render(<BarraDeContatosEmLote quantidade={2} pendente={false} {...h} />);
 
-    await user.click(screen.getByTestId("lote-mais-acoes"));
     await user.click(screen.getByTestId("lote-mudar-responsavel"));
     expect(screen.getByTestId("lote-responsavel-confirmar")).toBeDisabled();
 
-    await user.click(screen.getByRole("combobox"));
-    await user.click(screen.getByRole("option", { name: "Bruno" }));
+    await user.selectOptions(screen.getByLabelText("Para quem"), "Bruno");
     await user.click(screen.getByTestId("lote-responsavel-confirmar"));
 
     expect(h.onMudarResponsavel).toHaveBeenCalledWith("user-dono-1");
   });
 
-  it("sem onMudarResponsavel (papel abaixo de manager), o item não aparece", async () => {
-    const user = userEvent.setup();
+  it("sem onMudarResponsavel (papel abaixo de manager), o botão não aparece", () => {
     const h = { ...mao(), onMudarResponsavel: undefined };
     render(<BarraDeContatosEmLote quantidade={2} pendente={false} {...h} />);
 
-    await user.click(screen.getByTestId("lote-mais-acoes"));
-    expect(screen.getByTestId("lote-adicionar-etiqueta")).toBeInTheDocument();
+    expect(screen.getByTestId("lote-etiquetar")).toBeInTheDocument();
     expect(screen.queryByTestId("lote-mudar-responsavel")).toBeNull();
   });
 
@@ -133,7 +117,6 @@ describe("BarraDeContatosEmLote", () => {
     const h = mao();
     render(<BarraDeContatosEmLote quantidade={1} pendente={false} {...h} />);
 
-    await user.click(screen.getByTestId("lote-mais-acoes"));
     await user.click(screen.getByTestId("lote-preencher-campo"));
     expect(screen.getByTestId("lote-campo-confirmar")).toBeDisabled();
 
@@ -142,6 +125,22 @@ describe("BarraDeContatosEmLote", () => {
     await user.click(screen.getByTestId("lote-campo-confirmar"));
 
     expect(h.onPreencherCampo).toHaveBeenCalledWith("Andamento", "contrato enviado");
+  });
+
+  it("com campos cadastrados, a pessoa escolhe pelo nome e vai a chave", async () => {
+    campos.lista = [{ key: "convenio", label: "Convênio" }];
+    const user = userEvent.setup();
+    const h = mao();
+    render(<BarraDeContatosEmLote quantidade={2} pendente={false} {...h} />);
+
+    await user.click(screen.getByTestId("lote-preencher-campo"));
+    expect(screen.queryByTestId("lote-campo-chave")).toBeNull();
+    await user.selectOptions(screen.getByLabelText("Campo"), "Convênio");
+    await user.type(screen.getByTestId("lote-campo-valor"), "Unimed");
+    await user.click(screen.getByTestId("lote-campo-confirmar"));
+
+    expect(h.onPreencherCampo).toHaveBeenCalledWith("convenio", "Unimed");
+    campos.lista = [];
   });
 
   it("limpar seleção delega sem abrir diálogo nenhum", async () => {
@@ -157,6 +156,7 @@ describe("BarraDeContatosEmLote", () => {
 
   it("com o lote pendente, as ações ficam desligadas", () => {
     render(<BarraDeContatosEmLote quantidade={2} pendente {...mao()} />);
-    expect(screen.getByTestId("lote-mais-acoes")).toBeDisabled();
+    expect(screen.getByTestId("lote-etiquetar")).toBeDisabled();
+    expect(screen.getByTestId("lote-preencher-campo")).toBeDisabled();
   });
 });

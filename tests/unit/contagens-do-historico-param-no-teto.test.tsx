@@ -38,7 +38,7 @@
  */
 import type { NextRequest } from "next/server";
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { fireEvent, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET } from "@/app/api/v1/conversations/counts/route";
@@ -124,6 +124,10 @@ vi.mock("@/lib/supabase/server", () => ({
           registro.filtros.push(["not", coluna, valor]);
           return consulta;
         },
+        neq(coluna: string, valor: unknown) {
+          registro.filtros.push(["neq", coluna, valor]);
+          return consulta;
+        },
         in(coluna: string, valor: unknown) {
           registro.filtros.push(["in", coluna, valor]);
           return consulta;
@@ -192,6 +196,7 @@ vi.mock("@/lib/auth/require-role", () => ({
 // ─── Os dublês que a TELA usa (mesmos do teste do badge) ───────────────────
 let contagensDaTela: Record<string, unknown> | undefined;
 vi.mock("@/hooks/auth/AuthProvider", () => ({
+  usePermission: () => true,
   useAuth: () => ({
     activeOrg: {
       orgId: ORG,
@@ -228,13 +233,16 @@ async function contar() {
 
 const VALUE: InboxFiltersValue = { tab: "all", search: "", onlyUnread: false };
 
-/** O texto do gatilho da aba, como o operador lê. */
-const aba = (nome: RegExp) => screen.getByRole("tab", { name: nome }).textContent ?? "";
+/** O número da situação no painel de filtros, como o operador lê. */
+const aba = (nome: "Fechadas" | "Arquivadas") =>
+  screen.getByTestId(nome === "Fechadas" ? "situacao-closed" : "situacao-archived").textContent ?? "";
 
 /** Monta a barra de abas com um corpo de resposta REAL (o que a rota devolveu). */
 function montarCom(contagens: Record<string, unknown>) {
   contagensDaTela = contagens;
-  return render(<InboxFilters value={VALUE} onChange={() => {}} />);
+  const tela = render(<InboxFilters value={VALUE} onChange={() => {}} />);
+  fireEvent.click(screen.getByTestId("abrir-filtros"));
+  return tela;
 }
 
 beforeEach(() => {
@@ -263,11 +271,11 @@ describe("#4451 — a rota conta LINHAS, não estima", () => {
     // fica VERMELHO — é a sabotagem que o PR registra.
     const corpo = await contar();
     montarCom(corpo);
-    await screen.findByRole("tab", { name: /Fechadas/ });
-    const fechadas = aba(/Fechadas/);
+    await screen.findByTestId("situacao-closed");
+    const fechadas = aba("Fechadas");
     expect(fechadas).toContain("Fechadas");
     expect(fechadas, `a pasta vazia desenhou número: "${fechadas}"`).not.toMatch(/\d/);
-    expect(aba(/Arquivadas/)).not.toMatch(/\d/);
+    expect(aba("Arquivadas")).not.toMatch(/\d/);
     // Nem sufixo de aproximação, nem "+" de teto: não há número para marcar.
     expect(fechadas).not.toContain("aprox.");
     expect(fechadas).not.toContain("+");
@@ -280,7 +288,7 @@ describe("#4451 — a rota conta LINHAS, não estima", () => {
     expect(corpo.truncadas).toEqual(["closed"]);
     montarCom(corpo);
     expect(await screen.findByText("99+")).toBeTruthy();
-    expect(aba(/Fechadas/)).toContain("99+");
+    expect(aba("Fechadas")).toContain("99+");
   });
 
   it("noventa e nove linhas viram 99 EXATO — sem `+`, porque o total foi contado", async () => {
@@ -290,7 +298,7 @@ describe("#4451 — a rota conta LINHAS, não estima", () => {
     expect(corpo.truncadas).toEqual([]);
     montarCom(corpo);
     expect(await screen.findByText("99")).toBeTruthy();
-    expect(aba(/Fechadas/)).not.toContain("+");
+    expect(aba("Fechadas")).not.toContain("+");
   });
 
   it("três linhas viram 3 — pasta pequena mostra o número exato", async () => {
@@ -302,7 +310,7 @@ describe("#4451 — a rota conta LINHAS, não estima", () => {
     expect(corpo.truncadas).toEqual([]);
     montarCom(corpo);
     expect(await screen.findByText("3")).toBeTruthy();
-    expect(aba(/Arquivadas/)).not.toMatch(/\d/);
+    expect(aba("Arquivadas")).not.toMatch(/\d/);
   });
 
   it("no teto, o badge EXPLICA o corte — não é um `+` solto", async () => {
@@ -320,9 +328,9 @@ describe("#4451 — o teto das pastas e a passada única (#4325)", () => {
     await contar();
     expect(h.rpc).toHaveLength(1);
     expect(h.rpc[0]?.argumentos.p_teto).toBe(100);
-    // Nenhuma leitura de `conversations`: as seis abas e as duas pastas vêm da
+    // Em `conversations`, só o pedaço Equipe da fita: as seis abas e as duas pastas vêm da
     // mesma varredura, e o teto vai como parâmetro.
-    expect(h.consultas.filter((c) => c.tabela === "conversations")).toEqual([]);
+    expect(h.consultas.filter((c) => c.tabela === "conversations")).toHaveLength(1);
   });
 
   it("MEDIÇÃO: nenhuma consulta pede `count` — nem `exact`, nem `planned`", async () => {
@@ -331,14 +339,15 @@ describe("#4451 — o teto das pastas e a passada única (#4325)", () => {
     // `planned` era o defeito (#4451): o planejador nunca estima menos de uma
     // linha e a pasta vazia mostrava "1 (aprox.)". `exact` era o custo do #4325:
     // seis varreduras por requisição. Não sobrou nenhum dos dois.
-    expect(modos).toEqual([]);
+    // O único exato é o do pedaço "Equipe" da fita, uma leitura por requisição.
+    expect(modos).toEqual(["exact"]);
   });
 
   it("a contagem por FILA vem na mesma resposta, e o seletor não paga consulta", async () => {
     const corpo = await contar();
     expect(corpo.por_fila).toEqual({ [h.setor]: 0 });
     expect(h.consultas.filter((c) => c.tabela === "attendant_sectors")).toHaveLength(1);
-    expect(h.consultas.filter((c) => c.tabela === "conversations")).toEqual([]);
+    expect(h.consultas.filter((c) => c.tabela === "conversations")).toHaveLength(1);
   });
 
   it("a resposta DIZ quais pastas pararam no teto — a tela não adivinha", async () => {

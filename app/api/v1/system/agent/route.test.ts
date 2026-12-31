@@ -81,7 +81,7 @@ function lastUpdate(table: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  // ArvisX: a rota só existe com a atualização pela tela ligada (desligada por
+  // EasyConnect: a rota só existe com a atualização pela tela ligada (desligada por
   // padrão, `lib/system/atualizacao-pela-tela.ts`).
   vi.stubEnv("ATUALIZACAO_PELA_TELA", "on");
 
@@ -144,7 +144,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe("POST /api/v1/system/agent — ArvisX: desligada por padrão", () => {
+describe("POST /api/v1/system/agent — EasyConnect: desligada por padrão", () => {
   it("responde 404 mesmo com o segredo certo, sem gravar nada", async () => {
     vi.stubEnv("ATUALIZACAO_PELA_TELA", "");
     const { POST } = await import("./route");

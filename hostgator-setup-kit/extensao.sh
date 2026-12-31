@@ -29,7 +29,7 @@
 
 source "$(dirname "$0")/_common.sh"
 
-# ArvisX: SEM origem padrão. O upstream buscava o catálogo no domínio dele
+# EasyConnect: SEM origem padrão. O upstream buscava o catálogo no domínio dele
 # (um subdomínio de extensões do Deskcomm); no fork, baixar só acontece de uma origem que
 # quem opera escolheu de propósito, em EXTENSOES_ORIGEM. Sem ela, recusa.
 ORIGEM="${EXTENSOES_ORIGEM:-}"
@@ -37,7 +37,7 @@ CATALOGO_URL="${ORIGEM}/catalogo.json"
 
 exigir_origem() {
   [ -n "$ORIGEM" ] && return 0
-  echo "Nenhuma origem de catálogo configurada: no ArvisX CRM não há catálogo oficial padrão." >&2
+  echo "Nenhuma origem de catálogo configurada: no EasyConnect CRM não há catálogo oficial padrão." >&2
   echo "Para baixar de uma origem que você confia: EXTENSOES_ORIGEM=https://... $(basename "$0") listar" >&2
   echo "Ou envie o arquivo do catálogo direto pela tela de Extensões do CRM." >&2
   exit 1

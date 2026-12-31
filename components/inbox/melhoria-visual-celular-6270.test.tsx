@@ -85,7 +85,7 @@ function classes(el: Element): string[] {
 afterEach(cleanup);
 
 describe("piso de 12px nos textos da Ficha do contato e das etiquetas (#6270)", () => {
-  // ArvisX: os dois casos do piso de 12px (Ficha e a pasta inteira do Inbox) saíram.
+  // EasyConnect: os dois casos do piso de 12px (Ficha e a pasta inteira do Inbox) saíram.
   // O Inbox segue o visual Órbita aprovado, que usa rótulos mono de 10-11px de propósito.
 
   it("as etiquetas da conversa renderizam em text-xs (12px)", () => {
@@ -108,7 +108,7 @@ describe("piso de 12px nos textos da Ficha do contato e das etiquetas (#6270)", 
   });
 });
 
-describe("o botão Nova conversa e a folga no fim da lista (#6270, #5583)", () => {
+describe("o botão Nova conversa na lista (#6270, #5583)", () => {
   it("o invólucro da lista não reserva faixa: a folga fica dentro da rolagem", () => {
     const layout = fonte("components/inbox/InboxLayout.tsx");
     const inicio = layout.indexOf("<ConversationList");
@@ -122,15 +122,9 @@ describe("o botão Nova conversa e a folga no fim da lista (#6270, #5583)", () =
     ).toBe('<div className="min-h-0 flex-1 overflow-hidden">');
     expect(involucro).not.toMatch(/max-md:(?:mb|pb)-/);
 
-    expect(
-      fonte("components/inbox/ConversationList.tsx"),
-      "a folga do botão saiu da rolagem da lista: o último cartão volta a ficar sob o botão",
-    ).toContain(
-      'className="group/lista flex-1 overflow-y-auto max-md:pb-[calc(4rem_+_env(safe-area-inset-bottom,0px))]"',
-    );
   });
 
-  // ArvisX: o botão do celular é o BotaoFlutuante do visual Órbita; o do computador
+  // EasyConnect: o botão do celular é o BotaoFlutuante do visual Órbita; o do computador
   // é o ícone da linha da busca (#6667), escondido no celular.
   it("o botão do celular é o flutuante e o do computador fica só no computador", () => {
     const painel = fonte("components/inbox/PainelIniciarConversa.tsx");

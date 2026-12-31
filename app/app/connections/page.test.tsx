@@ -50,7 +50,7 @@ vi.mock("@/components/connections/TemplatesParceiroClient", () => ({
   TemplatesParceiroClient: () => null,
 }));
 vi.mock("@/components/connections/TelefoniaClient", () => ({ TelefoniaClient: () => null }));
-// ArvisX: o passo do roteiro guiado é componente de servidor assíncrono (lê o
+// EasyConnect: o passo do roteiro guiado é componente de servidor assíncrono (lê o
 // banco); fora do caminho, como os painéis — o que se mede aqui é a barra de abas.
 vi.mock("@/app/app/_components/guia/BlocoDoGuia", () => ({ BlocoDoGuia: () => null }));
 
@@ -74,7 +74,7 @@ it("com o perfil em espanhol, a aba do chat no site sai em espanhol", async () =
   await renderizarEm("es");
   expect(screen.getByRole("tab", { name: "Chat en el sitio" })).toBeTruthy();
   expect(screen.queryByRole("tab", { name: "Chat no site" })).toBeNull();
-  // Controle: as abas que já passavam por t() continuam em espanhol. No ArvisX
+  // Controle: as abas que já passavam por t() continuam em espanhol. No EasyConnect
   // a aba das redes chama "Facebook / Instagram": a de controle é "Teléfono".
   expect(screen.getByRole("tab", { name: "Teléfono" })).toBeTruthy();
 });

@@ -188,6 +188,10 @@ export function julgarAtualizacao(
     if (atual.assigned_to_user_id !== anterior.assigned_to_user_id) return "indecidivel";
   } else if (filtros.assigned_to === "unassigned") {
     if (atual.assigned_to_user_id !== null) return "sai";
+  } else if (filtros.assigned_to === "colegas") {
+    // Dono trocado pode ter virado eu, e daqui não se sabe quem é "eu".
+    if (atual.assigned_to_user_id === null) return "sai";
+    if (atual.assigned_to_user_id !== anterior.assigned_to_user_id) return "indecidivel";
   } else if (filtros.assigned_to) {
     if (atual.assigned_to_user_id !== filtros.assigned_to) return "sai";
   }

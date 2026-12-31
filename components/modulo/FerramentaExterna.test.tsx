@@ -58,19 +58,18 @@ vi.mock("@/components/connections/ConnectionHealthDot", () => ({
   ConnectionHealthDot: () => null,
 }));
 vi.mock("@/components/shell/ContadorDeCasos", () => ({ ContadorDeCasos: () => null }));
-// ArvisX: o contador de alertas do menu é nosso e consulta a caixa do agente.
+// EasyConnect: o contador de alertas do menu é nosso e consulta a caixa do agente.
 vi.mock("@/components/shell/ContadorDeAlertas", () => ({ ContadorDeAlertas: () => null }));
 vi.mock("@/components/shell/ContadorDaFila", () => ({ ContadorDaFila: () => null }));
 vi.mock("@/components/shell/ContadorDeTarefas", () => ({ ContadorDeTarefas: () => null }));
-vi.mock("@/app/actions/shell/toggleSidebar", () => ({ toggleSidebar: vi.fn() }));
 vi.mock("@/components/shell/VersionFooter", () => ({ VersionFooter: () => null }));
-// ArvisX: o item "Comentários" do menu consulta as conexões (React Query); sem
-// QueryClient aqui, o item fica escondido como nos outros testes do Sidebar.
+// EasyConnect: o item "Comentários" do menu consulta as conexões (React Query); sem
+// QueryClient aqui, o item fica escondido como nos outros testes do menu.
 vi.mock("@/hooks/comentarios/useMostrarItemDosComentarios", () => ({
   useMostrarItemDosComentarios: () => false,
 }));
 
-import { Sidebar } from "@/components/shell/Sidebar";
+import { MenuDoTopo } from "@/components/shell/MenuDoTopo";
 
 const SANDBOX_DO_MODULO =
   "allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-same-origin";
@@ -252,12 +251,10 @@ describe("a moldura da ferramenta externa reusa a do módulo, sem ponte", () => 
     expect(screen.getByRole("note").textContent).toContain("bloqueando");
   });
 
-  it("o Sidebar desenha link externo como <a> em nova aba e iframe como rota interna", () => {
-    render(<Sidebar collapsed={false} />);
-    const nav = screen.getByRole("navigation", { name: "Navegação principal" });
-    // ArvisX: no menu do protótipo só Atendimento e Vendas e CRM nascem
-    // abertos; o grupo "Módulos" (onde moram as ferramentas) abre no clique.
-    fireEvent.click(within(nav).getByRole("button", { name: GRUPO_DOS_MODULOS.label }));
+  it("o menu desenha link externo como <a> em nova aba e iframe como rota interna", () => {
+    render(<MenuDoTopo />);
+    fireEvent.click(screen.getByTestId("abrir-tudo"));
+    const nav = screen.getByTestId("menu-tudo");
 
     const externo = within(nav).getByRole("link", { name: /Portal do fornecedor/ });
     expect(externo.tagName).toBe("A");
@@ -271,14 +268,15 @@ describe("a moldura da ferramenta externa reusa a do módulo, sem ponte", () => 
     expect(quadro.getAttribute("target")).toBeNull();
   });
 
-  it("no Sidebar, papel sem permissão não vê o item", () => {
+  it("no menu, papel sem permissão não vê o item", () => {
     authRef.activeOrg = {
       orgId: "org-1",
       name: "Empresa Exemplo",
       role: "viewer",
       interface_settings: SETTINGS,
     } as ActiveOrg;
-    render(<Sidebar collapsed={false} />);
+    render(<MenuDoTopo />);
+    fireEvent.click(screen.getByTestId("abrir-tudo"));
     expect(screen.queryByText("Portal do fornecedor")).toBeNull();
     expect(screen.queryByText("Planilha de custos")).toBeNull();
   });

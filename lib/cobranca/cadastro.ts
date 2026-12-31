@@ -9,7 +9,7 @@
  * critério: se a tela deixasse passar o que o gatilho recusa, a conta nasceria
  * no GoTrue sem organização.
  *
- * PLANO DE ENTRADA (ArvisX, etapa 3 dos planos): o padrão que NÃO é oferecido —
+ * PLANO DE ENTRADA (EasyConnect, etapa 3 dos planos): o padrão que NÃO é oferecido —
  * o "Teste" (15 dias desde 22/12/2026) com tudo liberado — é o caminho de quem se cadastra. Aí o
  * cadastro não mostra seletor (só mostra o que é oferecido, e o padrão não é):
  * a empresa nasce no padrão, sem escolha, pela mesma regra do gatilho

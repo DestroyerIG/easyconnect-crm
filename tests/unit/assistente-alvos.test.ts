@@ -40,12 +40,12 @@ describe("alvos de botão do Vix", () => {
   });
 
   it("procurarBotao aceita acento, caixa e parte do nome, e recusa o que não está na lista", () => {
-    expect(procurarBotao("/app/contacts", "importar csv")).toBe("Importar CSV");
+    expect(procurarBotao("/app/contacts", "trazer contátos")).toBe("Trazer contatos");
     expect(procurarBotao("/app/contacts", "Novo contato")).toBe("Novo contato");
     expect(procurarBotao("/app/kanban", "apagar tudo")).toBeNull();
-    expect(procurarBotao("/app/kanban", "Importar CSV")).toBeNull();
+    expect(procurarBotao("/app/kanban", "Trazer contatos")).toBeNull();
     expect(procurarBotao("/app/kanban", "x")).toBeNull();
-    expect(botoesDaTela("/app/contacts")).toEqual(["Novo contato", "Importar CSV"]);
+    expect(botoesDaTela("/app/contacts")).toEqual(["Novo contato", "Trazer contatos"]);
     expect(botoesDaTela("/app/inexistente")).toEqual([]);
   });
 });

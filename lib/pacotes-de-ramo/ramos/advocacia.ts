@@ -10,7 +10,7 @@
  * Equipe pronta recebe a v2 como versão nova OFERECIDA (D6): a v1 instalada vira
  * "desatualizada" e nada muda sem o clique do escritório.
  *
- * Conteúdo idêntico ao protótipo `docs/arvisx/nichos/prototipo/assets/pacotes.js`.
+ * Conteúdo idêntico ao protótipo `docs/easyconnect/nichos/prototipo/assets/pacotes.js`.
  */
 import { MARCA_DE_CAMPO_A_PREENCHER, type PacoteDeNicho } from "@/lib/ai/equipe-pronta/nichos/tipos";
 

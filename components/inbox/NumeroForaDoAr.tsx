@@ -1,6 +1,8 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 
+import { AvisoDoRodape } from "@/components/inbox/AvisoDoRodape";
 import { Button } from "@/components/ui/button";
 import { ReassignDialog } from "@/components/inbox/ReassignDialog";
 import { useChannelSessions } from "@/hooks/channels/useChannelSessions";
@@ -37,15 +39,22 @@ export function NumeroForaDoAr({
   if (!numeroForaDoArComSaida(sessoes, channelSessionId)) return null;
 
   return (
-    <div
-      role="status"
-      data-testid="numero-fora-do-ar"
-      className="flex flex-wrap items-center justify-between gap-2 border-t bg-destructive/5 px-4 py-2 text-sm"
-    >
-      <span className="text-destructive">{t("O número desta conversa não está conectado.")}</span>
-      <Button size="sm" variant="outline" onClick={() => setAberto(true)}>
-        {t("Responder por outro número")}
-      </Button>
+    <>
+      <AvisoDoRodape
+        tom="alerta"
+        data-testid="numero-fora-do-ar"
+        titulo={t("O número desta conversa está desconectado")}
+        acoes={
+          <>
+            <Button asChild variant="outline">
+              <Link href="/app/connections">{t("Conectar")}</Link>
+            </Button>
+            <Button onClick={() => setAberto(true)}>{t("Usar outro número")}</Button>
+          </>
+        }
+      >
+        {t("Conecte de novo ou continue por outro número.")}
+      </AvisoDoRodape>
       <ReassignDialog
         conversationId={conversationId}
         open={aberto}
@@ -53,6 +62,6 @@ export function NumeroForaDoAr({
         abaInicial="numero"
         numero={{ contactId, contactPhone, channelSessionId, onAbrirConversa }}
       />
-    </div>
+    </>
   );
 }

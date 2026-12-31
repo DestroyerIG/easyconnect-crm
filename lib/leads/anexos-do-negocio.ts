@@ -646,7 +646,7 @@ async function listarAnexosParaOAgente(
  * upstream (1.141) criaram este arquivo e cada um chama a sua forma:
  *
  *  - `(supabase, organizationId, leadId, fieldKey?, colunas?)` — a forma da ROTA
- *    e do anexo por agente do ArvisX: devolve as LINHAS cruas; quem chama já
+ *    e do anexo por agente do EasyConnect: devolve as LINHAS cruas; quem chama já
  *    conferiu o negócio.
  *  - `(db, escopo)` — a forma do upstream (#4544): confere o negócio (organização
  *    e contato do turno) e devolve o anexo pronto para o agente, ou a recusa.

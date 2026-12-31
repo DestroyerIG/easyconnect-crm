@@ -23,11 +23,11 @@ const QUADRO = "components/modulo/QuadroDoModulo.tsx";
 /** Iframes que já existiam e NÃO são de módulo (pré-visualização de anexo PDF do cartão). */
 const IFRAMES_QUE_NAO_SAO_DE_MODULO = [
   "components/kanban/FileUploadCustomField.tsx",
-  // ArvisX: agenda do Google embutida na landing (AGENDA_EMBED fixo), não é módulo.
+  // EasyConnect: agenda do Google embutida na landing (AGENDA_EMBED fixo), não é módulo.
   "components/landing/CartaoDaAgenda.tsx",
-  // ArvisX: scripts locais do protótipo de telas (montam HTML estático para revisão); não embarcam.
-  "docs/arvisx/prototipo/montar.mjs",
-  "docs/arvisx/prototipo/verificar.mjs",
+  // EasyConnect: scripts locais do protótipo de telas (montam HTML estático para revisão); não embarcam.
+  "docs/easyconnect/prototipo/montar.mjs",
+  "docs/easyconnect/prototipo/verificar.mjs",
 ];
 
 const PASTAS_IGNORADAS = new Set([

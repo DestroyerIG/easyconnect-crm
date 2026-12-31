@@ -150,6 +150,12 @@ const RECURSOS = [
   },
 ];
 
+/** As respostas rápidas abrem pelo `/`, como no desenho EasyConnect. */
+function escolherResposta(nome: RegExp) {
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "/" } });
+  fireEvent.click(within(screen.getByRole("listbox")).getByRole("button", { name: nome }));
+}
+
 function renderComposer() {
   return render(
     <QueryClientProvider client={new QueryClient()}>
@@ -348,7 +354,7 @@ describe("envio (#3009): combinada vai para a fila e sai pelo caminho de sempre"
   it("texto+imagem+áudio: fila com os dois anexos, texto como legenda, nada enviado no clique", async () => {
     renderComposer();
 
-    fireEvent.click(screen.getByRole("button", { name: /tabela e áudio/i }));
+    escolherResposta(/tabela e áudio/i);
 
     const fila = await screen.findByRole("dialog");
     // As duas mídias na fila, baixadas pela rota do template — na ordem gravada:
@@ -360,7 +366,7 @@ describe("envio (#3009): combinada vai para a fila e sai pelo caminho de sempre"
     expect(h.fetch).toHaveBeenCalledWith(`/api/v1/message-templates/${COMBINADA_ID}/midias/1`);
     // O corpo virou LEGENDA (não pode estar nos dois lugares: sairia duplicado).
     expect(within(fila).getByLabelText("Legenda")).toHaveValue("Olha os dois, Ana");
-    expect(screen.getByLabelText(/mensagem/i)).toHaveValue("");
+    expect(screen.getByLabelText("Mensagem")).toHaveValue("");
     // Escolher não envia — quem decide é o operador.
     expect(h.enviar).not.toHaveBeenCalled();
 
@@ -381,10 +387,10 @@ describe("envio (#3009): combinada vai para a fila e sai pelo caminho de sempre"
   it("resposta sem conteúdo: recusada com o motivo, sem tocar no campo", () => {
     renderComposer();
 
-    fireEvent.click(screen.getByRole("button", { name: /resposta vazia/i }));
+    escolherResposta(/resposta vazia/i);
 
     expect(h.toastErro).toHaveBeenCalledWith(MOTIVO_RESPOSTA_RAPIDA_SEM_CONTEUDO);
-    expect(screen.getByLabelText(/mensagem/i)).toHaveValue("");
+    expect(screen.getByLabelText("Mensagem")).toHaveValue("/");
     expect(h.fetch).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(h.enviar).not.toHaveBeenCalled();
@@ -393,21 +399,13 @@ describe("envio (#3009): combinada vai para a fila e sai pelo caminho de sempre"
   it("REGRESSÃO: só texto continua indo para o campo, e só áudio para a fila", async () => {
     renderComposer();
 
-    fireEvent.click(screen.getByRole("button", { name: /^Boas vindas$/ }));
-    const campo = screen.getByLabelText(/mensagem/i);
+    escolherResposta(/^Boas vindas/);
+    const campo = screen.getByRole("textbox");
     expect(campo).toHaveValue("Oi Ana, tudo bem?");
     expect(screen.queryByRole("dialog")).toBeNull();
 
-    // A main protege o rascunho já preenchido: escolher outra resposta não o
-    // substitui. O caso de áudio começa depois de o operador limpar o campo.
-    const botaoDeAudio = screen.getByRole("button", { name: /áudio preço/i });
-    expect(botaoDeAudio).toBeDisabled();
-    fireEvent.click(botaoDeAudio);
-    expect(campo).toHaveValue("Oi Ana, tudo bem?");
-    expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.change(campo, { target: { value: "" } });
-    expect(botaoDeAudio).toBeEnabled();
-    fireEvent.click(botaoDeAudio);
+    escolherResposta(/áudio preço/i);
     const fila = await screen.findByRole("dialog");
     expect(within(fila).getByText(ARQUIVO_AUDIO)).toBeInTheDocument();
     expect(h.enviar).not.toHaveBeenCalled();

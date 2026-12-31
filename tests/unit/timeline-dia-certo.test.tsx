@@ -105,12 +105,14 @@ vi.mock("@/hooks/i18n/useLocaleDeData", async () => {
   return { useLocaleDeData: () => ptBR };
 });
 
-/** Os rótulos dos cabeçalhos, na ordem em que a tela os desenha. */
+/** O dia escrito em cada linha do histórico, na ordem em que a tela as desenha. */
 function cabecalhos(): string[] {
-  return screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent ?? "");
+  return Array.from(screen.getByTestId("historico-do-contato").querySelectorAll("time")).map(
+    (hora) => (hora.textContent ?? "").split(",")[0]!,
+  );
 }
 
-/** Desenha a timeline no fuso pedido e devolve os rótulos do cabeçalho do dia. */
+/** Desenha a timeline no fuso pedido e devolve o dia de cada linha. */
 function desenharNoFuso(fuso: string): string[] {
   process.env.TZ = fuso;
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -129,7 +131,7 @@ afterAll(() => {
   else process.env.TZ = FUSO_DO_PROCESSO;
 });
 
-describe("linha do tempo do contato: o cabeçalho do dia segue o fuso de quem lê", () => {
+describe("linha do tempo do contato: o dia de cada linha segue o fuso de quem lê", () => {
   it("em Brasília, o que aconteceu hoje fica sob 'Hoje' (e não sob 'Ontem')", () => {
     process.env.TZ = "America/Sao_Paulo";
 
@@ -139,16 +141,16 @@ describe("linha do tempo do contato: o cabeçalho do dia segue o fuso de quem l�
     expect(process.env.TZ).toBe("America/Sao_Paulo");
     expect(new Date("2026-10-14").getDate()).toBe(13);
 
-    expect(desenharNoFuso("America/Sao_Paulo")).toEqual(["Hoje", "Ontem", "12/10/2026"]);
+    expect(desenharNoFuso("America/Sao_Paulo")).toEqual(["Hoje", "Ontem", "12 de outubro"]);
   });
 
   it("em UTC nada muda: os mesmos rótulos de antes do conserto (controle)", () => {
-    expect(desenharNoFuso("UTC")).toEqual(["Hoje", "Ontem", "12/10/2026"]);
+    expect(desenharNoFuso("UTC")).toEqual(["Hoje", "Ontem", "12 de outubro"]);
   });
 
   it("a leste de UTC (Tóquio) também não desloca (controle)", () => {
     // Em Tóquio, meia-noite UTC é 09:00 do MESMO dia local: este fuso não
     // reproduz o defeito, então ele é controle — não prova o conserto.
-    expect(desenharNoFuso("Asia/Tokyo")).toEqual(["Hoje", "Ontem", "12/10/2026"]);
+    expect(desenharNoFuso("Asia/Tokyo")).toEqual(["Hoje", "Ontem", "12 de outubro"]);
   });
 });

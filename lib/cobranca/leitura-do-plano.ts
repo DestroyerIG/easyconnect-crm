@@ -1,5 +1,5 @@
 /**
- * A leitura do plano da organização, UMA vez por requisição (ArvisX, migration 9802).
+ * A leitura do plano da organização, UMA vez por requisição (EasyConnect, migration 9802).
  *
  * `resolveActiveOrg` (páginas), `requireRole`/`resolveAuthDual` (API) e quem mais
  * perguntar na mesma requisição dividem a mesma ida ao banco. Usa o cliente de

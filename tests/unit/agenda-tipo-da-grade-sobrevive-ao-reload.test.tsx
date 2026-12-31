@@ -40,6 +40,7 @@
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AgendaClient } from "@/app/app/agenda/_client";
@@ -209,7 +210,15 @@ function abrirCom(url: string) {
   window.history.replaceState(null, "", url);
 }
 
-const botaoDoTipo = (id: string) => screen.getByTestId(`tipo-da-grade-${id}`);
+/** O tipo cujos horários a grade está pedindo agora. */
+const tipoDaGrade = () => pedidos.filter((p) => p !== null).at(-1)?.event_type_id;
+
+/** "Escolher os horários livres" vive no menu "…" e abre uma janela. */
+async function escolherTipo(id: string) {
+  await userEvent.click(screen.getByTestId("mais-acoes-da-agenda"));
+  await userEvent.click(await screen.findByTestId("agenda-horarios-livres-de"));
+  await userEvent.click(await screen.findByTestId(`tipo-da-grade-${id}`));
+}
 
 beforeEach(() => {
   abrirCom("/app/agenda");
@@ -222,8 +231,7 @@ afterEach(cleanup);
 describe("o tipo escolhido na grade sobrevive ao reload", () => {
   it("sem ?tipo na URL, o padrão continua sendo o primeiro tipo", () => {
     montar();
-    expect(botaoDoTipo("tipo-1")).toHaveAttribute("aria-pressed", "true");
-    expect(botaoDoTipo("tipo-2")).toHaveAttribute("aria-pressed", "false");
+    expect(tipoDaGrade()).toBe("tipo-1");
     // E o padrão é quem a grade pergunta: o primeiro tipo, como sempre. A
     // primeira chamada do hook vem do painel ainda fechado (`null`); quem
     // decide a disponibilidade pedida é a da grade.
@@ -236,8 +244,7 @@ describe("o tipo escolhido na grade sobrevive ao reload", () => {
     abrirCom("/app/agenda?tipo=tipo-2");
     montar();
 
-    expect(botaoDoTipo("tipo-2")).toHaveAttribute("aria-pressed", "true");
-    expect(botaoDoTipo("tipo-1")).toHaveAttribute("aria-pressed", "false");
+    expect(tipoDaGrade()).toBe("tipo-2");
   });
 
   it("depois do reload a grade pede os horários do tipo escolhido, não do primeiro", () => {
@@ -253,20 +260,20 @@ describe("o tipo escolhido na grade sobrevive ao reload", () => {
     }
   });
 
-  it("escolher outro tipo grava ?tipo= na URL — e o F5 seguinte cai nele", () => {
+  it("escolher outro tipo grava ?tipo= na URL — e o F5 seguinte cai nele", async () => {
     montar();
     expect(window.location.search).toBe("");
 
-    fireEvent.click(botaoDoTipo("tipo-2"));
+    await escolherTipo("tipo-2");
 
-    expect(botaoDoTipo("tipo-2")).toHaveAttribute("aria-pressed", "true");
+    expect(tipoDaGrade()).toBe("tipo-2");
     expect(window.location.search).toContain("tipo=tipo-2");
 
     // O F5 de verdade: a tela morre, a URL fica.
     cleanup();
     pedidos.length = 0;
     montar();
-    expect(botaoDoTipo("tipo-2")).toHaveAttribute("aria-pressed", "true");
+    expect(tipoDaGrade()).toBe("tipo-2");
     for (const consulta of pedidos.filter((p) => p !== null)) {
       expect(consulta!.event_type_id).toBe("tipo-2");
     }
@@ -309,7 +316,7 @@ describe("o tipo escolhido na grade sobrevive ao reload", () => {
     expect(aberta.get("tipo")).toBe("tipo-2");
 
     tela.navegou();
-    expect(botaoDoTipo("tipo-2")).toHaveAttribute("aria-pressed", "true");
+    expect(tipoDaGrade()).toBe("tipo-2");
     fireEvent.click(screen.getByTestId("fechar-detalhe"));
 
     expect(window.location.search).toBe("?tipo=tipo-2");
@@ -319,7 +326,7 @@ describe("o tipo escolhido na grade sobrevive ao reload", () => {
     abrirCom("/app/agenda?tipo=que-foi-desativado");
     montar();
 
-    expect(botaoDoTipo("tipo-1")).toHaveAttribute("aria-pressed", "true");
+    expect(tipoDaGrade()).toBe("tipo-1");
     expect(screen.getByTestId("novo-agendamento")).toBeTruthy();
   });
 });

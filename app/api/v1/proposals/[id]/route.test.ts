@@ -89,7 +89,7 @@ function montarMundoDeEdicao(opts: MundoOpts = {}) {
     ? (opts.falhaSoNaPrimeira ? 1 : Number.POSITIVE_INFINITY)
     : 0;
   // `fn_proposta_substitui_itens` (#6259): cabeçalho, CAS da revisão e troca dos
-  // itens numa transação. No ArvisX os gatilhos da migration 9815 seguem
+  // itens numa transação. No EasyConnect os gatilhos da migration 9815 seguem
   // somando a revisão uma vez só e limpando a aprovação (medido com banco de
   // verdade em tests/invariants/proposta-edicao-invalida-aprovacao.test.ts).
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- cliente falso, só o que a rota usa

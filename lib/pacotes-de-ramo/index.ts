@@ -1,7 +1,7 @@
 /**
  * PACOTES DE RAMO — a face do módulo (na tela: "Modelos prontos").
  *
- * Plano: `docs/arvisx/nichos/PLANO-INSTALADOR.md`. Um ramo novo é um arquivo em
+ * Plano: `docs/easyconnect/nichos/PLANO-INSTALADOR.md`. Um ramo novo é um arquivo em
  * `./ramos/`, o id em `NICHOS_COM_PACOTE` (`lib/ai/equipe-pronta/nichos/tipos.ts`)
  * e uma linha em `PACOTES_DE_RAMO` — o `satisfies` recusa ramo sem arquivo.
  *

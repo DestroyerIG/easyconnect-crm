@@ -147,7 +147,7 @@ describe("grade com agenda externa", () => {
 
   it("continua mostrando a vaga publicada na agenda local, sem faixa", async () => {
     await montar();
-    expect(await screen.findByRole("button", { name: /^Marcar às 10:00 de / })).toBeEnabled();
+    expect(await screen.findByRole("button", { name: "Marcar às 10:00" })).toBeEnabled();
     expect(screen.queryByTestId("motivo-da-grade")).not.toBeInTheDocument();
     expect(showApiError).not.toHaveBeenCalled();
   });

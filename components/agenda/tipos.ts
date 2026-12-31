@@ -78,6 +78,8 @@ export type Agendamento = {
    */
   duracaoFixa?: boolean;
   local?: string;
+  /** Quem marcou foi a IA: ciano na grade e "Marcado pela IA" na lista. */
+  marcadoPelaIa?: boolean;
   origem: OrigemDoAgendamento;
   situacao: SituacaoDoAgendamento;
 };

@@ -1,61 +1,36 @@
 "use client";
+
+import { isBefore } from "date-fns";
 import Link from "next/link";
-
-import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
-
-import { useT } from "@/hooks/i18n/useT";
-
-import { format, isBefore } from "date-fns";
 import * as React from "react";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { MagnifyingGlass } from "@/lib/ui/icons";
+import { FiltrosDaTela } from "@/components/tela/FiltrosDaTela";
+import { Selo, type TomDoSelo } from "@/components/tela/Selo";
+import { TabelaDaTela } from "@/components/tela/TabelaDaTela";
+import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
+import { useT } from "@/hooks/i18n/useT";
+import { dataDeParede } from "@/lib/agenda/fuso";
+import type { MudancaDoHorario } from "@/lib/agenda/mudancas-do-historico";
+import { ROTULO_DA_SITUACAO } from "@/lib/agenda/tipos";
+import { estiloDoAvatar } from "@/lib/ui/cor-do-avatar";
 import { cn } from "@/lib/utils";
 
-import { ROTULO_DA_SITUACAO } from "@/lib/agenda/tipos";
-
+import { dataEHora } from "./hora";
+import { iniciaisDe } from "./paleta";
 import type { Agendamento, Pessoa, SituacaoDoAgendamento } from "./tipos";
-import { dataDeParede } from "@/lib/agenda/fuso";
 
-/**
- * As quatro divisões do histórico.
- *
- * São as do cal.com em pt-br, e a ordem não é alfabética nem cronológica: é a
- * ordem em que quem atende PRECISA delas. "Próximos" primeiro porque é o que se
- * abre de manhã; "Aguardando confirmação" segundo porque é o que exige ação
- * hoje; passados e cancelados são consulta.
- */
-const ABAS = [
-  { id: "proximos", rotulo: "Próximos" },
-  { id: "aguardando", rotulo: "Aguardando confirmação" },
-  { id: "passados", rotulo: "Passados" },
-  { id: "cancelados", rotulo: "Cancelados" },
-] as const;
+/** Em qual parte do histórico cada linha mora. Cada linha está em uma só. */
+export type AbaDoHistorico = "proximos" | "aguardando" | "passados" | "cancelados";
+/** Os recortes que atravessam as partes. */
+type Filtro = AbaDoHistorico | "tudo" | "remarcados" | "faltas";
 
-export type AbaDoHistorico = (typeof ABAS)[number]["id"];
-
-/**
- * A VARIANTE do selo por situação. O RÓTULO não mora aqui.
- *
- * `ROTULO_DA_SITUACAO` (`lib/agenda/tipos.ts`) já traduz os cinco valores do
- * banco para pt-br, espelhado no CHECK da migration por invariante. Manter uma
- * segunda tradução aqui seria um segundo lugar para a mesma verdade — e foi
- * exatamente esse duplo vocabulário que o Arquiteto pegou antes de a tela ligar
- * ao banco.
- *
- * O que é da TELA e fica: qual cor de selo cada situação recebe.
- */
-const VARIANTE_DA_SITUACAO: Record<
-  SituacaoDoAgendamento,
-  "default" | "neutral" | "success" | "warning" | "error"
-> = {
-  confirmed: "success",
-  pending: "warning",
-  cancelled: "neutral",
-  completed: "success",
-  no_show: "error",
+/** O RÓTULO vem de `ROTULO_DA_SITUACAO`, que espelha o banco; daqui é só a cor do selo. */
+const TOM: Record<SituacaoDoAgendamento, TomDoSelo> = {
+  confirmed: "equipe",
+  pending: "espera",
+  cancelled: "neutro",
+  completed: "ok",
+  no_show: "espera",
 };
 
 function separar(agendamentos: Agendamento[], agora: Date): Record<AbaDoHistorico, Agendamento[]> {
@@ -82,21 +57,21 @@ function separar(agendamentos: Agendamento[], agora: Date): Record<AbaDoHistoric
   return vazio;
 }
 
+const ACAO =
+  "min-h-11 font-semibold text-cta-forte underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden disabled:text-text-subtle disabled:no-underline md:min-h-9";
+
 /**
- * Histórico — LISTA, não grade.
+ * Histórico da agenda: LISTA, não grade. A grade responde "como está meu dia"; a
+ * lista responde "o que aconteceu com esta pessoa".
  *
- * A grade responde "como está meu dia"; a lista responde "o que aconteceu com
- * esta pessoa". São perguntas diferentes, e espremer a segunda numa grade é o
- * que faz produto de agenda virar planilha.
- *
- * ⚠️ Alimentado pelo CHAMADOR. Este componente não busca nada: quando a frente 1
- * expuser a rota, o que muda é quem passa a prop.
+ * Alimentado pelo CHAMADOR: este componente não busca nada.
  */
 export function HistoricoDaAgenda({
   agendamentos,
   pessoas,
   agora,
   fuso,
+  mudancas = {},
   onRemarcar,
   onCancelar,
   onRealizado,
@@ -113,6 +88,8 @@ export function HistoricoDaAgenda({
    * para o mesmo compromisso (issue #1362, e2e `:171`).
    */
   fuso: string;
+  /** Quem mudou por último e o horário de antes, por compromisso. Falta é normal. */
+  mudancas?: Record<string, MudancaDoHorario>;
   onRemarcar?: (id: string) => void;
   onCancelar?: (id: string) => void;
   /**
@@ -138,196 +115,157 @@ export function HistoricoDaAgenda({
   onConfirmar?: (id: string) => void;
   className?: string;
 }) {
-  const localeDaData = useLocaleDeData();
+  const locale = useLocaleDeData();
   const t = useT();
-  const [aba, setAba] = React.useState<AbaDoHistorico>("proximos");
+  const [filtro, setFiltro] = React.useState<Filtro>("tudo");
+  const [busca, setBusca] = React.useState("");
   const grupos = React.useMemo(() => separar(agendamentos, agora), [agendamentos, agora]);
-  const [filtro, setFiltro] = React.useState("");
-  const termo = semAcento(filtro.trim());
-  const daAba = termo
-    ? grupos[aba].filter((a) =>
-        semAcento(`${a.titulo} ${a.quemSeraAtendido ?? ""} ${a.tipo ?? ""}`).includes(termo),
-      )
-    : grupos[aba];
 
-  // Protótipo #/agenda/historico: o campo "Filtrar o histórico", as abas com
-  // fio embaixo e contador, e a tabela Quando / Compromisso / Com / Situação
-  // com as ações à direita (Remarcar em contorno, Cancelar discreto).
-  return (
-    <div
-      data-testid="historico-da-agenda"
-      data-aba={aba}
-      className={cn("flex min-h-0 flex-col gap-5", className)}
-    >
-      <div className="relative w-full sm:w-[360px]">
-        <MagnifyingGlass
-          size={16}
-          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
-          aria-hidden
-        />
-        <Input
-          type="search"
-          value={filtro}
-          onChange={(e) => setFiltro(e.target.value)}
-          placeholder={t("Filtrar o histórico")}
-          aria-label={t("Filtrar o histórico")}
-          className="h-10 w-full border-transparent bg-surface-elevated pl-9 hover:border-border-strong"
-        />
-      </div>
+  const doFiltro: Record<Filtro, Agendamento[]> = {
+    tudo: [...grupos.aguardando, ...grupos.proximos, ...[...grupos.passados].reverse(), ...grupos.cancelados],
+    ...grupos,
+    remarcados: agendamentos.filter((a) => mudancas[a.id]?.antes),
+    faltas: agendamentos.filter((a) => a.situacao === "no_show"),
+  };
+  const termo = semAcento(busca.trim());
+  const linhas = termo
+    ? doFiltro[filtro].filter((a) => semAcento(`${a.titulo} ${a.quemSeraAtendido ?? ""} ${a.tipo ?? ""}`).includes(termo))
+    : doFiltro[filtro];
 
-      <div
-        role="tablist"
-        aria-label={t("Situação do compromisso")}
-        className="flex gap-1 overflow-x-auto border-b border-border"
-      >
-        {ABAS.map((a) => {
-          const n = grupos[a.id].length;
-          return (
-            <button
-              key={a.id}
-              role="tab"
-              type="button"
-              data-testid={`aba-${a.id}`}
-              aria-selected={aba === a.id}
-              onClick={() => setAba(a.id)}
-              className={cn(
-                "-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors duration-fast ease-out",
-                "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
-                aba === a.id ? "border-text text-text" : "border-transparent text-text-muted hover:text-text",
-              )}
-            >
-              <span>{t(a.rotulo)}</span>
-              {/* O contador vem SEMPRE, inclusive zero: "Cancelados 0" responde a
-                  pergunta sem gastar um clique. */}
-              <span
-                data-testid={`contador-${a.id}`}
-                className="rounded-full bg-surface-elevated px-1.5 font-mono text-[11px] tabular-nums text-text-muted"
-              >
-                {n}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+  const parteDe = (a: Agendamento): AbaDoHistorico =>
+    a.situacao === "cancelled"
+      ? "cancelados"
+      : a.situacao === "pending"
+        ? "aguardando"
+        : isBefore(new Date(a.comeca), agora)
+          ? "passados"
+          : "proximos";
+  const quando = (iso: string) => dataEHora(dataDeParede(new Date(iso), fuso), t, locale);
+  const horario = (a: Agendamento) => {
+    const antes = mudancas[a.id]?.antes;
+    const agoraEm = quando(a.comeca);
+    if (!antes) return agoraEm;
+    return t("De {antes} para {depois}").replace("{antes}", quando(antes)).replace("{depois}", agoraEm);
+  };
+  const quemMudou = (a: Agendamento) => {
+    const quem = mudancas[a.id]?.quem;
+    if (quem === "ia") return t("IA");
+    if (quem === "cliente") return t("Cliente");
+    if (quem === "equipe") return t("Equipe");
+    if (quem === "sistema") return t("Automático");
+    return a.marcadoPelaIa ? t("IA") : null;
+  };
+  const oQueHouve = (a: Agendamento) => {
+    if (mudancas[a.id]?.antes && (a.situacao === "confirmed" || a.situacao === "pending")) {
+      return <Selo tom={mudancas[a.id]?.quem === "ia" ? "ia" : "equipe"}>{t("Remarcado")}</Selo>;
+    }
+    return <Selo tom={TOM[a.situacao]}>{t(ROTULO_DA_SITUACAO[a.situacao])}</Selo>;
+  };
 
-      <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-border bg-surface">
-        {daAba.length === 0 ? (
-          <p data-testid="historico-vazio" className="p-8 text-center text-sm text-text-muted">
-            {aba === "proximos" && t("Nada marcado daqui para a frente.")}
-            {aba === "aguardando" && t("Ninguém esperando confirmação.")}
-            {aba === "passados" && t("Ainda não há atendimentos concluídos.")}
-            {aba === "cancelados" && t("Nenhum cancelamento.")}
-          </p>
-        ) : (
-          <table className="w-full text-sm">
-            <thead className="max-lg:hidden">
-              <tr className="border-b border-border text-left text-xs text-text-muted">
-                <th scope="col" className="px-4 py-2.5 font-semibold">{t("Quando")}</th>
-                <th scope="col" className="px-4 py-2.5 font-semibold">{t("Compromisso")}</th>
-                <th scope="col" className="px-4 py-2.5 font-semibold">{t("Com")}</th>
-                <th scope="col" className="px-4 py-2.5 font-semibold">{t("Situação")}</th>
-                <th scope="col" className="px-4 py-2.5"><span className="sr-only">{t("Ações")}</span></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border max-lg:block">
-              {daAba.map((a) => {
-                const pessoa = pessoas.find((p) => p.id === a.responsavelId);
-                const variante = VARIANTE_DA_SITUACAO[a.situacao];
-                const comeca = dataDeParede(new Date(a.comeca), fuso);
-                return (
-                  <tr
-                    key={a.id}
-                    data-testid={`linha-${a.id}`}
-                    className="max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:gap-x-3 max-lg:gap-y-1 max-lg:px-3 max-lg:py-2.5"
-                  >
-                    <td className="whitespace-nowrap px-4 py-3.5 font-mono text-[13px] max-lg:p-0 max-lg:text-xs">
-                      {format(comeca, "EEE d", { locale: localeDaData }).toLowerCase()} · {format(comeca, "HH:mm")}
-                    </td>
-                    <td className="px-4 py-3.5 max-lg:order-first max-lg:basis-full max-lg:p-0">
-                      {/* `titulo` é DADO DO OPERADOR; só o fallback é rótulo nosso. */}
-                      <Link className="font-semibold underline-offset-4 hover:underline" href={`/app/agenda?compromisso=${a.id}`}>
-                        {a.titulo || a.tipo || t("Agendamento")}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3.5 max-lg:p-0 max-lg:text-xs">
-                      {a.quemSeraAtendido ?? (pessoa ? pessoa.nome : "—")}
-                    </td>
-                    <td className="px-4 py-3.5 max-lg:p-0">
-                      <Badge variant={variante} className="shrink-0">
-                        {t(ROTULO_DA_SITUACAO[a.situacao])}
-                      </Badge>
-                    </td>
-                    <td className="px-4 py-2.5 max-lg:basis-full max-lg:p-0">
-                      <div className="flex items-center justify-end gap-2 max-lg:justify-start">
-                        {aba === "aguardando" && (
-                          // PRIMEIRO na ordem: confirmar é o que se faz com a
-                          // maioria dos pedidos desta aba.
-                          <Button
-                            variant="default"
-                            size="sm"
-                            data-testid={`confirmar-${a.id}`}
-                            disabled={!onConfirmar}
-                            onClick={() => onConfirmar?.(a.id)}
-                          >
-                            {t("Confirmar")}
-                          </Button>
-                        )}
-                        {(aba === "proximos" || aba === "aguardando") && (
-                          <>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              data-testid={`remarcar-${a.id}`}
-                              disabled={!onRemarcar}
-                              onClick={() => onRemarcar?.(a.id)}
-                            >
-                              {t("Remarcar")}
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              data-testid={`cancelar-${a.id}`}
-                              disabled={!onCancelar}
-                              onClick={() => onCancelar?.(a.id)}
-                            >
-                              {t("Cancelar")}
-                            </Button>
-                          </>
-                        )}
-                        {aba === "passados" &&
-                          a.situacao !== "completed" &&
-                          a.situacao !== "no_show" && (
-                            // Decisão 17: só enquanto o desfecho não foi registrado.
-                            <>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                data-testid={`realizado-${a.id}`}
-                                disabled={!onRealizado}
-                                onClick={() => onRealizado?.(a.id)}
-                              >
-                                {t("Realizado")}
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                data-testid={`faltou-${a.id}`}
-                                disabled={!onFaltou}
-                                onClick={() => onFaltou?.(a.id)}
-                              >
-                                {t("Faltou")}
-                              </Button>
-                            </>
-                          )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+  const acoes = (a: Agendamento) => {
+    const parte = parteDe(a);
+    if (parte === "cancelados") return null;
+    if (parte === "passados") {
+      // Só enquanto o resultado não foi registrado.
+      if (a.situacao === "completed" || a.situacao === "no_show") return null;
+      return (
+        <div className="flex gap-4 md:justify-end">
+          <button type="button" className={ACAO} data-testid={`realizado-${a.id}`} disabled={!onRealizado} onClick={() => onRealizado?.(a.id)}>
+            {t("Veio")}
+          </button>
+          <button type="button" className={ACAO} data-testid={`faltou-${a.id}`} disabled={!onFaltou} onClick={() => onFaltou?.(a.id)}>
+            {t("Não veio")}
+          </button>
+        </div>
+      );
+    }
+    return (
+      <div className="flex flex-wrap gap-x-4 md:justify-end">
+        {parte === "aguardando" && (
+          <button type="button" className={ACAO} data-testid={`confirmar-${a.id}`} disabled={!onConfirmar} onClick={() => onConfirmar?.(a.id)}>
+            {t("Confirmar")}
+          </button>
         )}
+        <button type="button" className={ACAO} data-testid={`remarcar-${a.id}`} disabled={!onRemarcar} onClick={() => onRemarcar?.(a.id)}>
+          {t("Remarcar")}
+        </button>
+        <button type="button" className={ACAO} data-testid={`cancelar-${a.id}`} disabled={!onCancelar} onClick={() => onCancelar?.(a.id)}>
+          {t("Cancelar")}
+        </button>
       </div>
+    );
+  };
+
+  const filtros: { id: Filtro; nome: string; quantos: number }[] = [
+    { id: "tudo", nome: t("Tudo"), quantos: doFiltro.tudo.length },
+    { id: "aguardando", nome: t("Falta confirmar"), quantos: grupos.aguardando.length },
+    { id: "proximos", nome: t("Próximos"), quantos: grupos.proximos.length },
+    { id: "passados", nome: t("Passados"), quantos: grupos.passados.length },
+    { id: "remarcados", nome: t("Remarcados"), quantos: doFiltro.remarcados.length },
+    { id: "cancelados", nome: t("Cancelados"), quantos: grupos.cancelados.length },
+    { id: "faltas", nome: t("Faltas"), quantos: doFiltro.faltas.length },
+  ];
+
+  return (
+    <div data-testid="historico-da-agenda" data-aba={filtro} className={cn("grid gap-4", className)}>
+      <FiltrosDaTela
+        busca={busca}
+        aoBuscar={setBusca}
+        rotuloDaBusca={t("Buscar no histórico")}
+        filtros={filtros}
+        atual={filtro}
+        aoEscolher={setFiltro}
+        rotuloDosFiltros={t("Situação do compromisso")}
+      />
+      {linhas.length === 0 ? (
+        <p data-testid="historico-vazio" className="quina border border-border bg-surface p-6 text-text-muted">
+          {termo ? t("Nenhum horário encontrado.") : null}
+          {!termo && filtro === "tudo" ? t("Nenhum horário marcado ainda.") : null}
+          {!termo && filtro === "proximos" ? t("Nada marcado daqui para a frente.") : null}
+          {!termo && filtro === "aguardando" ? t("Ninguém esperando confirmação.") : null}
+          {!termo && filtro === "passados" ? t("Ainda não há atendimentos concluídos.") : null}
+          {!termo && filtro === "cancelados" ? t("Nenhum cancelamento.") : null}
+          {!termo && filtro === "remarcados" ? t("Nenhum horário remarcado.") : null}
+          {!termo && filtro === "faltas" ? t("Nenhuma falta.") : null}
+        </p>
+      ) : (
+        <TabelaDaTela
+          rotulo={t("Histórico da agenda")}
+          linhas={linhas}
+          chave={(a) => a.id}
+          testIdDaLinha={(a) => `linha-${a.id}`}
+          colunas={[
+            {
+              nome: t("Cliente"),
+              celula: (a) => {
+                // Nome e título são DADO DO OPERADOR; só o que falta é rótulo nosso.
+                const nome = a.quemSeraAtendido ?? (a.titulo || t("Compromisso pessoal"));
+                const oQue = a.quemSeraAtendido ? a.titulo || a.tipo : a.tipo;
+                return (
+                  <Link href={`/app/agenda?compromisso=${a.id}`} className="group flex items-center gap-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden">
+                    <span
+                      aria-hidden
+                      style={estiloDoAvatar(a.quemSeraAtendido ?? a.id)}
+                      className="grid size-[34px] flex-none place-items-center rounded-[50%_50%_50%_12px] text-xs font-semibold"
+                    >
+                      {iniciaisDe(nome)}
+                    </span>
+                    <span className="min-w-0">
+                      <b className="block font-semibold underline-offset-4 group-hover:underline">{nome}</b>
+                      {oQue && oQue !== nome ? <span className="block text-sm text-text-muted">{oQue}</span> : null}
+                    </span>
+                  </Link>
+                );
+              },
+            },
+            { nome: t("O que houve"), celula: oQueHouve },
+            { nome: t("Horário"), celula: horario },
+            { nome: t("Com quem"), celula: (a) => pessoas.find((p) => p.id === a.responsavelId)?.nome ?? null },
+            { nome: t("Quem mudou"), celula: quemMudou },
+            { nome: t("Ações"), soLeitor: true, celula: acoes },
+          ]}
+        />
+      )}
     </div>
   );
 }

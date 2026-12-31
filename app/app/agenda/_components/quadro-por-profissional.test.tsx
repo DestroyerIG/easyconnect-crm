@@ -289,6 +289,13 @@ function arvore(
   );
 }
 
+/** "Ver só uma pessoa" vive no menu "…" e abre uma janela com a equipe. */
+async function verAgendaDe(id: string) {
+  await userEvent.click(screen.getByTestId("mais-acoes-da-agenda"));
+  await userEvent.click(await screen.findByTestId("agenda-ver-uma-pessoa"));
+  await userEvent.click(await screen.findByTestId(`filtro-de-pessoas-${id}`));
+}
+
 async function abrirQuadro() {
   await userEvent.click(screen.getByTestId("visao-quadro"));
   return screen.getByTestId("quadro-por-profissional");
@@ -301,7 +308,7 @@ it("o painel aberto pelo histórico orienta para o Feegow sem consultar vagas lo
     comeca: new Date(Date.now() + 86_400_000).toISOString(),
     termina: new Date(Date.now() + 86_400_000 + 1_800_000).toISOString(),
   };
-  // ArvisX: o Histórico (onde mora o Remarcar) tem página própria, fiel ao protótipo
+  // EasyConnect: o Histórico (onde mora o Remarcar) tem página própria, fiel ao protótipo
   // (/app/agenda/historico); aqui ele é montado no modo "historico".
   montar({ agendamentos: [consultaFicticia], podeMarcar: false, agendaExterna: "feegow", modo: "historico" });
 
@@ -317,10 +324,10 @@ describe("Quadro por profissional — uma visão da mesma agenda", () => {
   it("'Quadro' está no alternador e desenha uma linha por profissional", async () => {
     montar();
 
-    expect(screen.getByTestId("visao-quadro").textContent).toBe("Ver em quadro");
+    expect(screen.getByTestId("visao-quadro").textContent).toBe("Por pessoa");
     const quadro = await abrirQuadro();
 
-    expect(screen.getByTestId("visao-quadro").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("visao-quadro").getAttribute("aria-current")).toBe("page");
     expect(quadro.getAttribute("data-dia")).toBe("2026-09-16");
     expect(screen.getByTestId("linha-profissional-ana")).toBeTruthy();
     expect(screen.getByTestId("linha-profissional-bruno")).toBeTruthy();
@@ -343,7 +350,7 @@ describe("Quadro por profissional — uma visão da mesma agenda", () => {
     montar();
     await abrirQuadro();
 
-    await userEvent.selectOptions(screen.getByTestId("filtro-de-pessoas"), "ana");
+    await verAgendaDe("ana");
 
     expect(screen.getByTestId("linha-profissional-ana")).toBeTruthy();
     expect(screen.queryByTestId("linha-profissional-bruno")).toBeNull();
@@ -393,7 +400,7 @@ describe("Quadro por profissional — só com dois ou mais profissionais", () =>
     expect(screen.queryByTestId("quadro-por-profissional")).toBeNull();
     expect(screen.queryByTestId("visao-quadro")).toBeNull();
     expect(screen.getByTestId("grade-da-agenda").getAttribute("data-visao")).toBe("semana");
-    expect(screen.getByTestId("visao-semana").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("visao-semana").getAttribute("aria-current")).toBe("page");
   });
 });
 
@@ -520,7 +527,7 @@ describe("Quadro por profissional — só quem atende o tipo escolhido", () => {
     });
     await abrirQuadro();
 
-    await userEvent.selectOptions(screen.getByTestId("filtro-de-pessoas"), "ana");
+    await verAgendaDe("ana");
 
     expect(linhasDesenhadas()).toEqual(["linha-profissional-ana"]);
   });

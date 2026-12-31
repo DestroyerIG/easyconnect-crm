@@ -6,8 +6,8 @@
  * O compositor tem uma linha só: Anexar (44) + Emoji (44) + «Sugerir resposta»
  * (36) + campo + Gravar áudio (44). Numa instalação nova a área útil do campo
  * (clientWidth menos o `padding` de 12px de cada lado) fica em 70px a 320,
- * 125px a 375 e 140px a 390. O texto completo «Escreva uma mensagem…» mede
- * ~180px na Atkinson 16px; o curto «Mensagem…» mede 89px. O corte por LARGURA
+ * 125px a 375 e 140px a 390. O texto completo «Escreva para Rafael» mede
+ * ~180px na Atkinson 16px; o curto «Mensagem» mede 89px. O corte por LARGURA
  * DA JANELA (390px) mostrava o completo a 390 — onde só há 140px úteis — e o
  * curto a 320 — onde 89px não cabem em 70px. Em ambos o placeholder quebrava
  * em duas linhas dentro de um campo de uma linha só (scrollHeight 64 contra
@@ -91,8 +91,8 @@ vi.mock("@/components/inbox/composer/EmojiButton", () => ({ EmojiButton: () => n
 
 import { Composer } from "./Composer";
 
-const COMPLETO = "Escreva uma mensagem…";
-const CURTO = "Mensagem…";
+const COMPLETO = "Escreva para Rafael";
+const CURTO = "Mensagem";
 /** `px-3` do campo: 12px de cada lado, descontados do `clientWidth`. */
 const PADDING = 12;
 /**
@@ -243,7 +243,7 @@ describe("composer-placeholder-por-largura", () => {
       const enviar = screen.getByRole("button", { name: "Enviar" });
       const classes = enviar.getAttribute("class") ?? "";
       expect(classes).toContain("h-11");
-      expect(classes).toContain("w-11");
+      expect(classes).toContain("w-14");
       expect(classes).toContain("shrink-0");
       unmount();
     }

@@ -18,18 +18,19 @@
  * Design "Órbita": o balão claro passou a `#ebeef4`, e os tons do claro
  * escureceram uns 2% (mesmo matiz) para voltar a passar de 4,5:1. Paleta
  * "Cinza claro" (16/12/2026): o balão claro é `#e7e9ec`, e os tons escureceram
- * mais ~4% para ficar em 4,6:1 ou mais.
+ * mais ~4% para ficar em 4,6:1 ou mais. Novo visual EasyConnect: o balão escuro é
+ * `#1b2859`, e quatro tons do escuro clarearam até 4,6:1.
  */
 import type { RemetenteDeGrupo } from "@/lib/messaging/remetente-de-grupo";
 
 export const PALETA_DE_PARTICIPANTES = [
-  { claro: "#bf1f84", escuro: "#f24fae" },
-  { claro: "#0364cf", escuro: "#398eff" },
+  { claro: "#bf1f84", escuro: "#f35ab3" },
+  { claro: "#0364cf", escuro: "#4394ff" },
   { claro: "#06746b", escuro: "#02a698" },
   { claro: "#b24501", escuro: "#fc6d26" },
-  { claro: "#873eda", escuro: "#aa70fe" },
+  { claro: "#873eda", escuro: "#af79fe" },
   { claro: "#077653", escuro: "#35cd96" },
-  { claro: "#c22e34", escuro: "#f55958" },
+  { claro: "#c22e34", escuro: "#f66362" },
   { claro: "#01718a", escuro: "#00b2d6" },
   { claro: "#7d6504", escuro: "#c4a000" },
   { claro: "#525ec0", escuro: "#7c8cf8" },

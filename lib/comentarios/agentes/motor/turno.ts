@@ -1,6 +1,6 @@
 /**
  * O TURNO DE COMENTÁRIO — o job `comment_turn` (migration 9843), entrega 3 da
- * spec `docs/arvisx/specs/agente-de-comentarios.md` ("só sugerir").
+ * spec `docs/easyconnect/specs/agente-de-comentarios.md` ("só sugerir").
  *
  * O gatilho da 9843 enfileira um job por comentário novo numa conexão com
  * agente de comentários no ar. Este handler faz o resto, na ordem da seção 5:

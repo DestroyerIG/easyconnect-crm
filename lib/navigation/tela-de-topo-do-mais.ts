@@ -1,8 +1,8 @@
 /**
  * AS TELAS DE TOPO QUE SE ABREM PELO "MAIS" DO CELULAR.
  *
- * No celular, o que não é uma das quatro abas (Conversas, Funil, Agenda,
- * Contatos) se abre pela tela "Mais" (`/app/mais`). No protótipo `mobile-novo`
+ * No celular, o que não é uma das quatro abas (Hoje, Conversas, Vendas,
+ * Agenda) se abre pela tela "Mais" (`/app/mais`). No protótipo `mobile-novo`
  * essas telas têm o voltar para o Mais no cabeçalho (`MX.page({ back: '#/mais' })`;
  * `parentOf` em `assets/m-desk.js` cai em `#/mais` para toda tela de topo).
  *
@@ -15,12 +15,12 @@ import { MENU_LATERAL } from "./menu-lateral";
 
 /** As rotas das abas da barra de baixo e das telas que acendem uma delas (`BarraInferior`). */
 export const ROTAS_DAS_ABAS: readonly string[] = [
+  "/app/hoje",
   "/app/inbox",
   "/app/kanban",
+  "/app/pipelines",
+  "/app/leads",
   "/app/agenda",
-  "/app/contacts",
-  "/app/companies",
-  "/app/people",
 ];
 
 export const HREF_DO_MAIS = "/app/mais";

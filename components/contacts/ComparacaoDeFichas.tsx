@@ -7,25 +7,21 @@
  * estreita a mesma grade vira uma coluna só, e cada valor leva o nome da ficha
  * na frente: nada rola na horizontal.
  *
- * O "Este fica" é o mesmo rádio do `MergeDialog`. Sem `onEscolherPrincipal` a
- * comparação é só leitura (o caso do gerente que não junta): não há controle
- * que não faça nada.
+ * Só leitura: quem escolhe a ficha que fica é `EscolherQuemFica`.
  */
 import { format, type Locale } from "date-fns";
 import { useT } from "@/hooks/i18n/useT";
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { telefoneLegivel } from "@/lib/channels/phone-variants";
+import { telefoneCurto } from "@/lib/channels/phone-variants";
+import { rotuloDaOrigem } from "@/lib/contacts/rotulo-da-origem";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { normalizarLink, TIPOS_DE_LINK } from "@/lib/leads/links-de-contato";
-import { ORIGEM_AGENDA_DO_CELULAR } from "@/lib/leads/origem-do-contato";
 import { useCompararFichas, type FichaParaComparar } from "@/hooks/contacts/useCompararFichas";
 
 interface Props {
   ids: [string, string];
-  principalId?: string | null;
-  onEscolherPrincipal?: (id: string) => void;
 }
 
 /** Um valor da linha: texto, e link quando ele tem endereço seguro. */
@@ -39,35 +35,7 @@ interface Linha {
   celulas: [Item[], Item[]];
 }
 
-/**
- * Os rótulos de `source` que a tela de contatos já conhece (o filtro de origem).
- * Cada ramo chama `t()` com o LITERAL: chave em variável não é achada pelo guarda
- * de espanhol e sairia em português (`i18n-espanhol-cobre-a-tela`).
- */
-function rotuloDaOrigem(source: string, t: (texto: string) => string): string {
-  switch (source) {
-    case "manual":
-      return t("Manual");
-    case "whatsapp":
-      return "WhatsApp";
-    case "site":
-      return t("Site (landing page)");
-    case "nuvemshop":
-      return "Nuvemshop";
-    case "import_csv":
-      return t("Importado (CSV)");
-    case ORIGEM_AGENDA_DO_CELULAR:
-      return t("Agenda do celular");
-    case "meta_ads":
-      return t("Anúncio da Meta");
-    case "google_ads":
-      return t("Anúncio do Google");
-    default:
-      return source;
-  }
-}
-
-/** Rótulo do tipo de link, com o literal em cada ramo (mesma razão de `rotuloDaOrigem`). */
+/** Rótulo do tipo de link, com o literal em cada ramo (o guarda de espanhol só acha literal). */
 function rotuloDoLink(tipo: string, t: (texto: string) => string): string {
   switch (tipo) {
     case "site":
@@ -103,7 +71,7 @@ function linhasDaComparacao(
 ): Linha[] {
   const porFicha = (f: FichaParaComparar): Record<string, Item[]> => {
     const telefone = unicos([
-      f.phone_number ? telefoneLegivel(f.phone_number) : null,
+      f.phone_number ? telefoneCurto(f.phone_number) : null,
       ...f.prospeccao.telefones,
     ]);
     const email = unicos([f.email, ...f.prospeccao.emails]);
@@ -129,29 +97,28 @@ function linhasDaComparacao(
 
   const da = porFicha(a);
   const db = porFicha(b);
-  const definicoes: { chave: string; rotulo: string; sempreMostra: boolean }[] = [
-    { chave: "nome", rotulo: t("Nome"), sempreMostra: true },
-    { chave: "agenda", rotulo: t("Nome na agenda do celular"), sempreMostra: false },
-    { chave: "telefone", rotulo: t("Telefone"), sempreMostra: true },
-    { chave: "email", rotulo: t("E-mail"), sempreMostra: true },
-    { chave: "categoria", rotulo: t("Categoria"), sempreMostra: true },
-    { chave: "endereco", rotulo: t("Endereço"), sempreMostra: true },
-    { chave: "site", rotulo: t("Site"), sempreMostra: true },
-    { chave: "redes", rotulo: t("Redes sociais"), sempreMostra: true },
-    { chave: "maps", rotulo: t("Link do Maps"), sempreMostra: true },
-    { chave: "origem", rotulo: t("Origem da ficha"), sempreMostra: true },
-    { chave: "criada", rotulo: t("Criada em"), sempreMostra: true },
-    { chave: "conversas", rotulo: t("Conversas"), sempreMostra: true },
-    { chave: "negocios", rotulo: t("Negócios"), sempreMostra: true },
-    { chave: "links", rotulo: t("Links da ficha"), sempreMostra: true },
+  const definicoes: { chave: string; rotulo: string }[] = [
+    { chave: "agenda", rotulo: t("Nome na agenda do celular") },
+    { chave: "telefone", rotulo: t("Telefone") },
+    { chave: "email", rotulo: t("E-mail") },
+    { chave: "categoria", rotulo: t("Categoria") },
+    { chave: "endereco", rotulo: t("Endereço") },
+    { chave: "site", rotulo: t("Site") },
+    { chave: "redes", rotulo: t("Redes sociais") },
+    { chave: "maps", rotulo: t("Link do Maps") },
+    { chave: "origem", rotulo: t("Origem da ficha") },
+    { chave: "criada", rotulo: t("Criada em") },
+    { chave: "conversas", rotulo: t("Conversas") },
+    { chave: "negocios", rotulo: t("Negócios") },
+    { chave: "links", rotulo: t("Links da ficha") },
   ];
 
   const linhas: Linha[] = [];
   for (const d of definicoes) {
-    const celulaA = d.chave === "nome" ? [{ texto: rotuloDoContato(a, t) }] : da[d.chave]!;
-    const celulaB = d.chave === "nome" ? [{ texto: rotuloDoContato(b, t) }] : db[d.chave]!;
-    // A linha da agenda só aparece quando alguma das fichas tem o nome salvo.
-    if (!d.sempreMostra && celulaA.length === 0 && celulaB.length === 0) continue;
+    const celulaA = da[d.chave]!;
+    const celulaB = db[d.chave]!;
+    // Vazio nas duas não ajuda a decidir.
+    if (celulaA.length === 0 && celulaB.length === 0) continue;
     linhas.push({ rotulo: d.rotulo, celulas: [celulaA, celulaB] });
   }
   return linhas;
@@ -166,7 +133,7 @@ function ehIgual(celulaA: Item[], celulaB: Item[]): boolean {
 }
 
 function Valores({ itens }: { itens: Item[] }) {
-  if (itens.length === 0) return <span className="text-muted-foreground">—</span>;
+  if (itens.length === 0) return <span className="text-text-muted">—</span>;
   return (
     <>
       {itens.map((item, i) => (
@@ -176,7 +143,7 @@ function Valores({ itens }: { itens: Item[] }) {
               href={item.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary underline underline-offset-2"
+              className="text-cta-forte underline underline-offset-2"
             >
               {item.texto}
             </a>
@@ -189,7 +156,7 @@ function Valores({ itens }: { itens: Item[] }) {
   );
 }
 
-export function ComparacaoDeFichas({ ids, principalId, onEscolherPrincipal }: Props) {
+export function ComparacaoDeFichas({ ids }: Props) {
   const t = useT();
   const localeDaData = useLocaleDeData();
   const q = useCompararFichas(ids);
@@ -218,50 +185,22 @@ export function ComparacaoDeFichas({ ids, principalId, onEscolherPrincipal }: Pr
   if (fichas.length !== 2) return null;
   const [fa, fb] = fichas as [FichaParaComparar, FichaParaComparar];
   const linhas = linhasDaComparacao([fa, fb], t, localeDaData);
-  const escolhivel = Boolean(onEscolherPrincipal);
-  const grupoDoRadio = `principal-comparacao-${fa.id}-${fb.id}`;
-  // Sem escolha feita, a 1ª coluna é a que fica (como o protótipo).
-  const quemFica = principalId ?? fa.id;
-
-  // Fidelidade (`comparacao()` do protótipo, em Contatos duplicados e em
-  // "Juntar com outra ficha"): tabela com o rótulo na 1ª coluna, "Este fica" e
-  // "Será absorvido por quem fica" no cabeçalho, e "igual nas duas" na coluna
-  // de quem é absorvido quando o valor é o mesmo. A escolha de quem fica (rádio)
-  // mora no cabeçalho de cada coluna.
   return (
     <div className="grid gap-4" data-testid="comparacao-de-fichas">
-      <div className="overflow-x-auto rounded-[10px] border border-border bg-surface">
+      <div className="overflow-x-auto quina-p border border-border bg-surface">
         <table className="w-full table-fixed border-collapse text-sm leading-[1.5]">
           <thead>
             <tr className="border-b border-border">
               <th scope="col" className="px-4 py-2.5 max-lg:w-[30%] max-lg:px-3" />
-              {[fa, fb].map((f) => {
-                const fica = quemFica === f.id;
-                const rotulo = fica ? t("Este fica") : t("Será absorvido por quem fica");
-                return (
-                  <th
-                    key={f.id}
-                    scope="col"
-                    className="px-4 py-2.5 text-left align-top text-xs font-semibold text-text-subtle max-lg:px-2.5 lg:whitespace-nowrap"
-                  >
-                    {escolhivel ? (
-                      <label className="inline-flex cursor-pointer items-center gap-2 max-lg:items-start">
-                        <input
-                          type="radio"
-                          name={grupoDoRadio}
-                          checked={fica}
-                          onChange={() => onEscolherPrincipal?.(f.id)}
-                          aria-label={t("Manter este cadastro")}
-                          className="accent-cta"
-                        />
-                        {rotulo}
-                      </label>
-                    ) : (
-                      rotulo
-                    )}
-                  </th>
-                );
-              })}
+              {[fa, fb].map((f) => (
+                <th
+                  key={f.id}
+                  scope="col"
+                  className="px-4 py-2.5 text-left align-top text-sm font-semibold wrap-anywhere max-lg:px-2.5"
+                >
+                  {rotuloDoContato(f, t)}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
@@ -291,11 +230,6 @@ export function ComparacaoDeFichas({ ids, principalId, onEscolherPrincipal }: Pr
           </tbody>
         </table>
       </div>
-      <p className="text-[13px] text-text-subtle">
-        {t(
-          "Origens possíveis da ficha: Manual, Site (landing page), Importado (CSV), Agenda do celular, Anúncio da Meta, Anúncio do Google, Site, Google Meu Negócio, Outro.",
-        )}
-      </p>
     </div>
   );
 }

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { diaLocalDoPrazo, estaAtrasada, estaEncerrada, type Tarefa } from "@/lib/tarefas/tipos";
@@ -82,12 +81,12 @@ export function CalendarioDeTarefas({ tarefas, podeEditar, aoAbrirTarefa, aoClic
           aoAbrirTarefa(tarefa);
         }}
         className={cn(
-          "w-full truncate rounded-md px-1.5 py-0.5 text-left text-[10px] font-medium",
+          "block w-full truncate rounded-[2px_7px_2px_7px] px-1.5 py-0.5 text-left text-[13px] font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden max-md:px-1 max-md:text-xs",
           estaEncerrada(tarefa)
-            ? "bg-muted text-muted-foreground line-through"
+            ? "bg-surface-elevated text-text-muted line-through"
             : estaAtrasada(tarefa)
-              ? "bg-destructive/15 font-semibold text-destructive"
-              : "bg-primary/10 text-primary",
+              ? "bg-[#ffe3dc] text-[#a3240d] dark:bg-[#4d202c] dark:text-[#ffb09e]"
+              : "bg-accent-100 text-accent-900 dark:bg-[#202f65] dark:text-[#a3beff]",
         )}
       >
         {tarefa.title}
@@ -95,44 +94,34 @@ export function CalendarioDeTarefas({ tarefas, podeEditar, aoAbrirTarefa, aoClic
     );
   }
 
+  const seta =
+    "grid size-11 place-items-center rounded-full text-cta-forte hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden";
+
   return (
-    <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
-      <div className="flex items-center justify-between border-b px-4 py-3">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8"
-          aria-label={t("Mês anterior")}
-          onClick={() => mover(-1)}
-        >
-          <CaretLeft size={16} aria-hidden />
-        </Button>
-        <h2 className="text-base font-semibold capitalize">{nomeDoMes}</h2>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8"
-          aria-label={t("Próximo mês")}
-          onClick={() => mover(1)}
-        >
-          <CaretRight size={16} aria-hidden />
-        </Button>
+    <div className="quina overflow-hidden border border-border bg-surface shadow-sm">
+      <div className="flex items-center justify-between gap-2 px-3 py-2 md:px-4">
+        <button type="button" className={seta} aria-label={t("Mês anterior")} onClick={() => mover(-1)}>
+          <CaretLeft size={20} weight="bold" aria-hidden />
+        </button>
+        <h2 className="font-display text-[23px] font-semibold first-letter:uppercase">{nomeDoMes}</h2>
+        <button type="button" className={seta} aria-label={t("Próximo mês")} onClick={() => mover(1)}>
+          <CaretRight size={20} weight="bold" aria-hidden />
+        </button>
       </div>
 
-      <div className="grid grid-cols-7 border-b bg-muted/40">
+      <div className="grid grid-cols-7 border-y border-border bg-accent-50 dark:bg-bg">
         {cabecalhos.map((rotulo) => (
-          <div
-            key={rotulo}
-            className="py-2 text-center text-[11px] font-semibold text-muted-foreground"
-          >
-            {rotulo}
+          <div key={rotulo} className="py-2 text-center text-sm font-semibold text-text-muted">
+            {rotulo.replace(".", "")}
           </div>
         ))}
       </div>
 
-      <div className="grid grid-cols-7 divide-x divide-y">
+      <div className="-mr-px -mb-px grid grid-cols-7">
         {grade.map((dia, i) => {
-          if (!dia) return <div key={`vazio-${i}`} className="min-h-[104px] bg-muted/15" />;
+          if (!dia) {
+            return <div key={`vazio-${i}`} className="min-h-[104px] border-r border-b border-border bg-bg max-md:min-h-20" />;
+          }
 
           const chave = diaLocalDoPrazo(dia.toISOString());
           const doDia = porDia.get(chave) ?? [];
@@ -143,18 +132,15 @@ export function CalendarioDeTarefas({ tarefas, podeEditar, aoAbrirTarefa, aoClic
             <div
               key={chave}
               className={cn(
-                "flex min-h-[104px] flex-col gap-1 p-1.5",
-                chave === diaDeHoje && "bg-primary/5",
-                podeEditar && "cursor-pointer transition-colors hover:bg-muted/30",
+                "flex min-h-[104px] min-w-0 flex-col gap-1 border-r border-b border-border p-1.5 max-md:min-h-20 max-md:p-0.5",
+                podeEditar && "cursor-pointer hover:bg-accent-soft/50",
               )}
               onClick={podeEditar ? () => aoClicarNoDia(chave) : undefined}
             >
               <span
                 className={cn(
-                  "flex h-6 w-6 items-center justify-center self-start rounded-full text-xs font-semibold",
-                  chave === diaDeHoje
-                    ? "bg-primary font-bold text-primary-foreground"
-                    : "text-muted-foreground",
+                  "grid size-7 place-items-center self-start rounded-full text-sm font-semibold tabular-nums",
+                  chave === diaDeHoje ? "bg-cta text-cta-foreground" : "text-text-muted",
                 )}
               >
                 {dia.getDate()}
@@ -166,7 +152,7 @@ export function CalendarioDeTarefas({ tarefas, podeEditar, aoAbrirTarefa, aoClic
                 <button
                   type="button"
                   aria-expanded={expandido}
-                  className="min-h-6 self-start pl-1 text-[10px] font-semibold text-muted-foreground"
+                  className="min-h-6 self-start rounded-sm px-1 text-left text-[13px] font-semibold text-cta-forte focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden max-md:text-xs"
                   onClick={(e) => {
                     e.stopPropagation();
                     setDiaExpandido(expandido ? null : chave);

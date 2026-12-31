@@ -27,6 +27,7 @@ interface AgendamentoListado {
   contatoId: string | null;
   contatoNome: string | null;
   convidadosDaEquipe?: string[];
+  marcadoPelaIa?: boolean;
   responsaveis?: string[];
   tipo?: { id: string } | null;
   /** Presente quando o compromisso é a vaga de uma ocorrência de serviço. */
@@ -86,6 +87,7 @@ export function useAgendamentos(recorte: RecorteDaGrade | null) {
           revision:a.revision,
           titulo: a.titulo,
           responsavelId: a.donoId ?? "",
+          ...(a.marcadoPelaIa ? { marcadoPelaIa: true } : {}),
           convidadosDaEquipe: a.convidadosDaEquipe,
           responsaveis: a.responsaveis ?? [],
           tipoId: a.tipo?.id ?? null,

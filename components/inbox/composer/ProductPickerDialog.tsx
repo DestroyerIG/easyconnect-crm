@@ -10,7 +10,7 @@ import {
   montarMensagemDoProduto,
 } from "@/lib/catalogo/mensagem-do-produto";
 import type { Produto } from "@/lib/schemas/produtos";
-import { MagnifyingGlass, Storefront } from "@/lib/ui/icons";
+import { MagnifyingGlass } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -178,12 +178,11 @@ export function ProductPickerDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader className="min-w-0">
-          <DialogTitle className="flex items-center gap-2">
-            <Storefront size={20} weight="duotone" className="shrink-0 text-primary" aria-hidden />
-            {t("Produto do catálogo")}
+          <DialogTitle>
+            {t("Escolher produto")}
           </DialogTitle>
           <DialogDescription>
-            {t("Consulte o preço e envie o produto direto no chat ou atualize o valor do negócio.")}
+            {t("O preço e as fotos vêm do catálogo.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -197,17 +196,17 @@ export function ProductPickerDialog({
             <Input
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
-              placeholder={t("Buscar por nome, código, marca ou categoria...")}
+              placeholder={t("Buscar produto")}
               aria-label={t("Buscar produto")}
               className="pl-9"
               autoFocus
             />
           </div>
 
-          <div className="max-h-56 min-w-0 divide-y overflow-x-hidden overflow-y-auto rounded-md border">
+          <div className="max-h-56 min-w-0 divide-y overflow-x-hidden overflow-y-auto quina-p border">
             {carregando ? (
               <p className="text-muted-foreground p-4 text-center text-sm">
-                {t("Carregando produtos...")}
+                {t("Carregando…")}
               </p>
             ) : produtos.length === 0 ? (
               <p className="text-muted-foreground p-4 text-center text-sm">
@@ -250,7 +249,7 @@ export function ProductPickerDialog({
           </div>
 
           {selecionado && (
-            <div className="space-y-2.5 rounded-md border bg-muted/30 p-3">
+            <div className="space-y-2.5 quina-p border bg-muted/30 p-3">
               <div className="flex items-center justify-between gap-2">
                 <Label htmlFor="qtd-produto-chat" className="text-xs font-medium">
                   {t("Quantidade")}
@@ -288,7 +287,7 @@ export function ProductPickerDialog({
                 </div>
               </div>
 
-              <pre className="bg-background max-h-28 overflow-y-auto rounded-md border p-2 font-sans text-xs whitespace-pre-wrap wrap-anywhere">
+              <pre className="bg-background max-h-28 overflow-y-auto quina-p border p-2 font-sans text-xs whitespace-pre-wrap wrap-anywhere">
                 {mensagem}
               </pre>
 
@@ -313,7 +312,7 @@ export function ProductPickerDialog({
                           aria-pressed={modoValor === "somar"}
                           onClick={() => setModoValor("somar")}
                           className={cn(
-                            "rounded-md border px-2 py-0.5",
+                            "quina-p border px-2 py-0.5",
                             modoValor === "somar"
                               ? "border-primary bg-primary/10 font-medium text-primary"
                               : "text-muted-foreground",
@@ -326,7 +325,7 @@ export function ProductPickerDialog({
                           aria-pressed={modoValor === "substituir"}
                           onClick={() => setModoValor("substituir")}
                           className={cn(
-                            "rounded-md border px-2 py-0.5",
+                            "quina-p border px-2 py-0.5",
                             modoValor === "substituir"
                               ? "border-primary bg-primary/10 font-medium text-primary"
                               : "text-muted-foreground",

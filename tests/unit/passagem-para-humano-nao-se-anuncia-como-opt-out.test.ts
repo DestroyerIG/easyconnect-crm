@@ -136,7 +136,7 @@ describe("#3310 · 1+2 — o gate separa a passagem para a equipe do opt-out rea
     expect(copy.kind).toBe("handoff");
     expect(copy.title).toBe("Resposta pausada: a conversa está com a equipe");
     expect(copy.description).toContain("O atendimento automático está pausado");
-    expect(copy.description).toContain("Devolver ao automático");
+    expect(copy.description).toContain("Devolver para a IA");
     // O que NÃO pode estar lá: a acusação de opt-out que a issue mediu.
     expect(copy.description).not.toMatch(/pediu para não receber/i);
     expect(copy.description).not.toMatch(/opt-out/i);
@@ -158,7 +158,7 @@ describe("#3310 · 1+2 — o gate separa a passagem para a equipe do opt-out rea
     });
   });
 
-  it("opt-out E handoff juntos: vence o opt-out (a trava que Devolver ao automático não desfaz)", async () => {
+  it("opt-out E handoff juntos: vence o opt-out (a trava que Devolver para a IA não desfaz)", async () => {
     // O SQL do gate já reduz os dois a `stopPorHandoff: false`; o banco devolve o
     // que o caso monta. Aqui a linha diz as duas coisas e a leitura é a do banco.
     const { args } = turno({ stopped: true, stop_por_handoff: false });
@@ -168,7 +168,7 @@ describe("#3310 · 1+2 — o gate separa a passagem para a equipe do opt-out rea
     expect(r.status === "vetoed" && r.code).toBe("contato_bloqueado");
   });
 
-  it("etiqueta interna (#2353) E handoff juntos: vence `contato_interno` (Devolver ao automático não a desfaz)", async () => {
+  it("etiqueta interna (#2353) E handoff juntos: vence `contato_interno` (Devolver para a IA não a desfaz)", async () => {
     const { args, send } = turno({ stopped: true, stop_por_handoff: true, contato_interno: true });
 
     const r = await runBeforeSend(args);

@@ -269,12 +269,23 @@ export const testarSchema = z.object({ contact_id: z.string().uuid() });
 
 export const listarCampanhasSchema = z.object({
   status: z.string().trim().max(20).optional(),
+  /** Parte do nome. */
+  busca: z.string().trim().max(120).optional(),
+  /** `1` anexa quanto saiu, quantos responderam e as vendas (só para sessão). */
+  resumo: z.literal("1").optional(),
   cursor: z.string().min(1).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(30),
 });
 
 export const listarDestinatariosSchema = z.object({
   status: z.string().trim().max(20).optional(),
+  /**
+   * O mesmo recorte das contagens: por CARIMBO, e não pelo estado de agora. Quem
+   * respondeu também recebeu, então "enviadas" traz os sete que a contagem diz.
+   */
+  grupo: z.enum(["fila", "enviadas", "entregues", "lidas", "responderam"]).optional(),
+  /** `1` anexa a resposta e com quem está a conversa (só para sessão). */
+  conversa: z.literal("1").optional(),
   cursor: z.string().min(1).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });

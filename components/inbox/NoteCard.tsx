@@ -1,9 +1,9 @@
 "use client";
 
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
-import { format } from "date-fns";
+import { dataDaFala } from "@/lib/inbox/data-da-fala";
 import { useT } from "@/hooks/i18n/useT";
-import { Note as NoteIcon, Trash } from "@/lib/ui/icons";
+import { Trash } from "@/lib/ui/icons";
 import type { Note } from "@/lib/types/messaging";
 
 import { AudioPlayer } from "@/components/inbox/media/AudioPlayer";
@@ -105,57 +105,41 @@ interface Props {
 export function NoteCard({ note, onDelete }: Props) {
   const localeDaData = useLocaleDeData();
   const t = useT();
-  const time = format(new Date(note.created_at), "HH:mm", { locale: localeDaData });
+  const time = dataDaFala(note.created_at, new Date(), localeDaData, t);
 
   return (
     // Design "Órbita": a `.msg--note` do protótipo — a linha "Fulana · Nota
     // interna · só o time vê" FORA do balão, em âmbar, e o balão listrado de
     // borda tracejada ocupando a largura do fio.
-    <div className="group flex w-full min-w-0 flex-col gap-[3px] px-4 py-[5px] lg:px-8">
-      <div className="flex items-center gap-1 px-1 text-xs font-semibold text-warning-fg">
-        <NoteIcon size={14} weight="fill" aria-hidden />
-        <span>{note.created_by_name ?? t("Alguém")}</span>
-        <span aria-hidden>·</span>
-        <span>{t("Nota interna · só o time vê")}</span>
-        {onDelete && (
-          // Sempre à vista, como a lixeira da `.msg--note` do protótipo
-          // (rodada de fidelidade; antes só aparecia no hover onde há mouse).
-          // 24px de alvo, no mínimo.
-          <button
-            type="button"
-            onClick={onDelete}
-            className="inline-grid h-6 w-6 place-items-center rounded-md text-text-subtle transition-colors hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-1"
-            aria-label={t("Excluir nota")}
-          >
-            <Trash size={14} weight="bold" />
-          </button>
-        )}
-      </div>
-      <div className="min-w-0 rounded-[10px] border border-dashed border-warning/45 bg-[repeating-linear-gradient(-45deg,var(--color-warning-bg),var(--color-warning-bg)_8px,color-mix(in_srgb,var(--color-warning-bg)_70%,var(--color-surface))_8px,color-mix(in_srgb,var(--color-warning-bg)_70%,var(--color-surface))_16px)] px-3 py-[9px] text-sm leading-[1.45] text-foreground">
-        <NoteMedia note={note} />
-        {/* Nota só de anexo (imagem colada sem legenda) chega com `body` vazio:
-            renderizar o `<p>` assim mesmo deixaria um parágrafo fantasma de
-            altura nula entre o arquivo e a hora.
-
-            O corpo é partido por `partesDoCorpo`: a menção gravada pelo
-            autocompletar (#2372) sai daqui como `@Ana Lima` realçada, e não
-            como `@[Ana Lima](mencao:2f9c…)` — o token é coisa de banco. O nome
-            vem do próprio corpo, sem ir buscar cadastro em lugar nenhum. */}
-        {note.body && (
-          <p className="whitespace-pre-wrap wrap-anywhere">
-            {partesDoCorpo(note.body).map((parte, i) =>
-              parte.mencao ? (
-                <span key={i} className="rounded-sm bg-warning/25 px-0.5 font-semibold">
-                  {`@${parte.mencao.nome}`}
-                </span>
-              ) : (
-                <span key={i}><TextoComLinks texto={parte.texto} /></span>
-              ),
-            )}
-          </p>
-        )}
-        <div className="mt-1 text-right text-xs text-text-subtle">{time}</div>
-      </div>
+    <div className="quina-p w-fit max-w-[80%] min-w-0 self-center border border-dashed border-[#a9b7da] bg-[#eef1f9] px-4 py-2.5 text-[15px] leading-[1.45] text-text max-md:max-w-[92%] dark:border-[#41559b] dark:bg-[#1e2c61]">
+      <b className="block text-[13.5px] font-semibold text-text-muted">{t("Nota para a equipe")}</b>
+      <NoteMedia note={note} />
+      {note.body && (
+        <p className="inline whitespace-pre-wrap wrap-anywhere">
+          {partesDoCorpo(note.body).map((parte, i) =>
+            parte.mencao ? (
+              <span key={i} className="rounded-sm bg-cta-leve px-0.5 font-semibold text-cta-forte">
+                {`@${parte.mencao.nome}`}
+              </span>
+            ) : (
+              <span key={i}><TextoComLinks texto={parte.texto} /></span>
+            ),
+          )}
+        </p>
+      )}{" "}
+      <span className="text-[13.5px] text-text-muted">
+        {note.created_by_name ?? t("Alguém")}, {time}
+      </span>
+      {onDelete && (
+        <button
+          type="button"
+          onClick={onDelete}
+          className="ml-1.5 inline-grid size-6 place-items-center rounded-md align-middle text-text-muted hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-1 pointer-coarse:size-11"
+          aria-label={t("Excluir nota")}
+        >
+          <Trash size={14} weight="bold" />
+        </button>
+      )}
     </div>
   );
 }

@@ -24,7 +24,7 @@
  * - recover-stuck-messages; sync/push do Google Agenda; contact-avatars;
  * - leitura via RLS, Realtime e Storage;
  * - (até a migration 9806) escrita de dados de negócio via PostgREST por membro
- *   de org suspensa (D-12). No ArvisX CRM isso FECHOU: as policies RESTRICTIVE
+ *   de org suspensa (D-12). No EasyConnect CRM isso FECHOU: as policies RESTRICTIVE
  *   `org_suspensa_nao_grava_*` recusam INSERT/UPDATE/DELETE da sessão em toda
  *   tabela com `organization_id` (menos `lgpd_requests`). O service role segue
  *   gravando — os webhooks de entrada desta lista não mudam;

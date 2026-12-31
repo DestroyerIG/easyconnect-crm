@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { RefObject } from "react";
+import type { RefObject, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -66,6 +66,7 @@ vi.mock("@/hooks/inbox/useClaimConversation", () => ({
   useClaimConversation: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock("@/hooks/inbox/useCloseConversation", () => ({
+  useReopenConversation: () => ({ mutate: vi.fn(), isPending: false }),
   useCloseConversation: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock("@/components/inbox/CRMSidePanel", () => ({ CRMSidePanel: () => null }));
@@ -89,14 +90,19 @@ vi.mock("@/components/inbox/ConversationHeader", () => ({
     onBuscar,
     buscaAberta,
     botaoBuscaRef,
+    campoDeBusca,
   }: {
     onBuscar?: () => void;
     buscaAberta?: boolean;
     botaoBuscaRef?: RefObject<HTMLButtonElement | null>;
+    campoDeBusca?: ReactNode;
   }) => (
+    <>
     <button ref={botaoBuscaRef} onClick={onBuscar} aria-expanded={buscaAberta}>
       Buscar nesta conversa
     </button>
+    {campoDeBusca}
+    </>
   ),
 }));
 vi.mock("@/components/inbox/RetentionNotice", () => ({ RetentionNotice: () => null }));
@@ -106,7 +112,7 @@ vi.mock("@/components/inbox/JanelaFechadaAviso", () => ({ JanelaFechadaAviso: ()
 
 import { InboxLayout } from "@/components/inbox/InboxLayout";
 
-const CAMPO = "Buscar nas mensagens carregadas";
+const CAMPO = "Buscar nesta conversa";
 
 function montar() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });

@@ -20,6 +20,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
+import { QuadroDaTela } from "@/components/tela/QuadroDaTela";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -147,7 +148,6 @@ ${nova.trim()}` : nova.trim();
             placeholder={t("Ex.: empresa de enxoval em Recife, compra no atacado todo mês, entregar à tarde.")}
             aria-label={t("Anotações do cliente")}
             data-testid="texto-da-anotacao"
-            className="text-xs"
           />
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs text-text-muted">
@@ -165,7 +165,7 @@ ${nova.trim()}` : nova.trim();
         </div>
       ) : anotacao ? (
         <p
-          className="mt-2 rounded-md border border-warning/40 bg-warning-bg p-2 text-xs whitespace-pre-wrap wrap-anywhere text-warning-fg"
+          className="whitespace-pre-wrap wrap-anywhere"
           data-testid="anotacao-do-cliente"
         >
           {anotacao}
@@ -174,15 +174,13 @@ ${nova.trim()}` : nova.trim();
         <Button
           size="sm"
           variant="outline"
-          className="mt-2 w-full text-xs"
           onClick={abrir}
           data-testid="adicionar-anotacao"
         >
-          <Plus className="mr-1 size-3.5" />
           {t("Adicionar anotação")}
         </Button>
       ) : (
-        <p className="mt-2 text-xs text-text-muted">{t("Nenhuma anotação sobre este cliente.")}</p>
+        <p className="text-text-muted">{t("Nenhuma anotação sobre este cliente.")}</p>
       );
 
   if (noPainel) {
@@ -241,19 +239,15 @@ ${nova.trim()}` : nova.trim();
         </div>
       );
     return (
-      <SecaoDoPainel id="anotacoes" testId="inbox-anotacoes" titulo={t("Anotações do cliente")}>
+      <SecaoDoPainel id="anotacoes" testId="inbox-anotacoes" titulo={t("Notas da equipe")}>
         <div className="min-w-0 [&>*:first-child]:mt-0">{corpoDoPainel}</div>
       </SecaoDoPainel>
     );
   }
 
   return (
-    <section data-testid="inbox-anotacoes" className="min-w-0">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold text-text">{t("Anotações do cliente")}</h3>
-        {lapis}
-      </div>
+    <QuadroDaTela data-testid="inbox-anotacoes" titulo={t("Anotações do cliente")} aoLado={lapis}>
       {corpo}
-    </section>
+    </QuadroDaTela>
   );
 }

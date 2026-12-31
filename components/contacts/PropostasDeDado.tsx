@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useT } from "@/hooks/i18n/useT";
 
-import { Badge } from "@/components/ui/badge";
+import { QuadroDaTela } from "@/components/tela/QuadroDaTela";
+import { Selo } from "@/components/tela/Selo";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 
 /**
  * O QUE A IA OUVIU E ESPERA UMA PESSOA CONFIRMAR (spec 17 §4b).
@@ -40,7 +40,7 @@ const NOME_DO_CAMPO: Record<string, string> = {
   email: "E-mail",
   name: "Nome",
   phone_number: "Telefone",
-  birthdate: "Data de nascimento",
+  birthdate: "Aniversário",
 };
 
 /**
@@ -115,38 +115,34 @@ export function PropostasDeDado({ contactId, podeDecidir, aoDecidir }: Props) {
   if (!erro && (itens === null || itens.length === 0)) return null;
   if (!podeDecidir && (itens === null || itens.length === 0)) return null;
 
-  // Design "Órbita": o cartão de ouro do protótipo para o que o assistente ouviu.
   return (
-    <Card className="border-ouro-linha bg-ouro-fundo p-5">
-      <div className="mb-3 flex items-center gap-2">
-        <h2 className="text-sm font-semibold">{t("O assistente ouviu isto na conversa")}</h2>
-        <Badge variant="warning">{itens?.length ?? 0} {t("aguardando você")}</Badge>
-      </div>
-      <p className="mb-3 text-xs text-muted-foreground">
-        {t("Nada foi salvo ainda. Confira o que a pessoa escreveu e decida.")}
-      </p>
+    <QuadroDaTela
+      titulo={t("A IA ouviu isto na conversa")}
+      frase={t("Nada foi salvo ainda. Confira o que a pessoa escreveu e decida.")}
+      aoLado={<Selo tom="espera">{t("{n} para conferir").replace("{n}", String(itens?.length ?? 0))}</Selo>}
+    >
 
       {erro && <p className="mb-3 text-sm text-error-fg">{erro}</p>}
 
-      <ul className="space-y-3">
+      <ul className="m-0 grid list-none gap-3 p-0">
         {(itens ?? []).map((p) => (
-          <li key={p.id} className="rounded-md border bg-background p-3">
+          <li key={p.id} className="quina-p bg-accent-50 px-4 py-3.5 dark:bg-accent-soft">
             <div className="flex flex-wrap items-baseline gap-2">
-              <span className="text-xs text-muted-foreground">
+              <span className="text-text-muted">
                 {t(NOME_DO_CAMPO[p.campo] ?? p.campo)}
               </span>
-              <span className="font-medium">{valorParaExibir(p.campo, p.valor_proposto)}</span>
+              <span className="font-semibold">{valorParaExibir(p.campo, p.valor_proposto)}</span>
               {/* O valor atual fica à vista: sem ele, "confirmar" não diz o que
                   vai ser substituído. */}
               {p.valor_anterior && (
-                <span className="text-xs text-muted-foreground">
+                <span className="text-sm text-text-muted">
                   ({t("hoje:")} {valorParaExibir(p.campo, p.valor_anterior)})
                 </span>
               )}
             </div>
 
             {p.trecho && (
-              <blockquote className="mt-2 border-l-2 pl-3 text-sm text-muted-foreground">
+              <blockquote className="mt-1.5 text-text-muted">
                 “{p.trecho}”
               </blockquote>
             )}
@@ -173,6 +169,6 @@ export function PropostasDeDado({ contactId, podeDecidir, aoDecidir }: Props) {
           </li>
         ))}
       </ul>
-    </Card>
+    </QuadroDaTela>
   );
 }

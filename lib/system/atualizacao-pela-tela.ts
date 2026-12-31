@@ -1,7 +1,7 @@
 /**
  * "Atualizar pela UI" (`/app/settings/atualizacao`) ligado ou não nesta instalação.
  *
- * Fork ArvisX: aqui a atualização é o merge mensal do upstream + a imagem do CI
+ * Fork EasyConnect: aqui a atualização é o merge mensal do upstream + a imagem do CI
  * + o deploy no Easypanel (`ATUALIZACOES.md`), sem o kit nem o `agent.sh` no
  * host. O painel herdado consulta e puxa do upstream (DeskcommCRM), então fica
  * DESLIGADO por padrão: só `ATUALIZACAO_PELA_TELA=on` o liga. Desligado, a

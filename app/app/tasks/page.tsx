@@ -9,9 +9,11 @@ import { createClient } from "@/lib/supabase/server";
 import { escopoDaTelaDeTarefas } from "@/lib/tarefas/escopo-do-atendente";
 import { filtroInicialDaTela } from "@/lib/tarefas/preferencia-do-filtro";
 
-import { TarefasClient } from "./_components/TarefasClient";
+import { TarefasClient, type VisaoDasTarefas } from "./_components/TarefasClient";
 
 export const dynamic = "force-dynamic";
+const VISOES: readonly VisaoDasTarefas[] = ["negocio", "calendario", "quadro"];
+
 export const metadata: Metadata = { title: "Tarefas" };
 
 /**
@@ -51,7 +53,7 @@ export const metadata: Metadata = { title: "Tarefas" };
 export default async function TarefasPage({
   searchParams,
 }: {
-  searchParams: Promise<{ assigned_to?: string }>;
+  searchParams: Promise<{ assigned_to?: string; ver?: string }>;
 }) {
   const user = await requireAuth();
   const activeOrg = await resolveActiveOrg(user);
@@ -60,7 +62,7 @@ export default async function TarefasPage({
   const podeEditar = (user.is_platform_admin && !user.support) || ROLE_RANK[activeOrg.role] >= ROLE_RANK.agent;
 
   // `?assigned_to=me` é o endereço que o lembrete e o push de tarefa abrem.
-  const { assigned_to } = await searchParams;
+  const { assigned_to, ver } = await searchParams;
 
   // Os funis vivos da organização ativa, para o seletor. Lido aqui e não por `GET /api/v1/pipelines`
   // (que exige manager): a tela de Tarefas abre para qualquer papel. `organization_id` à mão porque
@@ -100,6 +102,7 @@ export default async function TarefasPage({
   return (
     <TarefasClient
       podeEditar={podeEditar}
+      ver={VISOES.find((v) => v === ver) ?? "lista"}
       filtroInicial={filtroInicial}
       escopoProprio={escopoProprio}
       funis={(funis ?? []) as Array<{ id: string; name: string }>}

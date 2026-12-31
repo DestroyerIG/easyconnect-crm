@@ -569,7 +569,7 @@ export function TriggerEditor({ value, onChange, disabled, organizationTimezone,
         </div>
         <p className="text-xs text-muted-foreground">
           {t(
-            "Quando alguém da equipe atende, manda a última mensagem (um orçamento, por exemplo) e clica em Devolver ao automático, o agente continua dali na hora, sem esperar o cliente escrever. Ele não fala se o cliente já respondeu, se a conversa tem um follow-up em andamento ou se o contato está marcado para atendimento humano.",
+            "Quando alguém da equipe atende, manda a última mensagem (um orçamento, por exemplo) e clica em Devolver para a IA, o agente continua dali na hora, sem esperar o cliente escrever. Ele não fala se o cliente já respondeu, se a conversa tem um follow-up em andamento ou se o contato está marcado para atendimento humano.",
           )}
         </p>
       </div>
@@ -586,7 +586,7 @@ export function TriggerEditor({ value, onChange, disabled, organizationTimezone,
         </div>
         <p className="text-xs text-muted-foreground">
           {t(
-            "Ao chegar um áudio, o agente não envia nenhuma mensagem e a conversa fica para a equipe. Para a IA voltar, clique em Devolver ao automático.",
+            "Ao chegar um áudio, o agente não envia nenhuma mensagem e a conversa fica para a equipe. Para a IA voltar, clique em Devolver para a IA.",
           )}
         </p>
       </div>

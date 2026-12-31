@@ -26,13 +26,17 @@ const DialogOverlay = React.forwardRef<
       // do plugin `tailwindcss-animate`, que nunca foi instalado neste repo, e
       // classe inexistente no Tailwind não gera CSS nem erro. A régua está em
       // `app/globals.css`.
-      "ds-cortina fixed inset-0 z-50 bg-black/80",
+      "ds-cortina fixed inset-0 z-50 bg-overlay",
       className,
     )}
     {...props}
   />
 ));
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
+
+/** A faixa da marca no topo de toda janela (protótipo `.jan::before`). */
+export const FAIXA_DA_JANELA =
+  "before:absolute before:inset-x-0 before:top-0 before:h-1.5 before:bg-[linear-gradient(100deg,#7be7ff,#38bdfb_38%,#1b5bff_38.2%,#0a2bd0)] has-[[data-perigo]]:before:bg-[linear-gradient(100deg,#ff8166,#f4452a)]";
 
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
@@ -62,8 +66,8 @@ const DialogContent = React.forwardRef<
           // `ds-modal` animam a mesma propriedade `translate` e terminam no
           // mesmo `-50% -50%`, então o modal nunca sai do centro — o porquê
           // inteiro está no bloco do modal em `app/globals.css`.
-          // Protótipo `.modal`: até 520px, cantos de 14px, respiro de 20px, sem
-          // borda (só a sombra `--sh-3`).
+          // Protótipo `.jan`: até 520px, a quina da marca e a faixa ciano/cobalto no
+          // topo (coral quando a ação do rodapé apaga algo), sem borda.
           //
           // `grid-cols-[minmax(0,1fr)]` e `[&>*]:min-w-0`: sem isso a coluna
           // implícita do grid é `auto` e cresce até o `min-content` de um filho
@@ -73,7 +77,8 @@ const DialogContent = React.forwardRef<
           // vertical e o zoom de pinça (o app permite zoom; sem `pinch-zoom`
           // a pinça que começa no diálogo não amplia a tela); o
           // `translate-x/y-[-50%]` continua sendo a centralização.
-          "ds-modal fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[520px] translate-x-[-50%] translate-y-[-50%] grid-cols-[minmax(0,1fr)] gap-4 overflow-x-hidden overflow-y-auto overscroll-contain bg-surface p-5 shadow-xl [touch-action:pan-y_pinch-zoom] sm:rounded-lg [&>*]:min-w-0",
+          "ds-modal fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[520px] translate-x-[-50%] translate-y-[-50%] grid-cols-[minmax(0,1fr)] gap-4 overflow-x-hidden overflow-y-auto overscroll-contain rounded-[6px_30px_6px_30px] bg-surface px-7 py-[26px] shadow-[0_50px_90px_-30px_#01072c] [touch-action:pan-y_pinch-zoom] [&>*]:min-w-0",
+          FAIXA_DA_JANELA,
           className,
         )}
         {...props}
@@ -103,7 +108,7 @@ const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
   // `data-cabeca-da-folha`: no celular, título à esquerda (`.sheet__head`).
   <div
     data-cabeca-da-folha=""
-    className={cn("flex flex-col space-y-1.5 text-center sm:text-left", className)}
+    className={cn("flex flex-col space-y-1.5 text-left", className)}
     {...props}
   />
 );
@@ -114,7 +119,7 @@ const DialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
   // (`.sheet__foot` do protótipo; regra em `app/globals.css`).
   <div
     data-rodape-da-folha=""
-    className={cn("flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2", className)}
+    className={cn("mt-1.5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", className)}
     {...props}
   />
 );
@@ -132,8 +137,8 @@ const DialogTitle = React.forwardRef<
     // modal ainda alarga até caber a palavra inteira, e o texto sai cortado.
     // `leading-tight` porque, quebrando, `leading-none` encosta as linhas.
     className={cn(
-      // Protótipo `.modal__title`: 650 18px/1.25 na fonte de título.
-      "font-display text-lg leading-[1.25] font-[650] [overflow-wrap:anywhere]",
+      // Protótipo `.jan h2`: 27px na fonte de título, 25px no celular.
+      "font-display pr-9 text-[27px] leading-[1.12] font-semibold [overflow-wrap:anywhere] max-md:text-[25px]",
       className,
     )}
     {...props}
@@ -147,7 +152,7 @@ const DialogDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
-    className={cn("text-sm text-text-muted", className)}
+    className={cn("text-base text-text-muted", className)}
     {...props}
   />
 ));

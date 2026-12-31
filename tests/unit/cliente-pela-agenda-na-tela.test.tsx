@@ -29,6 +29,7 @@ vi.mock("@/components/shell/BotaoConfigurarDaArea", () => ({ BotaoConfigurarDaAr
 vi.mock("@/hooks/auth/AuthProvider", () => ({
   useActiveOrg: () => ({ ...ORG, cliente_pela_agenda: ligada }),
   usePermission: () => true,
+  useUser: () => USER,
   useAuth: () => ({ user: USER, activeOrg: { ...ORG, cliente_pela_agenda: ligada } }),
 }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (s: string) => s }));
@@ -105,71 +106,58 @@ beforeEach(() => {
 
 describe("selo 'Cliente' na lista de contatos", () => {
   it("desligada: contato com data congelada NÃO ganha selo", () => {
-    render(comQuery(<ContactsTable contacts={[CONTATO]} orderBy="last_activity_at" orderDir="desc" onSort={() => {}} />));
+    render(comQuery(<ContactsTable contacts={[CONTATO]} />));
     expect(screen.queryByText("Cliente")).toBeNull();
   });
 
   it("ligada: o mesmo contato ganha selo", () => {
     ligada = true;
-    render(comQuery(<ContactsTable contacts={[CONTATO]} orderBy="last_activity_at" orderDir="desc" onSort={() => {}} />));
+    render(comQuery(<ContactsTable contacts={[CONTATO]} />));
     expect(screen.getByText("Cliente")).toBeInTheDocument();
   });
 });
 
 describe("'Cliente desde' na ficha do contato", () => {
 
-  it("desligada: a linha não aparece", () => {
+  it("desligada: a frase diz desde quando é contato", () => {
     render(comQuery(<ContactDetailClient contactId="c-1" />));
-    // O controle de vacuidade prende o ELEMENTO, não o texto: a ficha mostra o
-    // nome DUAS vezes de propósito — o `<h1>` do cabeçalho e um campo do card
-    // de visão geral —, então procurar por texto solto é ambíguo por
-    // construção. Só não era antes do PR #907 por acaso: `rotuloDoContato`
-    // preferia `display_name`, o `<h1>` saía "Joana", e a string procurada
-    // aqui ("Joana Prado", que é o `name`) casava apenas com o campo "Nome".
-    // Medido nos dois lados com esta mesma ficha: na v1.28.0, `h1="Joana"`,
-    // "Joana" x2 e "Joana Prado" x1; com o #907, `h1="Joana Prado"`, "Joana
-    // Prado" x2 e "Joana" x1. A repetição na TELA é a mesma — o título sempre
-    // espelha um dos dois campos —, o que mudou foi qual deles.
-    //
-    // A consulta também não crava QUAL nome vence: o que este arquivo vigia é
-    // "Clientes pela agenda", e amarrar aqui a precedência do #907 faria o
-    // teste reprovar por um assunto que não é o dele. O que o controle precisa
-    // provar segue provado — a ficha deste contato renderizou, logo o
-    // `queryByText` abaixo ser nulo significa que a linha não está lá, e não
-    // que a tela está vazia.
+    // Controle de vacuidade: a ficha renderizou, então a ausência abaixo é de verdade.
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Joana");
-    expect(screen.queryByText("Cliente desde")).toBeNull();
+    expect(screen.getByTestId("ficha-subtitulo")).toHaveTextContent("Contato desde 1 de janeiro");
+    expect(screen.queryByText(/Cliente desde/)).toBeNull();
   });
 
-  it("ligada: a linha aparece com a data", () => {
+  it("ligada: a frase traz a data do primeiro atendimento", () => {
     ligada = true;
     render(comQuery(<ContactDetailClient contactId="c-1" />));
-    expect(screen.getByText("Cliente desde")).toBeInTheDocument();
-    expect(screen.getByText("12/03/2025")).toBeInTheDocument();
+    expect(screen.getByTestId("ficha-subtitulo")).toHaveTextContent("Cliente desde 12 de março de 2025");
   });
 });
 
 describe("nome do perfil do WhatsApp na ficha do contato", () => {
   it("identifica o campo sem expor o rótulo técnico em inglês", () => {
-    render(comQuery(<ContactDetailClient contactId="c-1" />));
-    expect(screen.getByText("Nome · WhatsApp")).toBeInTheDocument();
+    render(comQuery(<ContactDetailClient contactId="c-1" abaInicial="dados" />));
+    expect(screen.getByText("Nome no WhatsApp")).toBeInTheDocument();
     expect(screen.queryByText("Display name")).toBeNull();
   });
 });
 
-describe("opção fixa 'cliente' no filtro de etiquetas", () => {
+describe("etiqueta fixa 'cliente' no filtro de etiquetas", () => {
 
-  const botaoDeTag = () => screen.getByRole("button", { name: /^Tag:/ });
+  const etiquetaDeCliente = async () => {
+    await userEvent.click(screen.getByTestId("mais-filtros-de-contatos"));
+    return screen.queryByRole("button", { name: "cliente" });
+  };
 
-  it("desligada: sem etiquetas carregadas, o filtro fica sem opção (desabilitado)", () => {
+  it("desligada: sem etiquetas carregadas, não há etiqueta para filtrar", async () => {
     render(comQuery(<ContactsListClient />));
-    expect(botaoDeTag()).toBeDisabled();
+    expect(await etiquetaDeCliente()).toBeNull();
   });
 
-  it("ligada: 'cliente' está sempre lá, então o filtro abre", () => {
+  it("ligada: 'cliente' está sempre lá", async () => {
     ligada = true;
     render(comQuery(<ContactsListClient />));
-    expect(botaoDeTag()).toBeEnabled();
+    expect(await etiquetaDeCliente()).not.toBeNull();
   });
 });
 

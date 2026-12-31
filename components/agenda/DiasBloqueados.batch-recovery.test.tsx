@@ -48,10 +48,11 @@ async function submitBatch() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(<QueryClientProvider client={qc}><DiasBloqueados podeEditar usuarioAtualId="me" pessoas={[]} /></QueryClientProvider>);
   const user = userEvent.setup();
-  await screen.findByText("Nenhum dia fora da rotina daqui para a frente.");
+  await screen.findByText("Nenhum dia fechado ou extra daqui para a frente.");
+  await user.click(screen.getByRole("button", { name: "Fechar ou abrir um dia" }));
   await user.type(screen.getByLabelText("Dia"), "2027-01-01");
   await user.type(screen.getByLabelText("Repetir toda semana até (opcional)"), "2027-01-15");
-  await user.click(screen.getByRole("button", { name: "Fechar este dia" }));
+  await user.click(screen.getByRole("button", { name: "Salvar" }));
   await waitFor(() => expect(api.showError).toHaveBeenCalled());
   expect(api.showError.mock.calls[0]?.[0]).toBe(transientError);
   return user;
@@ -62,7 +63,8 @@ describe("weekly exception batch recovery", () => {
     await submitBatch();
 
     expect(saved.map((row) => row.exception_date)).toEqual(["2027-01-01"]);
-    expect(await screen.findAllByRole("listitem")).toHaveLength(1);
+    // A janela segue aberta por cima, então a tabela está fora da árvore acessível.
+    expect(await screen.findAllByRole("row", { hidden: true })).toHaveLength(2);
     expect(screen.getByLabelText("Dia")).toHaveValue("2027-01-01");
     expect(screen.getByLabelText("Repetir toda semana até (opcional)")).toHaveValue("2027-01-15");
     expect(screen.queryByTestId("resultado-do-lote")).not.toBeInTheDocument();
@@ -70,7 +72,7 @@ describe("weekly exception batch recovery", () => {
 
   it("retries only the unsaved dates instead of stopping at a conflict on the first date", async () => {
     const user = await submitBatch();
-    const button = screen.getByRole("button", { name: "Fechar este dia" });
+    const button = screen.getByRole("button", { name: "Salvar" });
     await waitFor(() => expect(button).toBeEnabled());
     await user.click(button);
 
@@ -81,7 +83,7 @@ describe("weekly exception batch recovery", () => {
       "2027-01-01", "2027-01-08", "2027-01-08", "2027-01-15",
     ]);
     expect(api.showError).toHaveBeenCalledTimes(1);
-    expect(await screen.findByTestId("resultado-do-lote")).toHaveTextContent("2 dia(s) gravado(s) · 1 já existia(m)");
+    expect(await screen.findByTestId("resultado-do-lote")).toHaveTextContent("2 dias salvos. 1 já estava na lista.");
   });
 
   it("keeps retry disabled until the refreshed list arrives", async () => {
@@ -95,11 +97,11 @@ describe("weekly exception batch recovery", () => {
     await submitBatch();
     try {
       await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
-      expect(screen.getByRole("button", { name: "Fechar este dia" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Salvando…" })).toBeDisabled();
     } finally {
       releaseRefresh();
     }
-    await waitFor(() => expect(screen.getByRole("button", { name: "Fechar este dia" })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled());
   });
 
   it("does not report success or clear the form when the first request fails", async () => {
@@ -110,6 +112,6 @@ describe("weekly exception batch recovery", () => {
     expect(api.post).toHaveBeenCalledTimes(1);
     expect(screen.getByLabelText("Dia")).toHaveValue("2027-01-01");
     expect(screen.queryByTestId("resultado-do-lote")).not.toBeInTheDocument();
-    expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+    expect(screen.queryByRole("row", { hidden: true })).not.toBeInTheDocument();
   });
 });

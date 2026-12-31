@@ -3,10 +3,10 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * Catraca do UPSTREAM no código que executa — o fork da ArvisX não fala com o
+ * Catraca do UPSTREAM no código que executa — o fork da EasyConnect não fala com o
  * dono do repositório de origem nem carrega o contato de terceiros.
  *
- * Por que existe: a auditoria de 06/11/2026 (`docs/arvisx/AUDITORIA-DESKCOMM.md`,
+ * Por que existe: a auditoria de 06/11/2026 (`docs/upstream/arvisx/AUDITORIA-DESKCOMM.md`,
  * §7.4 e §7.5) achou, no código que embarca, o e-mail pessoal do autor do
  * upstream no User-Agent enviado à Nuvemshop, o DSN do Sentry dele e imagens e
  * LABELs apontando para `github.com/melgarafael`. Nenhum deles aparece na tela;
@@ -83,7 +83,7 @@ const EXCECOES: Record<string, Excecao> = {
       "comentário que conta por que as URLs do GHCR deixaram de ter o dono cravado (PR #605). O `git@github.com:` é o padrão de remoto SSH que o kit aceita ao normalizar a URL do repositório — não é e-mail",
     achados: ["git@github.com", "ghcr.io/melgarafael", "melgarafael", "repository:melgarafael/"],
   },
-  "deploy/arvisx/crm/docker-compose.easypanel.yml": {
+  "deploy/easyconnect/crm/docker-compose.easypanel.yml": {
     categoria: "CREDITO",
     motivo: "comentário que AFIRMA que o default da imagem nunca aponta para o upstream; não executa",
     achados: ["ghcr.io/melgarafael"],
@@ -144,7 +144,7 @@ const EXCECOES: Record<string, Excecao> = {
  * WhatsApp, que têm forma de e-mail e não são.
  */
 const EMAIL_QUE_NAO_E_DE_TERCEIRO =
-  /@(?:arvisx\.com\.br|arvisx\.test|[\w.-]*\.test|[\w.-]*\.local|example\.(?:com|org|net)|c\.us|g\.us|s\.whatsapp\.net|lid)$|exemplo|ejemplo|@empresa\.com|seudominio|suaempresa|tudominio|tuempresa|suempresa/i;
+  /@(?:easyconnectcg\.com\.br|easyconnect\.test|[\w.-]*\.test|[\w.-]*\.local|example\.(?:com|org|net)|c\.us|g\.us|s\.whatsapp\.net|lid)$|exemplo|ejemplo|@empresa\.com|seudominio|suaempresa|tudominio|tuempresa|suempresa/i;
 
 const EMAIL = /[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi;
 const UPSTREAM = /[\w@./:#-]*melgarafael[\w@./:#-]*/gi;
@@ -246,8 +246,8 @@ describe("catraca do upstream no código que executa", () => {
     expect(achadosNoTexto(`ua = "App (rafael@maudibrasil.com.br)"`)).toEqual(["rafael@maudibrasil.com.br"]);
     expect(achadosNoTexto(`dsn = "https://abc@o1.ingest.us.sentry.io/2"`)).toEqual(["abc@o1.ingest.us.sentry.io"]);
     for (const inofensivo of [
-      "suporte@arvisx.com.br",
-      "demo@arvisx.test",
+      "suporte@easyconnectcg.com.br",
+      "demo@easyconnect.test",
       "dono@acme.test",
       "x@host.local",
       "voce@example.com",
@@ -271,7 +271,7 @@ describe("catraca do upstream no código que executa", () => {
     expect(
       novos,
       `Upstream ou e-mail de terceiro em código que executa.\n` +
-        `Troque pelo repositório/contato da ArvisX (lib/branding.ts: SUPORTE_DO_PRODUTO) — ou,\n` +
+        `Troque pelo repositório/contato da EasyConnect (lib/branding.ts: SUPORTE_DO_PRODUTO) — ou,\n` +
         `se for crédito em comentário ou amostra, declare em EXCECOES com categoria e motivo:\n` +
         novos.map((f) => `  ${f}  ${JSON.stringify(encontrado.get(f))}`).join("\n"),
     ).toEqual([]);

@@ -426,7 +426,7 @@ describe("podarHistorico — o laço de lotes", () => {
     // 22 drenos: 20 pelo rpc (o 15º é o aviso de agendamento, 0753; o 16º é o
     // traço do turno, 0778; o 17º as chaves de idempotência, 9506 (upstream);
     // o 18º a identidade do clique Meta, #5391 (upstream); o 19º o histórico do
-    // assistente, 9831 (ArvisX); o 20º o conteúdo de evento processado, 9761
+    // assistente, 9831 (EasyConnect); o 20º o conteúdo de evento processado, 9761
     // (upstream)) + a mídia + a décima poda (o DELETE do admin).
     expect(r.falhas).toHaveLength(22);
     expect(r.falhas.some((f) => f.includes("conversation_drafts"))).toBe(true);

@@ -1,4 +1,4 @@
-# Contributing — ArvisX CRM
+# Contributing — EasyConnect CRM
 
 [🇧🇷 Português](CONTRIBUTING.md) · 🇺🇸 English
 
@@ -262,11 +262,11 @@ See [`README.en.md`](README.en.md) §Development — how to run locally.
 
 ## Support
 
-**[suporte@arvisx.com.br](mailto:suporte@arvisx.com.br)** — the ArvisX CRM support channel. For bugs,
-[open an issue](https://github.com/BarrosPL/arvisx-crm/issues/new/choose) in the Arvisx repository
+**[suporte@easyconnectcg.com.br](mailto:suporte@easyconnectcg.com.br)** — the EasyConnect CRM support channel. For bugs,
+[open an issue](https://github.com/DestroyerIG/easyconnect-crm/issues/new/choose) in the EasyConnect repository
 (private, team only) or write to the same address.
 
-Security: never in an issue; write to `suporte@arvisx.com.br` (see [`SECURITY.md`](SECURITY.md)).
+Security: never in an issue; write to `suporte@easyconnectcg.com.br` (see [`SECURITY.md`](SECURITY.md)).
 
 > This section used to point to an internal Discord whose invite lives in a private Notion — unreachable
 > precisely for whoever needed it most, who is the one coming from outside. It stays here as a reminder that

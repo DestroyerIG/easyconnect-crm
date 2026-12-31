@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { Sidebar } from "@/components/shell/Sidebar";
+import { MenuDoTopo } from "@/components/shell/MenuDoTopo";
 import { TopBar } from "@/components/shell/TopBar";
 import { BarraInferior } from "@/components/shell/BarraInferior";
 import { BarraDeProgressoNavegacao } from "@/components/shell/BarraDeProgressoNavegacao";
@@ -15,7 +15,6 @@ import { estiloDaReserva, useOcupacaoDoRodape } from "@/lib/ui/rodape-ocupado";
 import { CLASSE_DA_SECAO, classeDaSecao } from "@/lib/navigation/classes-estaveis";
 
 interface AppShellProps {
-  sidebarCollapsed: boolean;
   /**
    * A pessoa pode atender (agent+)? Vem do papel resolvido no layout, e não de
    * uma consulta desta casca.
@@ -28,7 +27,7 @@ interface AppShellProps {
   children: ReactNode;
 }
 
-export function AppShell({ sidebarCollapsed, podeAtender, children }: AppShellProps) {
+export function AppShell({ podeAtender, children }: AppShellProps) {
   useInboundMessageAlerts();
   useInboundCallAlerts();
   useCrmAlerts();
@@ -74,20 +73,10 @@ export function AppShell({ sidebarCollapsed, podeAtender, children }: AppShellPr
       topo ficam ACIMA da casca, e sem o desconto o documento media a tela
       mais a faixa — rolável justo quando o WhatsApp está desconectado.
     */
-    <div data-casca="raiz" className="flex min-h-[calc(100dvh-var(--faixas-de-cima,0px))] w-full overflow-x-clip bg-background">
+    <div data-casca="raiz" className="flex min-h-[calc(100dvh-var(--faixas-de-cima,0px))] w-full flex-col overflow-x-clip bg-background">
       <BarraDeProgressoNavegacao />
-      {/*
-        A coluna da barra tem a altura TODA da casca (item de flex esticado);
-        o `<aside>` dentro dela é sticky e mede uma tela. Com o fundo só no
-        aside, numa página longa a cor do menu acabava na altura da janela e
-        abaixo dela aparecia o fundo da página — no protótipo a coluna do
-        menu desce até o fim. Fundo e divisa descem pela coluna (a divisa é
-        sombra interna, para não somar 1px à largura de 236); a Aparência
-        (`data-casca="menu-coluna"`, `aparencia.css`) a deixa transparente.
-      */}
-      <div data-casca="menu-coluna" className="hidden bg-sidebar shadow-[inset_-1px_0_0_var(--color-sidebar-border)] lg:block">
-        <Sidebar collapsed={sidebarCollapsed} />
-      </div>
+      {/* O menu do computador, no alto. No celular navegam a `TopBar` e a `BarraInferior`. */}
+      <MenuDoTopo />
       {/*
         `min-w-0` é o que permite a coluna de conteúdo ENCOLHER. Um flex item
         nasce com `min-width: auto`, ou seja, nunca fica menor que o conteúdo —
@@ -101,21 +90,13 @@ export function AppShell({ sidebarCollapsed, podeAtender, children }: AppShellPr
         estoura 236px). Isolado ancestral por ancestral: é este o que decide.
       */}
       {/*
-        Sem `md:ml-*`: a barra voltou a ocupar lugar na linha (ver o comentário
-        em `Sidebar.tsx`), então o que sobra para esta coluna é exatamente o que
-        ela não usou. A margem existia para compensar uma barra `fixed`, e era a
-        SEGUNDA medida da mesma coisa — a que discordava e deixava a barra por
-        cima da lista.
-      */}
-      {/*
-        Protótipo aprovado ("Órbita"): o conteúdo fica sobre `--color-bg` (o
-        cinza da paleta), com os cartões em `--color-surface` por cima; o menu é
-        a coluna branca ao lado. A classe `folha` e o desconto `--folha-vao`
-        continuam (ver o fim de `app/globals.css`), com recuo zero.
+        O conteúdo fica sobre `--color-bg`, com os cartões em `--color-surface` por
+        cima. `flex-1` numa coluna com altura mínima de tela: ele ocupa o que o menu
+        não usou, sem segunda medida da altura do menu.
       */}
       <div
         data-casca="conteudo"
-        className="folha flex min-h-[calc(100dvh-var(--faixas-de-cima,0px)-var(--folha-vao,0px))] min-w-0 flex-1 flex-col bg-bg"
+        className="folha flex w-full min-w-0 flex-1 flex-col bg-bg"
       >
         <TopBar />
         {/*

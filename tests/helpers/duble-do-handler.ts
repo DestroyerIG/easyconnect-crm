@@ -670,7 +670,7 @@ export function criarDubleDoHandler(
         // o teste com um erro que não fala do comportamento sob teste.
         //
         // Duas formas de semear, uma por lado do merge com o upstream 1.141:
-        // `tokensDeApi` (ArvisX) são LINHAS, e os filtros da consulta SÃO
+        // `tokensDeApi` (EasyConnect) são LINHAS, e os filtros da consulta SÃO
         // aplicados — sem o filtro de organização, o nome do token de outra
         // organização chegaria à mensagem; `tokenName` (upstream, #5160) é o
         // `name` da linha que a consulta acha, sem filtro.

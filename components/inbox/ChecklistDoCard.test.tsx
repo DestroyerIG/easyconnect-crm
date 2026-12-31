@@ -103,10 +103,14 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+/** A seção nasce recolhida: abre como a pessoa abre. */
+const abrirSecao = async () => userEvent.click(await screen.findByRole("button", { name: /Checklist/ }));
+
 describe("ChecklistDoCard", () => {
   it("mostra no painel do card os mesmos itens e o mesmo progresso do card", async () => {
     render(<ChecklistDoCard leadId="l1" podeEditar />);
 
+    await abrirSecao();
     const lista = await screen.findByTestId("inbox-checklist-itens");
     const itens = within(lista).getAllByRole("listitem");
 
@@ -131,6 +135,7 @@ describe("ChecklistDoCard", () => {
 
   it("marcar no painel mostra na hora o estado que o CARD gravou, sem recarregar", async () => {
     render(<ChecklistDoCard leadId="l1" podeEditar />);
+    await abrirSecao();
     const lista = await screen.findByTestId("inbox-checklist-itens");
 
     await userEvent.click(within(lista).getAllByRole("checkbox")[1]!);
@@ -154,6 +159,7 @@ describe("ChecklistDoCard", () => {
 
   it("sem permissão de escrita o item não é clicável", async () => {
     render(<ChecklistDoCard leadId="l1" podeEditar={false} />);
+    await abrirSecao();
     const lista = await screen.findByTestId("inbox-checklist-itens");
     expect(within(lista).getAllByRole("checkbox")[1]!.hasAttribute("disabled")).toBe(true);
   });

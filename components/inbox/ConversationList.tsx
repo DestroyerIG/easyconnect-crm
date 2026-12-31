@@ -1,42 +1,54 @@
 "use client";
-import { ehAFila, esperaDaConversa } from "@/lib/inbox/comando-da-conversa";
-import { Fragment, useEffect, useMemo, useCallback } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { useT } from "@/hooks/i18n/useT";
-import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import type { InfiniteData, UseInfiniteQueryResult } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDepoisDeMontar } from "@/hooks/ui/useDepoisDeMontar";
-import { Check } from "@/lib/ui/icons";
-import { useChannelSessions } from "@/hooks/channels/useChannelSessions";
 import { useConversasComMencao } from "@/hooks/inbox/useConversasComMencao";
 import { desmarcarConversaMencionada } from "@/lib/notifications/mencao-na-lista";
-import { mesmoDiaDaLista, rotuloDoDiaDaLista } from "@/lib/inbox/dias-da-lista";
 
 import { useAutomaticoAtivo } from "@/hooks/ai/useAutomaticoAtivo";
 
 import { cn } from "@/lib/utils";
 
 import { ConversationListItem } from "./ConversationListItem";
-import type { InboxTab } from "./InboxFilters";
+import { agruparConversas, GRUPOS_DA_LISTA, type GrupoDaLista } from "@/lib/inbox/grupos-da-lista";
+import { Chip, ehForaDoDiaADia, type InboxTab } from "./InboxFilters";
 import { VazioDaAba } from "./VazioDaAba";
 import { EmptyInbox } from "@/components/empty";
 import { EmptyPorFiltro } from "./EmptyPorFiltro";
 import { filtrosAuxiliaresAtivos } from "@/lib/inbox/filtros-ativos";
 import { textoDaFalhaDaLista } from "@/lib/inbox/falha-da-lista";
-import { responsavelDoNegocioAExibir } from "@/lib/inbox/responsavel-do-negocio";
-import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
 import type {
   ConversationsFilters,
   ConversationWithContact,
 } from "@/hooks/inbox/useConversationsRealtime";
 
-/**
- * O rótulo de cada bloco da busca (#6569), no tom do separador de dia. Não é
- * `sticky`: o separador de dia do celular já é, e dois rótulos presos no topo
- * se sobreporiam.
- */
-const CABECALHO_DO_BLOCO = "px-4 pb-1 pt-3 text-xs font-medium text-text-muted";
+const CLASSE_DO_TITULO =
+  "flex min-h-8 items-center justify-between gap-3 px-4 pt-3 pb-1.5 font-display text-[17px] leading-tight font-semibold text-text";
+const CLASSE_DO_LINK =
+  "min-h-8 rounded-sm font-sans text-[14.5px] font-semibold text-cta-forte underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11";
+
+/** O nome e a explicação de cada recorte, no topo da lista. */
+const TITULOS: Record<Exclude<InboxTab, "all">, { nome: string; explica: string }> = {
+  unassigned: {
+    nome: "Na fila",
+    explica: "Precisam de uma pessoa e ninguém assumiu ainda. Quem espera há mais tempo vem primeiro.",
+  },
+  ai: { nome: "Com a IA", explica: "A IA está respondendo agora. Você pode assumir quando quiser." },
+  equipe: { nome: "Equipe", explica: "Um colega já é o responsável." },
+  mine: { nome: "Minhas", explica: "Atribuídas a você." },
+  closed: { nome: "Fechadas", explica: "Atendimento encerrado. A conversa continua guardada." },
+  archived: {
+    nome: "Arquivadas",
+    explica: "Saíram do trabalho do dia, mas nada foi apagado. Você pode reabrir.",
+  },
+  pessoal: {
+    nome: "Pessoal",
+    explica: "Contatos que você marcou como pessoais. Ficam fora do atendimento e só você vê.",
+  },
+};
 
 interface ListResponse {
   data: ConversationWithContact[];
@@ -83,18 +95,17 @@ interface Props {
    */
   onToqueLongoSelecao?: (id: string) => void;
   /**
-   * OBSOLETO na rodada de fidelidade (21/12/2026): marcar como exemplo para a
-   * IA saiu da linha e virou item do "…" do cabeçalho da conversa, como no
-   * protótipo. A linha só mostra o selo. Fica para não quebrar quem passa.
-   */
-  podeMarcarExemplo?: boolean;
-  /**
    * A aba aberta: decide o vazio do protótipo ("Ninguém esperando na fila",
    * "Nada em Arquivadas"…). Sem ela, o vazio genérico de antes.
    */
   aba?: InboxTab;
-  /** "Ver todas as conversas" do vazio: leva à aba Todas. */
-  onVerTodas?: () => void;
+  /** Trocar de recorte pelos títulos da lista ("Ver todas", "Voltar às abertas"). */
+  onAba?: (aba: InboxTab) => void;
+  /**
+   * Quantas há em cada grupo. A lista vem em páginas: quando o grupo tem mais do
+   * que o carregado, o título oferece "Ver todas" em vez de fingir que acabou.
+   */
+  contagens?: Partial<Record<GrupoDaLista, number>>;
   podeAgirNaLinha?: (id: string) => boolean;
   /** Botão direito na linha. Ver `ConversationListItem`. */
   onMarcarLeitura?: (id: string, naoLida: boolean) => void;
@@ -110,6 +121,8 @@ interface Props {
    * Deslizar a linha no celular (protótipo `mobile-novo`): Assumir, Lida e
    * Arquivar. Ausente = a linha não desliza.
    */
+  /** A ordem do grupo "Na fila". */
+  ordemDaFila?: "espera" | "recentes";
   onAcaoDoDeslize?: (id: string, acao: "assumir" | "lida" | "arquivar") => void;
 }
 
@@ -127,15 +140,16 @@ export function ConversationList({
   onSelecionarTodosVisiveis,
   onToqueLongoSelecao,
   aba,
-  onVerTodas,
+  onAba,
+  contagens,
   podeAgirNaLinha,
   onMarcarLeitura,
   modoSelecao = false,
+  ordemDaFila = "espera",
   idDeQuemOlha = null,
   onAcaoDoDeslize,
 }: Props) {
   const t = useT();
-  const localeDaData = useLocaleDeData();
   // #6512: a resposta da lista pode chegar DURANTE a hidratação (instalação
   // nova responde vazio quase imediatamente). O render do cliente então não
   // pode escolher entre esqueleto e lista/vazio lendo o cache: o HTML do
@@ -158,32 +172,9 @@ export function ConversationList({
     },
     [onSelect],
   );
-  // Só mostra POR ONDE a conversa entrou quando há mais de um número. Com um
-  // só, o rótulo seria a mesma palavra em toda linha — ruído que ensina o olho
-  // a ignorar a área onde vivem os avisos que importam.
-  //
-  // `?? []` e não `undefined`: enquanto a lista de canais carrega, o certo é
-  // NÃO mostrar. Mostrar e sumir depois é pior que aparecer um instante tarde.
-  const canais = useChannelSessions().data ?? [];
-  const maisDeUmCanal = canais.length > 1;
-
-  // Fila (G5-03): a lista já vem ordenada por tempo de espera (server), então a
-  // posição é o índice na lista visível. Só mostramos posição/espera nessa visão.
-  // A Fila deixou de mandar `assigned_to=unassigned` (agora pede `comando`), e
-  // sem esta linha a numeração "1º, 2º…" e o tempo de espera sumiriam da única
-  // visão em que servem para alguma coisa — sem erro nenhum, só sumiriam.
-  const isQueue = ehAFila(filters);
   // Uma leitura por lista, compartilhada por todas as linhas (react-query dedupa
   // com o cabeçalho, que faz a mesma pergunta).
   const automaticoDaOrg = useAutomaticoAtivo();
-
-  /**
-   * O "exemplo para a IA" (#3006) mora AQUI, uma vez por lista — e não em cada
-   * linha. A mutação é a mesma para todas as linhas, e a linha é renderizada
-   * sem `QueryClientProvider` em vários testes do repo: um hook por linha
-   * derrubaria todos com "No QueryClient set". Mesma razão do `automaticoDaOrg`
-   * logo acima.
-   */
 
   // Sem filtro de cliente: TODO filtro é parâmetro do schema e roda no banco.
   // `clientFilter` era o mecanismo que permitia um filtro existir fora do contrato
@@ -208,56 +199,45 @@ export function ConversationList({
     const jaNosContatos = new Set(contatos.map((c) => c.id));
     return daLista.filter((c) => !jaNosContatos.has(c.id));
   }, [contatos, daLista]);
-  /** O que está na tela, na ordem da tela: navegação, seleção e vazio leem isto. */
-  const items = useMemo(() => [...contatos, ...mensagens], [contatos, mensagens]);
   const emBlocos = Boolean(contatosDaBusca);
 
-  // O RESPONSÁVEL DO NEGÓCIO (9846): a lista de membros só é lida quando alguma
-  // linha da página tem o que mostrar, e uma vez para a página inteira (a mesma
-  // lista de nomes da faixa da carteira).
-  const algumResponsavelDoNegocio = items.some((i) => responsavelDoNegocioAExibir(i) !== null);
-  const membros = useAssignableMembers(algumResponsavelDoNegocio);
-  const nomeDoMembro = useMemo(
-    () => new Map((membros.data ?? []).map((m) => [m.user_id, m.full_name ?? ""] as const)),
-    [membros.data],
+  // "Equipe" pode ser vista por colega. O nome escolhido vale só para o recorte.
+  const [quem, setQuem] = useState<string | null>(null);
+  const nomes = useMemo(
+    () =>
+      aba === "equipe"
+        ? [...new Set(mensagens.map((c) => c.assigned_to_user_name?.trim()).filter((n): n is string => !!n))].sort(
+            (a, b) => a.localeCompare(b),
+          )
+        : [],
+    [aba, mensagens],
   );
+  const quemVale = quem !== null && nomes.includes(quem) ? quem : null;
+
+  /** As abertas, nos mesmos quatro grupos da fita. Com busca, a ordem é a da busca. */
+  const grupos = useMemo(
+    () =>
+      aba === "all" && !emBlocos
+        ? agruparConversas(mensagens, idDeQuemOlha, automaticoDaOrg.data, ordemDaFila)
+        : null,
+    [aba, emBlocos, mensagens, idDeQuemOlha, automaticoDaOrg.data, ordemDaFila],
+  );
+  const corridas = useMemo(
+    () =>
+      grupos
+        ? GRUPOS_DA_LISTA.flatMap((g) => grupos[g])
+        : quemVale
+          ? mensagens.filter((c) => c.assigned_to_user_name?.trim() === quemVale)
+          : mensagens,
+    [grupos, mensagens, quemVale],
+  );
+  /** O que está na tela, na ordem da tela: navegação, seleção e vazio leem isto. */
+  const items = useMemo(() => [...contatos, ...corridas], [contatos, corridas]);
 
   // Notify parent of currently-visible IDs (for j/k nav). Must use effect
   // (not render-time call) — invoking onVisibleChange during render triggers
   // setState in InboxLayout from inside ConversationList's render phase,
   // which React 19 forbids.
-
-  /**
-   * O badge de atendente só entra quando DISCRIMINA — mesma regra do badge de
-   * canal, e pelo mesmo motivo escrito lá: rótulo que se repete em toda linha
-   * ensina o olho a ignorar a área onde vivem os avisos que importam.
-   *
-   * Medido nas abas: "Fila" pede `comando=aguardando` (nenhuma linha tem dono —
-   * a régua põe quem tem dono em `humano`), "Minhas" filtra `assigned_to=me`
-   * (todas têm o MESMO) e "Automático" pede `comando=automatico` (também sem
-   * dono, pela mesma razão). Sobram "Todas" e "Fechadas" — e mesmo nelas, só
-   * vale se a página realmente tiver mais de um dono distinto.
-   *
-   * O `filters.comando` entrou junto com as abas novas: sem ele, a Fila voltaria
-   * a repetir o mesmo selo de atendente em cada uma das linhas.
-   */
-  const mostrarAtendente = useMemo(() => {
-    if (filters.assigned_to) return false;
-    if (filters.comando && !filters.comando.includes("humano")) return false;
-    const donos = new Set(
-      items.map((i) => i.assigned_to_user_id).filter((id): id is string => Boolean(id)),
-    );
-    return donos.size > 1;
-  }, [filters.assigned_to, filters.comando, items]);
-
-  /**
-   * O ícone de robô, mesma regra dos dois badges acima: só entra quando
-   * DISCRIMINA. A aba "Automático" pede `comando=["automatico"]` — toda linha
-   * já é robô, e repetir o ícone em cada uma vira ruído. Nas outras abas a
-   * lista é mista (ou pode ser), então o ícone segue dizendo algo.
-   */
-  const mostrarAutomatico =
-    !(filters.comando?.length === 1 && filters.comando[0] === "automatico");
 
   useEffect(() => {
     if (onVisibleChange) onVisibleChange(items.map((i) => i.id));
@@ -332,22 +312,49 @@ export function ConversationList({
   // mensagens vao aparecer. Este e o unico caso que ainda sai por `return`
   // precoce, porque aqui nao ha pagina seguinte a alcancar.
   const filtrosAtivos = filtrosAuxiliaresAtivos(filters);
+  const titulo =
+    aba && aba !== "all" ? (
+      <div data-testid="titulo-do-recorte">
+        <h2 className={CLASSE_DO_TITULO}>
+          {t(TITULOS[aba].nome)}
+          {onAba && (
+            <button type="button" className={CLASSE_DO_LINK} onClick={() => onAba("all")}>
+              {ehForaDoDiaADia(aba) ? t("Voltar às abertas") : t("Ver todas")}
+            </button>
+          )}
+        </h2>
+        <p className="px-4 pb-2.5 text-[14.5px] leading-[1.4] text-text-muted">{t(TITULOS[aba].explica)}</p>
+        {nomes.length > 1 && (
+          <div role="group" aria-label={t("Responsável")} className="flex flex-wrap gap-1.5 px-3.5 pb-2.5">
+            <Chip ligado={quemVale === null} onClick={() => setQuem(null)}>
+              {t("Todos")}
+            </Chip>
+            {nomes.map((nome) => (
+              <Chip key={nome} ligado={quemVale === nome} onClick={() => setQuem(nome)}>
+                {nome}
+              </Chip>
+            ))}
+          </div>
+        )}
+      </div>
+    ) : null;
+
   if (items.length === 0 && filtrosAtivos.length === 0) {
     return (
-      <div className={cn("flex h-full justify-center", aba ? "items-start" : "items-center p-6")}>
-        {aba ? <VazioDaAba aba={aba} onVerTodas={onVerTodas} /> : <EmptyInbox />}
+      <div className={cn(aba ? "h-full overflow-y-auto" : "flex h-full items-center justify-center p-6")}>
+        {titulo}
+        {aba ? <VazioDaAba aba={aba} /> : <EmptyInbox />}
       </div>
     );
   }
 
-  /**
-   * Uma linha da lista. Os dois blocos da busca (#6569) desenham pelo MESMO
-   * cartão; só a posição na Fila é do bloco de baixo.
-   */
-  const linha = (c: ConversationWithContact, posicaoNaFila: number | undefined) => {
+  const linha = (c: ConversationWithContact) => {
+    // Uma linha que a pessoa não pode mais agir fica na tela sem prévia e sem
+    // gestos até a lista se atualizar.
     const podeAgir = podeAgirNaLinha?.(c.id) ?? true;
     return (
       <ConversationListItem
+        key={c.id}
         conversation={c}
         agora={agora}
         ocultarPrevia={!podeAgir}
@@ -355,27 +362,16 @@ export function ConversationList({
         onSelect={abrirConversa}
         mencionado={mencionadas.has(c.id)}
         termoDaBusca={filters.search ?? ""}
-        queuePosition={posicaoNaFila}
-        mostrarCanal={maisDeUmCanal}
-        mostrarAtendente={mostrarAtendente}
-        nomeDoResponsavelDoNegocio={(() => {
-          const id = responsavelDoNegocioAExibir(c);
-          return id ? (nomeDoMembro.get(id) ?? null) : null;
-        })()}
-        mostrarAutomatico={mostrarAutomatico}
         automaticoDaOrg={automaticoDaOrg.data}
         selecionado={selecionados?.has(c.id)}
         onAlternarSelecao={podeAgir ? onAlternarSelecao : undefined}
         onMarcarLeitura={podeAgir ? onMarcarLeitura : undefined}
         onToqueLongo={podeAgir ? onToqueLongoSelecao : undefined}
-        // "Selecionar várias" liga o modo sem marcar nada: o toque já
-        // marca em vez de abrir, como depois do toque longo.
         emModoSelecao={modoSelecao || (!!selecionados && selecionados.size > 0)}
         idDeQuemOlha={idDeQuemOlha}
         acoesDoDeslize={
           podeAgir && onAcaoDoDeslize
             ? {
-                // "Assumir" só onde a conversa não é de quem olha (`.row-act--take`).
                 assumir:
                   c.assigned_to_user_id && c.assigned_to_user_id === idDeQuemOlha
                     ? undefined
@@ -427,21 +423,15 @@ export function ConversationList({
           </Button>
         </div>
       )}
-      {/* A folga do botão flutuante "Nova conversa" (#5465) fica no FIM do
-          conteúdo que rola, e não no contêiner da coluna — lá ela virava uma
-          faixa fixa em branco acima da barra de baixo (#5583). Os 64px somam
-          a área segura do rodapé: o botão já se afasta por
-          `env(safe-area-inset-bottom)` e a barra medida por
-          `--rodape-ocupado` também a inclui, então sem essa soma o último
-          cartão ficava sob o botão em iPhone de tela cheia. */}
       <div
         // `data-selecionando`: com alguma conversa marcada, as caixas de todos
         // os cartões ficam à vista (#5472, "ou no modo seleção").
         data-selecionando={
           modoSelecao || (selecionados && selecionados.size > 0) ? "" : undefined
         }
-        className="group/lista flex-1 overflow-y-auto max-md:pb-[calc(4rem_+_env(safe-area-inset-bottom,0px))]"
+        className="group/lista flex-1 overflow-y-auto pb-4"
       >
+        {titulo}
         {/* Vazio por FILTRO: fica DENTRO do return, nunca como `return` precoce —
             e por isso o bloco do `hasNextPage` abaixo continua sendo alcancado. */}
         {items.length === 0 && filtrosAtivos.length > 0 && (
@@ -459,62 +449,28 @@ export function ConversationList({
             {t("Só entram na inbox os grupos ligados em Conexões › Grupos, e cada um aparece aqui a partir da primeira mensagem recebida depois de ligar (o histórico anterior não entra).")}
           </p>
         )}
-        {/* Cabeça da seleção em lote (#2484, F1): marca de uma vez tudo o que
-            está na tela. Some com a lista vazia — oferecer "selecionar todas"
-            quando não há nenhuma é botão de mentira. */}
+        {/* Marca de uma vez tudo o que está na tela. Só existe no modo seleção. */}
         {onAlternarSelecao && items.length > 0 && (
-          <div
-            // A linha fixa em cima de toda a lista era o segundo peso de
-            // formulário da coluna (#5472). No desenho aprovado ela só EXISTE
-            // no modo seleção (`data-selecionando`): quem o liga é "Selecionar
-            // várias" no cabeçalho, o toque longo no celular (#5589) ou a
-            // primeira caixa marcada — a caixa de cada cartão continua
-            // alcançável por ponteiro e por Tab. Fora do modo ela não ocupa a
-            // faixa vazia de 29px entre o cabeçalho e a primeira conversa. O
-            // tablet (`md:` com toque, sem hover) segue vendo-a sempre, como o
-            // #5472 pediu; a opacidade é a régua de antes para quando ela existe.
-            className="hidden items-center gap-2 border-b border-border/70 px-3 py-1.5 opacity-0 transition-opacity group-data-[selecionando]/lista:flex md:pointer-coarse:flex focus-within:opacity-100 group-hover/lista:opacity-100 md:pointer-coarse:opacity-100 group-data-[selecionando]/lista:opacity-100"
-          >
+          <div className="hidden px-4 pt-1 group-data-[selecionando]/lista:block">
             <button
               type="button"
               role="checkbox"
-              aria-checked={
-                selecionados
-                  ? items.every((c) => selecionados.has(c.id))
-                  : false
-              }
+              aria-checked={selecionados ? items.every((c) => selecionados.has(c.id)) : false}
               aria-label={t("Selecionar todas as conversas visíveis")}
-              title={t("Selecionar todas")}
               data-testid="selecionar-todas-visiveis"
               onClick={onSelecionarTodosVisiveis}
-              className="ds-alvo-44-na-selecao flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-muted-foreground bg-background transition-colors hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+              className={cn(CLASSE_DO_LINK, "ds-alvo-44-na-selecao")}
             >
-              {selecionados && items.every((c) => selecionados.has(c.id)) && (
-                <Check size={12} weight="bold" aria-hidden />
-              )}
+              {t("Selecionar todas")}
             </button>
-            <span className="text-xs text-text-muted">{t("Selecionar todas")}</span>
-          </div>
-        )}
-        {/* `.list__section` do protótipo `mobile-novo`: na Fila, em ordem de
-            espera, o celular diz o que a lista é antes da primeira conversa. */}
-        {isQueue && filters.ordem_fila !== "recentes" && items.length > 0 && (
-          <div
-            data-testid="secao-da-fila"
-            className="flex justify-between px-4 pt-3.5 pb-1.5 font-mono text-[12px] leading-none font-semibold tracking-[0.04em] text-text-subtle uppercase md:hidden"
-          >
-            <span>{t("Precisa de você")}</span>
-            <span>{t("ordem de chegada")}</span>
           </div>
         )}
         {emBlocos && contatos.length > 0 && (
-          <h3 data-testid="busca-bloco-contatos" className={CABECALHO_DO_BLOCO}>
+          <h3 data-testid="busca-bloco-contatos" className={CLASSE_DO_TITULO}>
             {t("Contatos")}
           </h3>
         )}
-        {contatos.map((c) => (
-          <Fragment key={c.id}>{linha(c, undefined)}</Fragment>
-        ))}
+        {contatos.map(linha)}
         {contatosDaBusca?.hasNextPage && (
           <div className="flex justify-center p-3">
             <Button
@@ -527,60 +483,41 @@ export function ConversationList({
             </Button>
           </div>
         )}
-        {emBlocos && contatos.length > 0 && mensagens.length > 0 && (
-          <h3 data-testid="busca-bloco-mensagens" className={CABECALHO_DO_BLOCO}>
+        {emBlocos && contatos.length > 0 && corridas.length > 0 && (
+          <h3 data-testid="busca-bloco-mensagens" className={CLASSE_DO_TITULO}>
             {t("Mensagens")}
           </h3>
         )}
-        {mensagens.map((c, i) => {
-          /**
-           * O SEPARADOR DE DIA (#5589) entra ANTES do primeiro cartão de cada
-           * dia — e só abaixo do `md`. O computador já tem a hora na linha e
-           * não ganha a faixa: a fatia é do celular, por decisão da issue.
-           *
-           * O dia é o da MESMA régua que ordena a lista: na Fila, a espera
-           * (`awaiting_since`, ordem do handler); nas demais, `last_message_at`.
-           * Agrupar a Fila pela última mensagem repetiria "Hoje"/"Ontem"
-           * intercalados, porque ela não está ordenada por essa coluna.
-           */
-          const diaDaOrdem = (x: ConversationWithContact) =>
-            isQueue ? esperaDaConversa(x) : x.last_message_at;
-          const diaDaLinha = diaDaOrdem(c);
-          const anterior = mensagens[i - 1];
-          const abreOutroDia = !mesmoDiaDaLista(diaDaLinha, anterior ? diaDaOrdem(anterior) : undefined);
-          return (
-            <Fragment key={c.id}>
-              {abreOutroDia && (
-                <div
-                  data-testid={`separador-de-dia-${c.id}`}
-                  className="sticky top-0 z-10 bg-surface/95 px-4 py-1 text-xs font-medium text-text-muted md:hidden"
-                >
-                  {rotuloDoDiaDaLista(diaDaLinha, localeDaData, undefined, t)}
-                </div>
-              )}
-              {/* Na ordem "Mais recentes" o índice não é a posição na fila: o
-                  número "1º" diria que quem acabou de chegar é o próximo a ser atendido. */}
-              {linha(c, isQueue && filters.ordem_fila !== "recentes" ? i + 1 : undefined)}
-            </Fragment>
-          );
-        })}
-        {(q.hasNextPage || items.length > 0) && (
-          // O fim da lista do protótipo: um botão discreto, centrado, com 12px
-          // de respiro — "Carregar mais conversas". Sempre no fim da lista,
-          // como no protótipo; sem mais páginas ele fica desligado.
+        {grupos
+          ? GRUPOS_DA_LISTA.map((g) => {
+              const doGrupo = grupos[g];
+              const faltam = (contagens?.[g] ?? 0) > doGrupo.length;
+              if (doGrupo.length === 0 && !faltam) return null;
+              return (
+                <Fragment key={g}>
+                  <h2 className={CLASSE_DO_TITULO} data-testid={`grupo-${g}`}>
+                    {t(TITULOS[g].nome)}
+                    {faltam && onAba && (
+                      <button type="button" className={CLASSE_DO_LINK} onClick={() => onAba(g)}>
+                        {t("Ver todas")}
+                      </button>
+                    )}
+                  </h2>
+                  {doGrupo.map(linha)}
+                </Fragment>
+              );
+            })
+          : corridas.map(linha)}
+        {q.hasNextPage && (
           <div className="flex justify-center p-3">
             <Button
               size="sm"
-              variant="ghost"
-              // Sem mais páginas o botão fica com a cara do protótipo e só
-              // não faz nada (`aria-disabled`): o `disabled` apagava o texto.
-              className="font-semibold text-text aria-disabled:cursor-default"
+              variant="outline"
               data-testid="carregar-mais-conversas"
               onClick={() => {
-                if (q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage();
+                if (!q.isFetchingNextPage) void q.fetchNextPage();
               }}
-              aria-disabled={q.isFetchingNextPage || !q.hasNextPage}
-              title={q.hasNextPage ? undefined : t("Todas as conversas desta aba já estão na lista.")}
+              aria-disabled={q.isFetchingNextPage}
             >
               {q.isFetchingNextPage ? t("Carregando…") : t("Carregar mais conversas")}
             </Button>

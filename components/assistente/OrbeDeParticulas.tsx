@@ -78,7 +78,7 @@ export function OrbeDeParticulas({ estado, className }: { estado: EstadoDoOrbe; 
         canvas.height = px;
       }
       const estilo = getComputedStyle(canvas);
-      const corA = estilo.color || "#2E9B6E";
+      const corA = estilo.color || "#0b34e0";
       const corB = estilo.getPropertyValue("--color-text-muted").trim() || corA;
       const t = ms / 1000;
       const ritmo = RITMO[estadoAtual.current];

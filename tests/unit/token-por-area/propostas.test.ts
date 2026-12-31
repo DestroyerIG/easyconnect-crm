@@ -251,7 +251,7 @@ function trocarItensAtomicamente(args: Record<string, unknown>) {
 }
 
 function novoFalso() {
-  // ArvisX (migration 9815): a edição da proposta grava campos, CAS da revisão e
+  // EasyConnect (migration 9815): a edição da proposta grava campos, CAS da revisão e
   // itens numa transação só, pela RPC `fn_proposta_gravar_edicao`
   // (`lib/propostas/gravar-edicao.ts`). O dublê faz o mesmo nas linhas do falso:
   // sem linha da organização, nessa revisão e em rascunho, devolve nulo (409).

@@ -23,7 +23,7 @@ export function AdicionarPessoaComContato({ empresaId, aberto, onAbertoChange, o
     <Dialog open={aberto} onOpenChange={(a) => (a || !salvando) && onAbertoChange(a)}>
       <DialogContent onEscapeKeyDown={(e) => salvando && e.preventDefault()}>
         <DialogHeader>
-          <DialogTitle>{t("Adicionar pessoa com contato")}</DialogTitle>
+          <DialogTitle>{t("Cadastrar pessoa com telefone")}</DialogTitle>
         </DialogHeader>
         {/* Monta só aberto: o estado (campos, erro) morre ao fechar. */}
         <FormPessoaComContato

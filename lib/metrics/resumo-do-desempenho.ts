@@ -1,6 +1,6 @@
 /**
  * A FILEIRA DE 4 CARTÕES do Desempenho (protótipo
- * `docs/arvisx/prototipo/ads-desempenho`): Ganhos, Perdidos, Ganhos x perdidos
+ * `docs/easyconnect/prototipo/ads-desempenho`): Ganhos, Perdidos, Ganhos x perdidos
  * e Conversas.
  *
  * É a SOMA da tabela "Performance por atendente" que a tela já recebeu — as

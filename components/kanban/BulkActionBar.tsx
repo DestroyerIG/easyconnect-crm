@@ -3,8 +3,10 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useT } from "@/hooks/i18n/useT";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { PontoDaEtiqueta } from "@/components/tags/PontoDaEtiqueta";
+import { CAMPO } from "@/components/tela/Campo";
+import { EscolhaNaJanela } from "@/components/tela/EscolhaNaJanela";
+import { BOTAO_MAIS, TopoDaTela } from "@/components/tela/TopoDaTela";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,6 +15,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { DotsThree } from "@/lib/ui/icons";
 import {
   Dialog,
   DialogContent,
@@ -23,45 +26,24 @@ import {
 } from "@/components/ui/dialog";
 import { useActiveOrg, useUser } from "@/hooks/auth/AuthProvider";
 import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
-import { useIdioma } from "@/lib/i18n/IdiomaProvider";
-import type { Idioma } from "@/lib/i18n/idiomas";
 import { apiClient } from "@/lib/api/client";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { useBulkAction } from "@/hooks/kanban/useBulkAction";
-import { resolveVocabulary } from "@/lib/kanban/vocabulary";
 import { filtrarEtiquetas } from "@/lib/kanban/filtrar-etiquetas";
-import type { PipelineVocabulary, Stage } from "@/lib/kanban/types";
+import type { Stage } from "@/lib/kanban/types";
 import { LoseLeadDialog } from "./LoseLeadDialog";
 import { LevarLoteParaOutroFunilDialog } from "./LevarLoteParaOutroFunilDialog";
 import { InscreverEmFollowupEmLote } from "./InscreverEmFollowupEmLote";
 import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
 
-/**
- * O substantivo do funil é um RÓTULO: sozinho na tela ele vem capitalizado
- * ("Negócio", "Negocio"), e é assim que está no dicionário. No MEIO de uma
- * frase o espanhol não capitaliza substantivo comum — "1 Negocio seleccionado"
- * está errado (#5232), e a barra monta a frase colando o rótulo no meio.
- *
- * Só a PRIMEIRA letra desce, e só fora do pt-BR: em português a tela continua
- * exatamente a de hoje ("1 Negócio selecionado"), porque traduzir não pode
- * mudar o produto de quem já usa (a regra do guarda de i18n). Palavra livre do
- * funil que já venha em minúscula ("pedido") passa intacta.
- */
-function noMeioDaFrase(texto: string, idioma: Idioma): string {
-  if (idioma === "pt-BR" || texto === "") return texto;
-  return texto.charAt(0).toLocaleLowerCase(idioma) + texto.slice(1);
-}
-
 interface BulkActionBarProps {
   selectedIds: string[];
   stages: Stage[];
   pipelineId: string;
-  /**
-   * Como ESTE funil chama o que está nos cards. Vem de `crm_pipelines.vocabulary`
-   * — é o pilar que faz o mesmo código servir e-commerce, clínica e imobiliária
-   * trocando só as palavras. Sem isto a barra dizia "lead" para todo mundo.
-   */
-  vocabulary?: PipelineVocabulary | null;
+  /** A soma do que está marcado, já escrita: "R$ 6.840". */
+  total?: string;
+  /** Modo de escolher vários ligado: a barra aparece mesmo antes do primeiro cartão. */
+  emSelecao?: boolean;
   /**
    * Tags dos leads do quadro — sem isto o menu só oferecia "nova tag" (#852).
    *
@@ -77,24 +59,29 @@ interface BulkActionBarProps {
   tituloDe?: (leadId: string) => string | undefined;
 }
 
+type Janela = "mover" | "responsavel" | "etiqueta" | "retomada" | "outro-funil" | "perdidos" | "excluir";
+
+/**
+ * O topo do funil enquanto há cartões marcados: quantos são, quanto somam e o que
+ * dá para fazer com todos de uma vez.
+ */
 export function BulkActionBar({
   selectedIds,
   stages,
   pipelineId,
-  vocabulary,
+  total,
+  emSelecao = false,
   tagsExistentes,
   onClear,
   tituloDe,
 }: BulkActionBarProps) {
-  const [outroFunilOpen, setOutroFunilOpen] = useState(false);
+  const [janela, setJanela] = useState<Janela | null>(null);
+  const fechar = () => setJanela(null);
   const t = useT();
-  const idioma = useIdioma();
   const user = useUser();
   const activeOrg = useActiveOrg();
-  const vocab = resolveVocabulary(vocabulary);
   const bulk = useBulkAction(pipelineId);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [loseOpen, setLoseOpen] = useState(false);
+  const confirmDelete = janela === "excluir";
   const [tagInput, setTagInput] = useState("");
   // D10: só olha propostas quando a confirmação de excluir abre, e no máximo
   // 50 negócios (o mesmo teto que a rota em lote já aplica por chamada) — um
@@ -148,32 +135,29 @@ export function BulkActionBar({
     user.is_platform_admin || (activeOrg && ROLE_RANK[activeOrg.role] >= ROLE_RANK.agent),
   );
 
-  // Esc to clear selection
+  const visivel = selectedIds.length > 0 || emSelecao;
+  // Esc sai da seleção. Com uma janela aberta, o Esc é dela: limpar a seleção
+  // desmontaria a janela no meio do lote, e quem ficou de fora sumiria sem ser lido.
   useEffect(() => {
-    // Com "levar para outro funil" aberto, o Esc é do diálogo: limpar a
-    // seleção desmontaria a barra (e o diálogo) no meio do lote, e o
-    // resultado — quem foi recusado e por quê — sumiria sem ser lido.
-    if (selectedIds.length === 0 || outroFunilOpen) return;
+    if (!visivel || janela !== null) return;
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClear();
+      if (e.key === "Escape" && !e.defaultPrevented) onClear();
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [selectedIds.length, onClear, outroFunilOpen]);
+  }, [visivel, onClear, janela]);
 
-  if (selectedIds.length === 0) return null;
+  if (!visivel) return null;
 
-  // O substantivo do funil só entra no SINGULAR. Plural de palavra livre é
-  // heurística que erra ("Negociação" → "Negociaçãos"), e a contagem já diz
-  // tudo que o plural diria: "12 selecionados" não fica pior que "12 Pacientes
-  // selecionados", e nunca fica errado.
-  // O card é o NEGÓCIO (`vocab.deal`: "Pedido" no e-commerce), não a pessoa
-  // (`vocab.lead`: "Cliente") — o resto do funil já chama o card de negócio (#3811).
-  // No meio da frase ele desce a inicial fora do pt-BR (#5232).
-  const rotuloDaContagem =
-    selectedIds.length === 1
-      ? `1 ${noMeioDaFrase(t(vocab.deal), idioma)} ${t("selecionado")}`
-      : `${selectedIds.length} ${t("selecionados")}`;
+  const n = selectedIds.length;
+  const titulo =
+    n === 0
+      ? t("Vários negócios de uma vez")
+      : n === 1
+        ? t("1 negócio selecionado")
+        : t("{n} negócios selecionados").replace("{n}", String(n));
+  const comQuantos = (um: string, varios: string) => (n === 1 ? um : varios.replace("{n}", String(n)));
+  const etapaDePerda = stages.find((s) => s.is_lost) ?? null;
 
   const runMove = (stageId: string) => {
     bulk.mutate(
@@ -202,7 +186,7 @@ export function BulkActionBar({
           toast.success(
             ownerId === null
               ? `${n} ${t(n > 1 ? "ficaram sem responsável." : "ficou sem responsável.")}`
-              : `${n} ${t(n > 1 ? "atribuídos." : "atribuído.")}`,
+              : `${n} ${t(n > 1 ? "trocaram de responsável." : "trocou de responsável.")}`,
           );
           onClear();
         },
@@ -229,25 +213,15 @@ export function BulkActionBar({
       { action: "delete", lead_ids: selectedIds, params: {} },
       {
         onSuccess: () => {
-          setConfirmDelete(false);
+          fechar();
           onClear();
         },
       },
     );
   };
 
-  // F2 (#2484): "Marcar como perdido" em lote = mover para a etapa de PERDA do
-  // funil com UM motivo único, pela `leads/bulk` que já decide o motivo (#917,
-  // ação `move`, `params.lost_reason`). Nada de rota nova: o diálogo de motivo é
-  // o MESMO do card (`LoseLeadDialog`) e a escrita é a rota que já existe.
-  //
-  // A ação só existe onde o funil TEM etapa de perda: sem ela o lote cairia em
-  // `pipeline_no_lost_stage`/404 depois do clique. O card tem a mesma ação
-  // porque o funil dele sempre tem a etapa (o `lose` a procura no servidor);
-  // aqui ela não é garantida pela tela, então o gatilho é condicionado — o
-  // `stages` que a barra já recebe diz quem é.
-  const etapaDePerda = stages.find((s) => s.is_lost) ?? null;
-
+  // "Marcar como perdidos" = mover para a etapa de perda com UM motivo, pela mesma rota
+  // do lote. Só existe onde o funil tem essa etapa.
   const runLose = async (motivo: string) => {
     if (!etapaDePerda) return;
     const res = await bulk.mutateAsync({
@@ -262,212 +236,199 @@ export function BulkActionBar({
 
   return (
     <>
-      {/* `w-fit` sozinho não tinha teto: seis itens (rótulo + 5 ações) numa
-          linha só passavam da largura da tela em qualquer smartphone e essa
-          barra `sticky` virava scroll horizontal da PÁGINA inteira — a barra
-          é `mx-auto`, então o excesso ficava invisível dos dois lados, não só
-          cortado. `max-w-[calc(100vw-2rem)]` + `flex-wrap` deixam a barra
-          quebrar em linhas em vez de vazar. */}
-      <div
-        data-lote-selecionados={selectedIds.length}
-        className="sticky bottom-4 z-30 mx-auto flex w-fit max-w-[calc(100vw-2rem)] flex-wrap items-center justify-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 shadow-md"
-      >
-        <span className="text-sm font-medium">{rotuloDaContagem}</span>
-
-        {podeEscreverEmLote && (
-          <>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="sm" variant="outline" disabled={bulk.isPending}>
-                  {t("Mover para…")}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start">
-                <DropdownMenuLabel>{t("Etapa")}</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                {stages.map((s) => (
-                  <DropdownMenuItem key={s.id} onClick={() => runMove(s.id)}>
-                    {s.name}
-                  </DropdownMenuItem>
-                ))}
-                {/* Outro FUNIL fica no mesmo menu: é a mesma pergunta ("para
-                    onde vai?"), e quem procura não precisa achar um segundo botão. */}
-                {/* "Outro funil…" fica sob o MESMO gate da escrita em lote —
-                    a rota trata toda ação que não é `assign` como `agent`+
-                    (#5024, #5232): para o `viewer` nem o menu existe. */}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  data-testid="lote-outro-funil"
-                  onClick={() => setOutroFunilOpen(true)}
-                >
-                  {t("Outro funil…")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            {/* Extraído do PR #418 (@clinicacentrodosorrisosc-code): a lista de
-                atendentes. Antes só dava para atribuir a SI MESMO, e "redistribuir
-                a carteira" — o caso que faz a ação em lote existir — era o único
-                que a barra não atendia.
-                Gate PRÓPRIO, e mais estreito: `assign` é ≥manager, então ele fica
-                dentro do de escrita (`agent`+) e o `agent` não o vê. */}
-            {podeAtribuir && (
+      <div data-lote-selecionados={n}>
+        <TopoDaTela
+          titulo={titulo}
+          frase={
+            n === 0
+              ? t("Marque os cartões e escolha o que fazer.")
+              : total
+                ? t("{valor} no total.").replace("{valor}", total)
+                : undefined
+          }
+        >
+          <Button variant="outline" onClick={onClear}>
+            {n === 0 ? t("Cancelar") : t("Limpar")}
+          </Button>
+          {podeEscreverEmLote && n > 0 && (
+            <>
+              <Button onClick={() => setJanela("mover")} disabled={bulk.isPending} data-testid="lote-mover">
+                {t("Mover")}
+              </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button size="sm" variant="outline" disabled={bulk.isPending}>
-                    {t("Responsável…")}
-                  </Button>
+                  <button
+                    type="button"
+                    data-so-icone=""
+                    data-testid="lote-mais-acoes"
+                    aria-label={t("Mais ações dos selecionados")}
+                    disabled={bulk.isPending}
+                    className={BOTAO_MAIS}
+                  >
+                    <DotsThree size={22} weight="bold" aria-hidden />
+                  </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
-                  <DropdownMenuItem onClick={() => runAssign(user.id)}>{t("Eu")}</DropdownMenuItem>
-                  {(members ?? [])
-                    .filter((m) => m.user_id !== user.id)
-                    .map((m) => (
-                      <DropdownMenuItem key={m.user_id} onClick={() => runAssign(m.user_id)}>
-                        {rotuloDoMembro(m, t)}
-                      </DropdownMenuItem>
-                    ))}
+                <DropdownMenuContent align="end">
+                  <DropdownMenuLabel>{t("Selecionados")}</DropdownMenuLabel>
+                  {/* Trocar responsável e retomada são de manager para cima na rota. */}
+                  {podeAtribuir && (
+                    <DropdownMenuItem data-testid="lote-responsavel" onClick={() => setJanela("responsavel")}>
+                      {t("Trocar responsável")}
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem data-testid="lote-etiquetar" onClick={() => setJanela("etiqueta")}>
+                    {t("Etiquetar")}
+                  </DropdownMenuItem>
+                  {podeAtribuir && (
+                    <DropdownMenuItem data-testid="lote-inscrever-followup" onClick={() => setJanela("retomada")}>
+                      {t("Colocar em uma retomada")}
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem data-testid="lote-outro-funil" onClick={() => setJanela("outro-funil")}>
+                    {t("Levar para outro funil")}
+                  </DropdownMenuItem>
+                  {etapaDePerda && (
+                    <DropdownMenuItem data-testid="lote-perdidos" onClick={() => setJanela("perdidos")}>
+                      {t("Marcar como perdidos")}
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => runAssign(null)}>
-                    {t("Remover responsável")}
+                  <DropdownMenuItem
+                    data-testid="lote-excluir"
+                    className="text-error-fg focus:text-error-fg"
+                    onClick={() => setJanela("excluir")}
+                  >
+                    {t("Excluir")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-            )}
-
-            {/* #5411: a rota do lote existia sem chamador. Fica sob o MESMO gate
-                do `requireRole("manager")` dela — `podeAtribuir` é ≥manager, e
-                mostrá-la a um `agent` prometeria um 403. */}
-            {podeAtribuir && (
-              <InscreverEmFollowupEmLote
-                selectedIds={selectedIds}
-                onConcluir={onClear}
-                tituloDe={tituloDe}
-              />
-            )}
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="sm" variant="outline" disabled={bulk.isPending}>
-                  Tag…
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start">
-                <div className="flex items-center gap-2 p-2">
-                  <Input
-                    value={tagInput}
-                    onChange={(e) => setTagInput(e.target.value)}
-                    placeholder={t("nova tag")}
-                    className="h-8 w-40"
-                    onKeyDown={(e) => {
-                      // ⚠️ O MENU DO RADIX FAZ TYPEAHEAD A CADA TECLA DE UM
-                      // CARACTERE dentro do conteúdo — sem exceção para `<input>`
-                      // (@radix-ui/react-menu 2.1.24, `onKeyDown` do Content:
-                      // `if (!isModifierKey && isCharacterKey) handleTypeaheadSearch(key)`,
-                      // que faz `newItem.focus()` no item que casa o prefixo).
-                      //
-                      // Enquanto o menu não tinha item nenhum, isso era inofensivo.
-                      // Com a lista de tags existentes ao lado, digitar "verão" com
-                      // "vip" na lista levava o foco para o item "vip" já na PRIMEIRA
-                      // tecla: as teclas seguintes não chegavam ao campo e o Enter
-                      // aplicava "vip" a TODOS os selecionados — que ainda emite
-                      // `lead.tag_added` por lead, gatilho real de automação.
-                      // Medido em jsdom: sem esta linha o campo recebia "g" ao
-                      // digitar "goo".
-                      //
-                      // A condição é a MESMA do Radix, e não um `stopPropagation`
-                      // seco: assim ArrowUp/ArrowDown continuam navegando os itens a
-                      // partir do campo. O Escape não depende disto — o
-                      // DismissableLayer escuta `keydown` no document com
-                      // `{ capture: true }`, fase que roda antes de qualquer handler
-                      // React, então o menu continua fechando.
-                      if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
-                        e.stopPropagation();
-                      }
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        runTagAdd();
-                      }
-                    }}
-                  />
-                  <Button size="sm" onClick={() => runTagAdd()} disabled={!tagInput.trim()}>
-                    {t("Adicionar")}
-                  </Button>
-                </div>
-                {filtrarEtiquetas(tagsExistentes, tagInput)
-                  .slice(0, 10)
-                  .map((tag) => (
-                    <DropdownMenuItem key={tag} onClick={() => runTagAdd(tag)}>
-                      <PontoDaEtiqueta tag={tag} className="mr-2" />
-                      {tag}
-                    </DropdownMenuItem>
-                  ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            {etapaDePerda && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setLoseOpen(true)}
-                disabled={bulk.isPending}
-              >
-                {t("Marcar como perdido…")}
-              </Button>
-            )}
-
-            <Button
-              size="sm"
-              variant="destructive"
-              onClick={() => setConfirmDelete(true)}
-              disabled={bulk.isPending}
-            >
-              {t("Excluir")}
-            </Button>
-          </>
-        )}
-
-        <Button size="sm" variant="ghost" onClick={onClear}>
-          {t("Cancelar")}
-        </Button>
+            </>
+          )}
+        </TopoDaTela>
       </div>
 
-      <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-        <DialogContent>
+      <EscolhaNaJanela
+        testId="lote-mover-janela"
+        aberto={janela === "mover"}
+        aoFechar={fechar}
+        ocupado={bulk.isPending}
+        titulo={comQuantos(t("Mover 1 negócio"), t("Mover {n} negócios"))}
+        frase={n === 1 ? t("Para qual etapa?") : t("Eles vão para a mesma etapa.")}
+        opcoes={stages.map((s) => ({
+          id: s.id,
+          nome: s.name,
+          detalhe: s.is_won ? t("Marca como ganho") : s.is_lost ? t("Pede o motivo da perda") : undefined,
+        }))}
+        // Perder pede motivo: a etapa de perda abre a janela dele em vez de voltar com recusa.
+        aoEscolher={(id) => (id === etapaDePerda?.id ? setJanela("perdidos") : runMove(id))}
+      />
+
+      <EscolhaNaJanela
+        testId="lote-responsavel-janela"
+        aberto={janela === "responsavel"}
+        aoFechar={fechar}
+        ocupado={bulk.isPending}
+        titulo={comQuantos(t("Quem cuida deste negócio?"), t("Quem cuida destes {n} negócios?"))}
+        opcoes={[
+          { id: user.id, nome: t("Eu") },
+          ...(members ?? [])
+            .filter((m) => m.user_id !== user.id)
+            .map((m) => ({ id: m.user_id, nome: rotuloDoMembro(m, t) })),
+          { id: "ninguem", nome: t("Ninguém"), detalhe: t("Fica sem responsável") },
+        ]}
+        aoEscolher={(id) => runAssign(id === "ninguem" ? null : id)}
+      />
+
+      <Dialog open={janela === "etiqueta"} onOpenChange={(v) => !v && fechar()}>
+        <DialogContent data-testid="lote-etiqueta-janela">
           <DialogHeader>
-            <DialogTitle>
-              {selectedIds.length === 1
-                ? t("Excluir 1 {item}?").replace("{item}", noMeioDaFrase(t(vocab.deal), idioma))
-                : t("Excluir {n} selecionados?").replace("{n}", String(selectedIds.length))}
-            </DialogTitle>
+            <DialogTitle>{t("Etiquetar")}</DialogTitle>
             <DialogDescription>
-              {t("Esta ação remove o que está selecionado. Não pode ser desfeita.")}
-              {algumTemProposta && (
-                <> {t("Propostas já enviadas continuam disponíveis em Propostas.")}</>
-              )}
+              {comQuantos(t("A etiqueta entra em 1 negócio."), t("A etiqueta entra em {n} negócios."))}
             </DialogDescription>
           </DialogHeader>
+          <input
+            className={CAMPO}
+            value={tagInput}
+            onChange={(e) => setTagInput(e.target.value)}
+            aria-label={t("Etiqueta")}
+            placeholder={t("Escolha uma ou escreva uma nova")}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                runTagAdd();
+              }
+            }}
+          />
+          <div className="flex flex-wrap gap-2">
+            {filtrarEtiquetas(tagsExistentes, tagInput)
+              .slice(0, 10)
+              .map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  disabled={bulk.isPending}
+                  onClick={() => runTagAdd(tag)}
+                  className="inline-flex min-h-9 items-center gap-2 rounded-[3px_11px_3px_11px] bg-accent-50 px-3.5 font-semibold hover:bg-cta-leve focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden max-md:min-h-11 dark:bg-accent-soft"
+                >
+                  <PontoDaEtiqueta tag={tag} />
+                  {tag}
+                </button>
+              ))}
+          </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setConfirmDelete(false)}>
+            <Button variant="outline" onClick={fechar}>
               {t("Cancelar")}
             </Button>
-            <Button variant="destructive" onClick={runDelete} disabled={bulk.isPending}>
-              {t("Excluir")}
+            <Button onClick={() => runTagAdd()} disabled={!tagInput.trim() || bulk.isPending}>
+              {t("Adicionar")}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* F2 (#2484): o MESMO diálogo de motivo do card, reusado — em modo lote
-          ele entrega o motivo escolhido ao `runLose`, que escreve pela
-          `leads/bulk`. Motivo é obrigatório (o diálogo já barra o "Confirmar"
-          sem motivo) e a escrita respeita organização/permissão de cada item na
-          rota. Só monta quando há etapa de perda (mesmo gate do gatilho). */}
+      {podeAtribuir && (
+        <InscreverEmFollowupEmLote
+          selectedIds={selectedIds}
+          aberto={janela === "retomada"}
+          aoMudarAberto={(v) => setJanela(v ? "retomada" : null)}
+          onConcluir={onClear}
+          tituloDe={tituloDe}
+        />
+      )}
+
+      <Dialog open={confirmDelete} onOpenChange={(v) => !v && fechar()}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{comQuantos(t("Excluir 1 negócio?"), t("Excluir {n} negócios?"))}</DialogTitle>
+            <DialogDescription>
+              {comQuantos(
+                t("Ele sai do funil, e não dá para desfazer."),
+                t("Eles saem do funil, e não dá para desfazer."),
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <p>
+            {algumTemProposta
+              ? t("Os contatos, as conversas e as propostas enviadas continuam.")
+              : t("Os contatos e as conversas continuam.")}
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={fechar}>
+              {t("Cancelar")}
+            </Button>
+            <Button variant="destructive" onClick={runDelete} disabled={bulk.isPending}>
+              {comQuantos(t("Excluir 1 negócio"), t("Excluir {n} negócios"))}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Só monta aberto: fechado, não há por que consultar os destinos. */}
-      {outroFunilOpen && (
+      {janela === "outro-funil" && (
         <LevarLoteParaOutroFunilDialog
           open
-          onOpenChange={setOutroFunilOpen}
+          onOpenChange={(v) => !v && fechar()}
           pipelineId={pipelineId}
           leadIds={selectedIds}
           tituloDe={tituloDe}
@@ -475,10 +436,11 @@ export function BulkActionBar({
         />
       )}
 
+      {/* A mesma janela de motivo do cartão: aqui ela entrega o motivo ao `runLose`. */}
       {etapaDePerda && (
         <LoseLeadDialog
-          open={loseOpen}
-          onOpenChange={setLoseOpen}
+          open={janela === "perdidos"}
+          onOpenChange={(v) => !v && fechar()}
           pipelineId={pipelineId}
           onConfirm={runLose}
           submitting={bulk.isPending}

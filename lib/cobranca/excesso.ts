@@ -1,5 +1,5 @@
 /**
- * O EXCESSO DE USO, EM FRASE (ArvisX, etapa 3 dos planos).
+ * O EXCESSO DE USO, EM FRASE (EasyConnect, etapa 3 dos planos).
  *
  * Escolher um plano menor do que o uso de hoje é recusado (no Assinar e na
  * troca), e a recusa diz o número: "Você tem 5 números conectados, o plano

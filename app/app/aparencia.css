@@ -165,53 +165,22 @@ body:has([data-marca-org][data-aparencia]) [data-casca="raiz"] {
   background: var(--aparencia-casca);
 }
 
-/* O `<aside>` continua sticky e com a mesma altura; o recuo vira padding DELE,
-   e o painel de dentro desenha o menu. Assim o menu flutua sem que a casca
-   ganhe um pixel de altura. */
-body:has([data-marca-org][data-aparencia]) [data-casca-lugar="lateral"] {
-  background: transparent;
-  border-right-color: var(--aparencia-menu-divisa);
-  padding: var(--aparencia-menu-recuo-y) 0 var(--aparencia-menu-recuo-y) var(--aparencia-menu-recuo-x);
-}
-
-/* A coluna do menu (fundo e divisa de fábrica até o fim da página) some
- com template: quem desenha o menu é o painel flutuante. */
-body:has([data-marca-org][data-aparencia]) [data-casca="menu-coluna"] {
-  background: transparent;
-  box-shadow: inset -1px 0 0 var(--aparencia-menu-divisa);
-}
-
+/* A barra do topo (menu no computador, cabeçalho no celular) não muda por template:
+   ela lê a rampa da cor, e a cor o template já troca. Quem
+   veste o template é a faixa das telas da área, logo abaixo dela. */
 body:has([data-marca-org][data-aparencia]) [data-casca="menu-painel"] {
-  background: var(--aparencia-menu-fundo);
-  border: var(--aparencia-menu-contorno);
-  border-radius: var(--aparencia-menu-raio);
-  -webkit-backdrop-filter: blur(var(--aparencia-menu-desfoque)) saturate(1.3);
-  backdrop-filter: blur(var(--aparencia-menu-desfoque)) saturate(1.3);
-}
-
-body:has([data-marca-org][data-aparencia]) [data-casca="menu"][data-casca-movel] {
   background: var(--aparencia-menu-fundo-solido);
+  border-bottom-color: var(--aparencia-menu-divisa);
 }
 
 /* Dentro do menu, os tokens de texto e borda passam a ser os do menu: os
    componentes de lá (rótulo de grupo, divisórias, botão de recolher) já leem
    `--color-text*` e `--color-border`, e herdam a troca sem ser editados. */
-body:has([data-marca-org][data-aparencia]) [data-casca="menu"] {
+body:has([data-marca-org][data-aparencia]) [data-casca="menu-painel"] {
   --color-text: var(--aparencia-menu-texto);
   --color-text-muted: var(--aparencia-menu-texto-suave);
   --color-border: var(--aparencia-menu-borda);
   color: var(--aparencia-menu-texto);
-}
-
-/* O logotipo do PRODUTO (quando ninguém subiu logo) acompanha o texto do menu:
-   as cores dele são cravadas para o fundo de fábrica e sumiriam num menu
-   escuro de template claro. O logo enviado pela empresa é tratado pelo CSS do
-   template (`regrasDoLogo`, em `lib/aparencia/css.ts`). */
-body:has([data-marca-org][data-aparencia]) [data-casca="menu"] :is([data-marca-parte="nome"], [data-marca-parte="simbolo"]) {
-  fill: var(--aparencia-menu-texto);
-}
-body:has([data-marca-org][data-aparencia]) [data-casca="menu"] [data-marca-parte="sufixo"] {
-  fill: var(--aparencia-menu-texto-suave);
 }
 
 /* O esqueleto de carregamento lê a escala neutra de FÁBRICA, que nenhum
@@ -221,45 +190,33 @@ body:has([data-marca-org][data-aparencia]) .ds-esqueleto {
   --ds-esqueleto-brilho: var(--color-border-strong);
 }
 
-body:has([data-marca-org][data-aparencia]) [data-casca="menu"] a {
+body:has([data-marca-org][data-aparencia]) [data-casca="menu-painel"] a {
   border-radius: var(--aparencia-menu-raio-item);
   color: var(--aparencia-menu-texto);
 }
 
-body:has([data-marca-org][data-aparencia]) [data-casca="menu"] a:not([aria-current="page"]):hover {
+body:has([data-marca-org][data-aparencia]) [data-casca="menu-painel"] a:not([aria-current="page"]):hover {
   background: color-mix(in srgb, var(--aparencia-menu-texto) 9%, transparent);
 }
 
-body:has([data-marca-org][data-aparencia]) [data-casca="menu"] a[aria-current="page"] {
+body:has([data-marca-org][data-aparencia]) [data-casca="menu-painel"] a[aria-current="page"] {
   background: var(--aparencia-menu-ativo-fundo);
   color: var(--aparencia-menu-ativo-texto);
   box-shadow: var(--aparencia-menu-brilho);
 }
 
-body:has([data-marca-org][data-aparencia]) [data-casca="menu"] a[aria-current="page"]::before {
+body:has([data-marca-org][data-aparencia]) [data-casca="menu-painel"] a[aria-current="page"]::before {
   content: "";
   position: absolute;
-  left: -8px;
-  top: 6px;
-  bottom: 6px;
-  width: var(--aparencia-menu-indicador-largura);
-  border-radius: 0 3px 3px 0;
+  right: 8px;
+  bottom: 0;
+  left: 8px;
+  height: var(--aparencia-menu-indicador-largura);
+  border-radius: 3px 3px 0 0;
   background: var(--aparencia-menu-indicador);
   pointer-events: none;
 }
 
-body:has([data-marca-org][data-aparencia]) [data-casca="topo"] {
-  background: var(--aparencia-topo);
-}
-
-/* O painel de conteúdo só se separa do fundo a partir de `md`, onde o menu
-   lateral aparece. O respiro é SÓ à esquerda: telas como Inbox e Funil
-   calculam a altura a partir de `100dvh`, e respiro vertical as faria rolar. */
-@media (min-width: 768px) {
-  body:has([data-marca-org][data-aparencia]) [data-casca="conteudo"] {
-    margin-left: var(--aparencia-conteudo-respiro);
-    background: var(--aparencia-conteudo);
-    border-radius: var(--aparencia-conteudo-raio) 0 0 var(--aparencia-conteudo-raio);
-    box-shadow: var(--aparencia-conteudo-sombra);
-  }
+body:has([data-marca-org][data-aparencia]) [data-casca="conteudo"] {
+  background: var(--aparencia-conteudo);
 }

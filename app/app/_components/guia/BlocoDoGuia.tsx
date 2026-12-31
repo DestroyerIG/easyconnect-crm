@@ -35,7 +35,7 @@ import { createClient } from "@/lib/supabase/server";
 export type SegmentoComBloco = "connect-whatsapp" | "setup-ai" | "funil" | "invite-team";
 
 /**
- * O PASSO DO ROTEIRO, DENTRO DA TELA ONDE ELE MORA (roteiro guiado, ArvisX).
+ * O PASSO DO ROTEIRO, DENTRO DA TELA ONDE ELE MORA (roteiro guiado, EasyConnect).
  *
  * Cada tela que hospeda um passo (Conexões, Agentes, Funis, Equipe) põe este
  * componente no topo e diz qual passo é o dela. Ele só desenha quando TUDO isto

@@ -89,7 +89,7 @@ function abrirFicha(sourceMetadata: Record<string, unknown>, source = BASE.sourc
   contato = { ...BASE, source, source_metadata: sourceMetadata };
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const comQuery = (ui: ReactNode) => <QueryClientProvider client={qc}>{ui}</QueryClientProvider>;
-  render(comQuery(<ContactDetailClient contactId="c-1" />));
+  render(comQuery(<ContactDetailClient contactId="c-1" abaInicial="dados" />));
   // Controle de vacuidade: a ficha renderizou, então um nível ausente abaixo é
   // ausência de verdade, e não tela vazia.
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Joana");
@@ -116,7 +116,7 @@ describe("a ficha do contato mostra a origem da campanha", () => {
       utm_term: "exemplo",
       google_customer_id: "1234567890",
     }, "google_ads");
-    expect(valorDe("Veio por")).toBe("google_ads");
+    expect(valorDe("Veio por")).toBe("Anúncio do Google");
     expect(valorDe("Campanha")).toBe("Campanha de pesquisa (301)");
     expect(valorDe("Grupo de anúncios")).toBe("502");
     expect(valorDe("Anúncio")).toBe("Anúncio A (704)");
@@ -156,7 +156,7 @@ describe("a ficha do contato mostra a origem da campanha", () => {
   it("contato que não veio de campanha: a coluna `source`, e nenhum nível vazio", () => {
     abrirFicha({});
 
-    expect(valorDe("Veio por")).toBe("whatsapp");
+    expect(valorDe("Veio por")).toBe("WhatsApp");
     for (const nivel of ["Campanha", "Conjunto", "Anúncio", "Posicionamento"]) {
       expect(valorDe(nivel), nivel).toBeNull();
     }

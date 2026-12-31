@@ -20,7 +20,7 @@ vi.mock("@/hooks/channels/useChannelSessions", () => ({
     c.display_name || c.phone_number || "Número sem nome",
 }));
 
-import { ConversationListItem } from "./ConversationListItem";
+import { RotuloDoCanal } from "@/components/channels/RotuloDoCanal";
 import { CoresDosCanaisProvider } from "@/hooks/channels/useCoresDosCanais";
 import { conversaDeExemplo } from "./__fixtures__/conversa";
 
@@ -57,10 +57,10 @@ const B = conversaPor(ID_B, "Corretora", "+55 11 90000-0002");
 
 function montar(conversa: typeof A) {
   return (
-    <ConversationListItem
-      conversation={conversa}
-      {...conversaDeExemplo.props}
-      mostrarCanal
+    <RotuloDoCanal
+      canalId={conversa.channel_session_id}
+      nome={conversa.channel_sessions.display_name}
+      testid="canal-da-conversa-linha"
     />
   );
 }
@@ -112,21 +112,4 @@ describe("rótulo do canal com cor por número (#5469)", () => {
     expect(rotulo).toHaveTextContent("Comercial");
   });
 
-  // Rodada de fidelidade (21/12/2026): o protótipo escreve "Entrou por <canal>"
-  // em TODA linha, então o chip aparece também com um número só — a regra da
-  // #2383 (esconder com um número) saiu por decisão de produto. `mostrarCanal`
-  // ficou obsoleta e não esconde mais nada.
-  it("com um número só, o chip continua na linha, com o 'Entrou por' no title", () => {
-    canais.lista = [canal(ID_A, "Comercial", "+55 11 90000-0001")];
-    render(
-      <ConversationListItem
-        conversation={A}
-        {...conversaDeExemplo.props}
-        mostrarCanal={false}
-      />,
-    );
-    const rotulo = screen.getByTestId("canal-da-conversa-linha");
-    expect(rotulo).toHaveTextContent("Comercial");
-    expect(rotulo).toHaveAttribute("title", "Entrou por Comercial");
-  });
 });

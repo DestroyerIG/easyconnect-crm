@@ -5,7 +5,7 @@ import "./casca-da-entrada.css";
 
 /**
  * A casca das telas de entrada (direção D · Simples + fundo "Linhas", aprovada
- * pelo Lucas em 22/12/2026; protótipo em `docs/arvisx/prototipo/entrada`).
+ * pelo Lucas em 22/12/2026; protótipo em `docs/easyconnect/prototipo/entrada`).
  *
  * Fundo nos tokens do CRM com o papel milimetrado fino que some nas bordas, uma
  * coluna centrada (logo → o que a página puser: cartão e links) e o rodapé

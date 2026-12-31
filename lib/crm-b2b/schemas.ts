@@ -15,12 +15,19 @@ export const companyCreateSchema = z.object({
   city: z.string().max(120).optional().nullable(),
   state: z.string().max(2).optional().nullable(),
   zip_code: z.string().max(16).optional().nullable(),
+  /** A palavra que a equipe usa para o ramo, não a atividade da Receita. */
+  industry: z.string().trim().max(120).optional().nullable(),
+  employees: z.number().int().positive().max(10_000_000).optional().nullable(),
+  owner_user_id: z.string().uuid().optional().nullable(),
   enrich: z.boolean().optional().default(true),
 });
 
 export const companyPatchSchema = companyCreateSchema.partial().omit({ enrich: true }).extend({
   enrich: z.boolean().optional(),
 });
+
+/** O papel de quem não decide. Quem decide é `is_decision_maker`. */
+const buyingRoleSchema = z.enum(["influencia", "usa"]).optional().nullable();
 
 export const personCreateSchema = z.object({
   full_name: z.string().trim().min(1).max(300),
@@ -30,6 +37,7 @@ export const personCreateSchema = z.object({
   job_title: z.string().max(200).optional().nullable(),
   department: z.string().max(200).optional().nullable(),
   is_decision_maker: z.boolean().optional(),
+  buying_role: buyingRoleSchema,
   is_primary: z.boolean().optional(),
 });
 
@@ -45,6 +53,7 @@ export const companyPersonCreateSchema = z.object({
   job_title: z.string().max(200).optional().nullable(),
   department: z.string().max(200).optional().nullable(),
   is_decision_maker: z.boolean().optional(),
+  buying_role: buyingRoleSchema,
   is_primary: z.boolean().optional(),
   notes: z.string().max(4000).optional().nullable(),
 });

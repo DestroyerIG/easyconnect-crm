@@ -25,7 +25,7 @@ type Tradutor = (texto: string) => string;
 
 const DICIONARIO: Record<string, { es: string }> = {
   Responder: { es: "Responder" },
-  "Nota interna": { es: "Nota interna" },
+  "Nota para a equipe": { es: "Nota para a equipe" },
   Enviar: { es: "Enviar" },
   Mensagem: { es: "Mensaje" },
   "Escreva uma mensagem…": { es: "Escribe un mensaje…" },
@@ -360,7 +360,7 @@ describe("o que o conserto NÃO muda (preservado, medido)", () => {
   it("nota interna não interpola — ela não vai ao cliente", async () => {
     renderComposer({ contactName: "Rafael Melgaço" });
 
-    await userEvent.click(screen.getByText("Nota interna"));
+    await userEvent.click(screen.getByText("Nota para a equipe"));
     fireEvent.change(screen.getByLabelText("Mensagem"), {
       target: { value: "Viu {{primeiro_nome}} na planilha" },
     });
@@ -450,7 +450,7 @@ describe("campo e alvos pensados para o toque (F2)", () => {
     renderComposer({ contactName: "Rafael Melgaço" });
     const campo = screen.getByRole("textbox");
     expect(campo.className).toMatch(/(^|\s)text-base(\s|$)/);
-    expect(campo.className).toContain("md:text-sm");
+    expect(campo.className).not.toMatch(/(^|\s)text-(xs|sm)(\s|$)/);
     expect(campo.className).toMatch(/(^|\s)min-h-11(\s|$)/);
   });
 

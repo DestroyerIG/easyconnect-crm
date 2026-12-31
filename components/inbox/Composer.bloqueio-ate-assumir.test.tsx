@@ -31,7 +31,7 @@ type Tradutor = (texto: string) => string;
 
 const DICIONARIO: Record<string, { es: string }> = {
   Responder: { es: "Responder" },
-  "Nota interna": { es: "Nota interna" },
+  "Nota para a equipe": { es: "Nota para a equipe" },
   Enviar: { es: "Enviar" },
   Mensagem: { es: "Mensaje" },
   "Assuma esta conversa para responder.": { es: "Asume esta conversación para responder." },
@@ -249,7 +249,7 @@ describe("opção LIGADA, depois de ASSUMIR: a caixa libera e o envio funciona",
   it("nota interna também passa quando a conversa é sua", async () => {
     renderComposer({ ligada: true, donoDaConversa: ATENDENTE });
 
-    await userEvent.click(screen.getByText("Nota interna"));
+    await userEvent.click(screen.getByText("Nota para a equipe"));
     await userEvent.type(screen.getByLabelText("Mensagem"), "combinado com o time");
     await userEvent.click(screen.getByLabelText("Enviar"));
 

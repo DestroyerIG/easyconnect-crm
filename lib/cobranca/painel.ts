@@ -41,7 +41,7 @@ export interface PlanoParaTroca {
 }
 
 /**
- * Um plano na escolha do "Assinar" (ArvisX, etapa 3): preço na moeda dele,
+ * Um plano na escolha do "Assinar" (EasyConnect, etapa 3): preço na moeda dele,
  * limites e o que o uso de hoje passa do teto — a mesma conta da recusa do
  * servidor. O que ele tem e não tem vai no comparativo (`PlanoDoComparativo`).
  */
@@ -53,7 +53,7 @@ export interface PlanoParaAssinar extends PlanoParaTroca {
 }
 
 /**
- * Um plano no COMPARATIVO (ArvisX, tarefa 2 dos planos): preço, limites, os
+ * Um plano no COMPARATIVO (EasyConnect, tarefa 2 dos planos): preço, limites, os
  * textos que o dono escreveu (migration 9803), as telas do seletor que ele
  * libera (a mesma régua da trava) e o excesso do uso de hoje.
  */

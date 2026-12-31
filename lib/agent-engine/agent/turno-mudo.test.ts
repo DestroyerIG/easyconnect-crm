@@ -58,7 +58,7 @@ describe("decisão explícita da correção do turno mudo", () => {
     expect(result.toolResults[0]?.output).toEqual({ ok: true, decision: "no_reply", reason: "acknowledgement_only" });
     expect(escrever).not.toHaveBeenCalled();
     expect(coletor.listar()).toEqual([
-      // ArvisX: o traço do turno também guarda o resumo do resultado da ferramenta.
+      // EasyConnect: o traço do turno também guarda o resumo do resultado da ferramenta.
       {
         nome: "finish_without_reply",
         estado: "ok",

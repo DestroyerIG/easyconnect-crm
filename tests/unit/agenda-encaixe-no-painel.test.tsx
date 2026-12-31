@@ -124,10 +124,8 @@ describe("a opção existe só onde a prop a liga", () => {
     // só um segundo lugar para envelhecer (achado da triagem do #1107, item 4).
     expect(screen.getByTestId("encaixe")).toHaveTextContent(mensagemDoDiaSemJanela(true));
     expect(screen.queryByText("Nenhum horário publicado neste dia.")).toBeNull();
-    // Sem horários, o campo vem ANTES da lista vazia — que estica e o jogaria
-    // para o pé da coluna, embaixo de um vão em branco.
-    const depois = screen.getByTestId("encaixe").compareDocumentPosition(screen.getByTestId("lista-de-horarios"));
-    expect(depois & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Sem horários não há lista vazia deixando um vão antes do campo.
+    expect(screen.queryByTestId("lista-de-horarios")).toBeNull();
   });
 
   it("dia que já passou continua apagado, com a prop ou sem ela", () => {
@@ -200,9 +198,6 @@ describe("a recusa do servidor fica no painel", () => {
     expect(screen.queryByText("Marcado.")).toBeNull();
     expect(screen.getByTestId("hora-do-encaixe")).toHaveValue("10:30");
 
-    // Voltar para corrigir não apaga o que ela digitou.
-    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
-    expect(screen.getByTestId("hora-do-encaixe")).toHaveValue("10:30");
   });
 
   it("falha sem mensagem da rota (rede, 5xx) diz que não marcou, sem inventar motivo", async () => {

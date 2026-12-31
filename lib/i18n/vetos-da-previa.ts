@@ -31,9 +31,9 @@ export const TEXTOS_VETOS_DA_PREVIA = {
   // Dois textos de #2991 que nunca entraram no dicionário: o painel os mostrava
   // em português para quem usa o produto em espanhol. Entram aqui porque são da
   // mesma família e o teste desta onda cobra `es` de TODO texto do mapa.
-  "A conversa está com a equipe: o atendimento automático está pausado. Use “Devolver ao automático” para a IA voltar a responder.":
+  "A conversa está com a equipe: o atendimento automático está pausado. Use “Devolver para a IA” para a IA voltar a responder.":
     {
-      es: "La conversación está con el equipo: la atención automática está en pausa. Usa “Devolver al automático” para que la IA vuelva a responder.",
+      es: "La conversación está con el equipo: la atención automática está en pausa. Usa “Devolver a la IA” para que la IA vuelva a responder.",
     },
   "A resposta dizia que o interesse do cliente foi registrado, mas a ferramenta de registro não gravou nada neste turno. Nada foi enviado — ligue a criação de negócio no agente ou gere de novo com o registro de fato.":
     {

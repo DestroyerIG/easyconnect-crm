@@ -113344,6 +113344,26 @@ revoke all on public.assistente_fichas_historico from anon, authenticated;
 grant select on public.assistente_fichas_historico to authenticated;
 grant all on public.assistente_fichas_historico to service_role;
 
+-- ---- Empresa com setor, tamanho e responsável; papel na compra (migration 9903) ----
+alter table public.companies add column if not exists industry text;
+alter table public.companies add column if not exists employees integer;
+alter table public.companies add column if not exists owner_user_id uuid references auth.users(id) on delete set null;
+
+alter table public.companies drop constraint if exists companies_employees_check;
+alter table public.companies add constraint companies_employees_check check (employees is null or employees > 0);
+
+create index if not exists idx_companies_org_owner
+  on public.companies (organization_id, owner_user_id) where owner_user_id is not null;
+
+alter table public.company_people add column if not exists buying_role text;
+
+alter table public.company_people drop constraint if exists company_people_buying_role_check;
+alter table public.company_people add constraint company_people_buying_role_check
+  check (buying_role is null or buying_role in ('influencia', 'usa'));
+
+comment on column public.companies.owner_user_id is 'Quem da equipe cuida desta empresa. Migration 9903.';
+comment on column public.company_people.buying_role is 'O papel de quem não decide: influencia ou usa. Nulo = ninguém informou; quem decide é is_decision_maker. Migration 9903.';
+
 -- ---- posse dos objetos de public converge de novo, no fim do arquivo (migration 9651) ----
 --
 -- A chamada de cima alinhou o que o apêndice já tinha criado até os módulos serem reaplicados.

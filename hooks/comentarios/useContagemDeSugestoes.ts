@@ -2,7 +2,7 @@
 
 /**
  * Quantas sugestões do agente de comentários esperam alguém (P3 da spec
- * `docs/arvisx/specs/agente-de-comentarios.md`): o número do item
+ * `docs/easyconnect/specs/agente-de-comentarios.md`): o número do item
  * "Comentários" no menu, do atalho do Inbox e da aba "Para aprovar".
  *
  * Só gerente e administrador chegam à fila (a rota recusa o resto); para os

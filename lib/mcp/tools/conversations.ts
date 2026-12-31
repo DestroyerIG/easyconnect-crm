@@ -599,7 +599,7 @@ export const crmGetConversationHistory: McpToolDefinition<typeof historyInputSha
           : null,
         sent_at: m.sent_at,
         status: m.status,
-        // A ENTREGA DE CADA MENSAGEM (ArvisX). As três colunas já vinham na linha
+        // A ENTREGA DE CADA MENSAGEM (EasyConnect). As três colunas já vinham na linha
         // (`MSG_COLS`) e a projeção as jogava fora: quem envia um template pelo
         // MCP não tinha como saber, sem a chave de serviço, se ele chegou, foi
         // lido ou falhou. Campos só ACRESCENTADOS — nenhum nome mudou —, nulos

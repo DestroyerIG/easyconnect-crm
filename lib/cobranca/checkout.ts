@@ -13,7 +13,7 @@
  * é do estado, e a `Idempotency-Key` segue ao provedor como chave dele.
  * A org vem de quem chama, sempre de fonte confiável (sessão ou path).
  *
- * ESCOLHA DO PLANO NO ASSINAR (ArvisX, etapa 3 dos planos): a empresa no plano
+ * ESCOLHA DO PLANO NO ASSINAR (EasyConnect, etapa 3 dos planos): a empresa no plano
  * de entrada (o "Teste") assina escolhendo um dos planos oferecidos. Com
  * `planoId` diferente do atual, e NADA assinado no provedor, o `plano_id` troca
  * para o escolhido ANTES da reserva (compare-and-set no plano lido) e o

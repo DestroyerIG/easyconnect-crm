@@ -3,9 +3,9 @@
  *
  * O cabeçalho virou o `.mhead` do protótipo (rodada de fidelidade): o
  * hambúrguer da issue #5332 saiu (a navegação do celular é a barra de baixo e a
- * tela "Mais"). O que sobra de toque no topo é a busca e o orbe do Vix, e os
+ * tela "Mais"). O que sobra de toque no topo é o assistente e o sino, e os
  * dois precisam do piso de 44px. No protótipo `mobile-novo` os botões do
- * cabeçalho desenham 40x40; a área de toque passa a 44 pelo `::before`.
+ * cabeçalho desenham 40x40; no celular a caixa passa a 44x44.
  *
  * O jsdom não faz layout: o arquivo prova a REGRA (quem carrega qual classe).
  */
@@ -29,7 +29,7 @@ vi.mock("@/hooks/auth/AuthProvider", () => ({
   useAuth: () => ({ signOut: vi.fn() }),
 }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (s: string) => s }));
-// ArvisX: com o jsdom 31.3 o `matchMedia` responde pela largura (1024px é tela
+// EasyConnect: com o jsdom 31.3 o `matchMedia` responde pela largura (1024px é tela
 // larga) e o cabeçalho do celular não desenharia o orbe. Estes casos medem o
 // celular, como no jsdom anterior.
 vi.mock("@/lib/ui/tela-larga", async (original) => ({
@@ -81,6 +81,9 @@ vi.mock("@/components/modulo/PainelDoModulo", () => ({
   BotaoDoPainelDoModulo: () => null,
 }));
 
+vi.mock("@/components/shell/FaixaDeTelas", () => ({ FaixaDeTelas: () => null }));
+vi.mock("@/components/shell/MarcaDoTopo", () => ({ MarcaDoTopo: () => null }));
+
 import { TopBar } from "@/components/shell/TopBar";
 
 function classes(el: Element): string[] {
@@ -89,16 +92,10 @@ function classes(el: Element): string[] {
 
 describe("os alvos do cabeçalho do celular", () => {
   it("o orbe do Vix é um alvo de 44x44 que não encolhe", () => {
-    // Protótipo `mobile-novo` (`.top__row .vixbtn`). A CAIXA é de 44x44: as
-    // réguas do e2e medem o alvo pelo `getBoundingClientRect`, e um `::before`
-    // maior que a caixa (o desenho de 40px de antes) não entra nessa medida.
+    // A CAIXA é de 44x44: as réguas do e2e medem o alvo pelo `getBoundingClientRect`.
     render(<TopBar />);
-    const orbe = screen.getByRole("button", { name: "Abrir o Vix, seu assistente" });
-    const c = classes(orbe);
-    expect(c).toContain("h-11");
-    expect(c).toContain("w-11");
-    expect(c).toContain("relative");
-    expect(classes(orbe.parentElement as HTMLElement)).toContain("shrink-0");
+    const orbe = screen.getByRole("button", { name: "Perguntar ao Vix" });
+    expect(classes(orbe)).toEqual(expect.arrayContaining(["max-lg:size-11", "shrink-0"]));
   });
 
   it("não há mais hambúrguer no topo", () => {

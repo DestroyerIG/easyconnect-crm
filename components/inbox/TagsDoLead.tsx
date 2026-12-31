@@ -46,7 +46,7 @@ export function TagsDoLead({
       onSalvo();
       return true;
     } catch {
-      toast.error(t("Não foi possível salvar as tags do lead."));
+      toast.error(t("Não foi possível salvar as etiquetas do negócio."));
       return false;
     } finally {
       setSalvando(false);
@@ -63,14 +63,14 @@ export function TagsDoLead({
   }
 
   return (
-    <SecaoDoPainel id="tags-do-lead" testId="inbox-tags-do-lead" titulo={t("Tags do lead")}>
+    <SecaoDoPainel id="tags-do-lead" testId="inbox-tags-do-lead" titulo={t("Etiquetas do negócio")}>
       {!leadId ? (
-        <p className="text-xs text-text-muted">{t("Sem leads.")}</p>
+        <p className="text-xs text-text-muted">{t("Sem negócio aberto.")}</p>
       ) : (
         <div className="grid gap-2">
           <div className="flex flex-wrap items-center gap-1" data-testid="inbox-lead-tags">
             {lista.length === 0 ? (
-              <span className="text-xs text-text-muted">{t("Sem tags.")}</span>
+              <span className="text-xs text-text-muted">{t("Sem etiquetas.")}</span>
             ) : (
               lista.map((tag) => (
                 <ChipDeEtiqueta key={tag} tag={tag} className="h-5 gap-1 px-1.5 text-[10px]">
@@ -79,8 +79,8 @@ export function TagsDoLead({
                       type="button"
                       onClick={() => void gravar({ tags_remover: [tag] })}
                       disabled={salvando}
-                      aria-label={`${t("Remover tag")} ${tag}`}
-                      title={t("Remover tag")}
+                      aria-label={`${t("Remover etiqueta")} ${tag}`}
+                      title={t("Remover etiqueta")}
                       className="rounded-sm hover:text-destructive"
                     >
                       <X size={10} weight="bold" aria-hidden />
@@ -95,11 +95,11 @@ export function TagsDoLead({
                 size="sm"
                 variant="ghost"
                 className="px-2"
-                aria-label={t("Adicionar tag ao lead")}
+                aria-label={t("Adicionar etiqueta ao negócio")}
                 onClick={() => setCampoAberto(true)}
               >
                 <Plus size={14} aria-hidden />
-                {t("Adicionar tag")}
+                {t("Adicionar etiqueta")}
               </Button>
             ) : null}
           </div>
@@ -115,11 +115,11 @@ export function TagsDoLead({
                   }
                   if (e.key === "Escape" && !rascunho.trim()) setCampoAberto(false);
                 }}
-                placeholder={t("Nova tag…")}
+                placeholder={t("Nova etiqueta")}
                 maxLength={40}
                 disabled={salvando}
                 className="h-7 text-xs"
-                aria-label={t("Adicionar tag ao lead")}
+                aria-label={t("Adicionar etiqueta ao negócio")}
                 autoFocus
               />
               <Button
@@ -128,7 +128,7 @@ export function TagsDoLead({
                 className="h-11 min-w-11 px-2 lg:h-7 lg:min-w-0"
                 onClick={() => void adicionar()}
                 disabled={salvando || !rascunho.trim()}
-                aria-label={t("Adicionar tag")}
+                aria-label={t("Adicionar etiqueta")}
               >
                 <Plus size={12} aria-hidden />
               </Button>

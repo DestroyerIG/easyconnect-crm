@@ -22,7 +22,7 @@
  *      o campo caber na primeira linha e o botão descer sozinho;
  *   3. o campo tem PISO (`min-w-`) — sem ele o `flex-1` iria a zero na segunda
  *      linha e o grupo desceria com um campo de 26px;
- *   4. o «Enviar» continua com o alvo de 44px (`h-11 w-11`) e `shrink-0`: o
+ *   4. o «Enviar» continua com o alvo de 44px (`h-11 w-14`) e `shrink-0`: o
  *      conserto não comprou espaço encolhendo o alvo de toque.
  */
 import { describe, it, expect, vi } from "vitest";
@@ -115,7 +115,7 @@ function arvoreDaAcao() {
 }
 
 describe("a linha de ações do compositor a 768px (#6134)", () => {
-  // ArvisX: o caso "a linha quebra em vez de empurrar o último botão para fora"
+  // EasyConnect: o caso "a linha quebra em vez de empurrar o último botão para fora"
   // saiu. No visual "Órbita" o compositor é UMA caixa (`caixa-do-composer`, o
   // `.composer__box` do protótipo) com clipe, emoji, campo, microfone e Enviar
   // dentro da mesma borda — não existe a linha de ícones com `flex-wrap` nem o
@@ -123,21 +123,16 @@ describe("a linha de ações do compositor a 768px (#6134)", () => {
   // está nos casos abaixo: campo e Enviar no mesmo item, piso do campo e alvo de
   // 44px do Enviar.
 
-  it("o campo e o «Enviar» são o mesmo item da linha, com base própria", () => {
+  it("o campo mora na caixa e o «Enviar» ao lado dela, na mesma linha", () => {
     renderComComTexto();
-    const { campo, grupo, linha } = arvoreDaAcao();
+    const { campo } = arvoreDaAcao();
+    const caixa = screen.getByTestId("caixa-do-composer");
     const enviar = screen.getByRole("button", { name: "Enviar" });
-
-    // O grupo: se o campo e o envio fossem irmãos soltos na linha, existiria a
-    // faixa em que o campo cabe e o botão não — e ele desceria sozinho.
-    expect(grupo).not.toBe(linha);
-    expect(enviar.parentElement).toBe(grupo);
-    expect(campo.parentElement).toBe(grupo);
-
-    // ArvisX: o grupo é a caixa única do visual "Órbita" (`caixa-do-composer`);
-    // não há linha que quebre, então a `basis-[`/`min-w-0` do upstream não se
-    // aplica. Fica a prova de que o campo e o Enviar moram na MESMA caixa.
-    expect(grupo).toBe(screen.getByTestId("caixa-do-composer"));
+    expect(caixa).toContainElement(campo);
+    // A linha não quebra: a caixa encolhe e o Enviar fica do lado.
+    expect(enviar.parentElement).toBe(caixa.parentElement);
+    expect(classes(caixa)).toContain("min-w-0");
+    expect(classes(caixa.parentElement!)).not.toContain("flex-wrap");
   });
 
   it("o campo tem piso: na segunda linha ele não vai a zero", () => {
@@ -152,7 +147,7 @@ describe("a linha de ações do compositor a 768px (#6134)", () => {
     const enviar = screen.getByRole("button", { name: "Enviar" });
     // 44px até o `lg:` — a mesma cerca de alvo de toque do resto do compositor.
     expect(classes(enviar)).toContain("h-11");
-    expect(classes(enviar)).toContain("w-11");
+    expect(classes(enviar)).toContain("w-14");
     expect(classes(enviar)).toContain("shrink-0");
   });
 });

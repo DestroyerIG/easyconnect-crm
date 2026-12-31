@@ -44,7 +44,7 @@ export interface DestinoDaPaleta {
   group: string;
   icon: PhosphorIcon;
   /**
-   * Ação no lugar de navegar: a entrada que abre o assistente (Vix, ArvisX) ou o
+   * Ação no lugar de navegar: a entrada que abre o assistente (Vix, EasyConnect) ou o
    * "Abrir ao lado" do módulo conectado — nenhuma das duas é uma tela. Sem ela,
    * escolher o destino faz `router.push(href)`; com ela, o `href` só serve de
    * identidade única na lista.

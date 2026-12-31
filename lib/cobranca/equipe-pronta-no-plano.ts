@@ -1,5 +1,5 @@
 /**
- * A EQUIPE DE IA PRONTA É DO PLANO QUE LIBERA A TELA DELA (ArvisX, migration 9808).
+ * A EQUIPE DE IA PRONTA É DO PLANO QUE LIBERA A TELA DELA (EasyConnect, migration 9808).
  *
  * A trava de TELA e de API já sai do mapa (`telas-do-plano.ts`,
  * `rotas-do-plano.ts`). Este arquivo é a terceira ponta, a do MOTOR: agente

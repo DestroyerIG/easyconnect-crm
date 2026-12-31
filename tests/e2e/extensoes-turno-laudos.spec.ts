@@ -132,7 +132,7 @@ test("TL01–TL07: aceite do turno e laudos atravessam UI, banco, handler e SDKs
       await entrar(page, atores.usuarios.owner.email, atores.senha);
       await trocarOrganizacao(page, atores.organizacaoA);
       await page.goto("/app/extensions");
-      // ArvisX: protótipo `#/extensoes`: o envio do catálogo mora na aba "Catálogo"
+      // EasyConnect: protótipo `#/extensoes`: o envio do catálogo mora na aba "Catálogo"
       // (a tela abre em "Instaladas"), como nos outros specs de extensão.
       await page.getByRole("tab", { name: "Catálogo", exact: true }).click();
       await expect(page.getByTestId("extension-catalog-admission")).toBeVisible({ timeout: 30_000 });

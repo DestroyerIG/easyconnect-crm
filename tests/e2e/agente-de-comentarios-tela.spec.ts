@@ -1,6 +1,6 @@
 /**
  * AGENTE DE COMENTÁRIOS — CRIAR, CONFIGURAR E PUBLICAR PELA TELA (entrega 4 da
- * spec `docs/arvisx/specs/agente-de-comentarios.md`).
+ * spec `docs/easyconnect/specs/agente-de-comentarios.md`).
  *
  * O caminho de quem usa, sem seed do agente: em IA › Agentes, "Criar novo"
  * pergunta o tipo; "Comentários" pede o nome, cria e abre o editor. Ali a pessoa

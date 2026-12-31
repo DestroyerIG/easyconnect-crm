@@ -28,6 +28,7 @@ vi.mock("@/hooks/inbox/useConversationCounts", () => ({
 }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (chave: string) => chave }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
+  usePermission: () => true,
   useAuth: () => ({
     activeOrg: { orgId: "org-1", role: "manager", visibility_mode: "all" },
   }),
@@ -59,7 +60,7 @@ const TRES_NUMEROS = [
   { id: "c2", display_name: "Suporte" },
   { id: "c3", display_name: "Vendas" },
 ];
-const SELETOR = '[aria-label="Filtrar por número de WhatsApp"]';
+const SELETOR = "#mf-numero";
 
 let desmontar: (() => void) | undefined;
 afterEach(() => {
@@ -83,9 +84,9 @@ describe("Inbox › o seletor de número hidrata sem divergir da lista de númer
         <InboxFilters value={FILTRO} onChange={() => {}} />
       </QueryClientProvider>,
     );
-    expect(html).toContain("Fila");
+    expect(html).toContain("Na fila");
     expect(html, "o servidor passou a imprimir o seletor: a divergência volta").not.toContain(
-      "Filtrar por número de WhatsApp",
+      "Número de WhatsApp",
     );
   });
 
@@ -97,7 +98,7 @@ describe("Inbox › o seletor de número hidrata sem divergir da lista de númer
     expect(r.erros, "o React teve de recuperar a árvore: o seletor divergiu do HTML").toEqual([]);
 
     // E o seletor NÃO sumiu para sempre: depois de montar, ele está lá.
-    // ArvisX: no visual Órbita número, etiqueta e atendente moram só na gaveta
+    // EasyConnect: no visual Órbita número, etiqueta e atendente moram só na gaveta
     // "Filtros" (protótipo), que nasce fechada; abrindo-a, o seletor aparece.
     await act(async () => {
       fireEvent.click(r.container.querySelector('[data-testid="abrir-filtros"]') as HTMLElement);

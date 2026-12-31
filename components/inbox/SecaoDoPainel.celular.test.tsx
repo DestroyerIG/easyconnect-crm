@@ -1,45 +1,39 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { SecaoDoPainel, SecoesDoPainelProvider } from "./SecaoDoPainel";
 
 /**
- * A FICHA DO CONTATO NO CELULAR (protótipo `mobile-novo`): as seções do dia a
- * dia nascem abertas e as secundárias recolhidas; um toque abre. No
- * computador (e no jsdom sem o dublê) nada disso muda: tudo nasce aberto.
+ * A FICHA AO LADO DA CONVERSA: o que serve a toda conversa nasce aberto e o resto
+ * nasce recolhido, igual no celular e no computador. A escolha fica lembrada.
  */
-vi.mock("@/lib/ui/tela-larga", async (original) => ({
-  ...(await original<Record<string, unknown>>()),
-  useTelaDeCelular: () => true,
-}));
-
 function montar() {
   render(
     <SecoesDoPainelProvider>
       <SecaoDoPainel id="contato" titulo="Contato">
         <p>corpo do contato</p>
       </SecaoDoPainel>
-      <SecaoDoPainel id="followup" titulo="Follow-up">
-        <p>corpo do follow-up</p>
+      <SecaoDoPainel id="atividade" titulo="Atividade">
+        <p>corpo do atividade</p>
       </SecaoDoPainel>
     </SecoesDoPainelProvider>,
   );
 }
 
-describe("seções da ficha no celular", () => {
-  it("Contato nasce aberta; Follow-up nasce recolhida", () => {
+describe("seções da ficha", () => {
+  it("Contato nasce aberta; Atividade nasce recolhida", () => {
     montar();
     expect(screen.getByRole("button", { name: "Contato" }).getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByRole("button", { name: "Follow-up" }).getAttribute("aria-expanded")).toBe("false");
-    expect(screen.getByText("corpo do follow-up").closest("[hidden]")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Atividade" }).getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByText("corpo do atividade").closest("[hidden]")).not.toBeNull();
   });
 
-  it("um toque abre a secundária, sem gravar na memória do computador", () => {
+  it("um toque abre a secundária, e a escolha fica lembrada", () => {
     window.localStorage.clear();
     montar();
-    fireEvent.click(screen.getByRole("button", { name: "Follow-up" }));
-    expect(screen.getByRole("button", { name: "Follow-up" }).getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByText("corpo do follow-up").closest("[hidden]")).toBeNull();
-    expect(window.localStorage.getItem("inbox_secoes_fechadas")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Atividade" }));
+    expect(screen.getByRole("button", { name: "Atividade" }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("corpo do atividade").closest("[hidden]")).toBeNull();
+    expect(JSON.parse(window.localStorage.getItem("inbox_secoes_fechadas") ?? "[]")).toEqual(["+atividade"]);
   });
 });

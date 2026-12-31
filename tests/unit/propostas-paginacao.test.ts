@@ -7,7 +7,7 @@ vi.mock("@/lib/api/auth-dual", () => ({
   tetoDeEscritaDoToken: async () => null,
 }));
 vi.mock("@/lib/propostas/porta", () => ({ sePropostasDesligadas: async () => null }));
-// ArvisX: a rota consulta o plano antes de listar (sem Propostas no plano, volta vazio).
+// EasyConnect: a rota consulta o plano antes de listar (sem Propostas no plano, volta vazio).
 // Aqui o plano inclui Propostas, para o caso medir só a paginação.
 vi.mock("@/lib/cobranca/trava-do-plano", () => ({
   recusaForaDoPlano: async () => null,

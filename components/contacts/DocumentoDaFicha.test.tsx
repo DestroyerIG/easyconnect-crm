@@ -44,10 +44,10 @@ beforeEach(() => {
 });
 
 describe("sem documento", () => {
-  it("mostra o traço, como os outros campos vazios, e não oferece Mostrar", () => {
+  it("diz que não foi informado, como os outros campos vazios, e não oferece Mostrar", () => {
     pintar({ temDocumento: false });
     expect(screen.getByText("CPF")).toBeInTheDocument();
-    expect(screen.getByText("—")).toBeInTheDocument();
+    expect(screen.getByText("Não informado")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Mostrar" })).not.toBeInTheDocument();
   });
 });

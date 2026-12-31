@@ -1,67 +1,63 @@
-// components/kanban/PropostasDoNegocio.tsx
 "use client";
-import Link from "next/link";
 
+import { useRouter } from "next/navigation";
+
+import { LinhaDaLista, QuadroDaTela } from "@/components/tela/QuadroDaTela";
+import { Selo, type TomDoSelo } from "@/components/tela/Selo";
+import { Button } from "@/components/ui/button";
 import { useT } from "@/hooks/i18n/useT";
 import { usePropostasDoLead } from "@/hooks/kanban/usePropostasDoLead";
-import { formatCents } from "@/lib/money";
+import { formatValorDoNegocio } from "@/lib/money";
 
-const ROTULO_DE_STATUS: Record<string, string> = {
-  rascunho: "Rascunho", enviando: "Enviando", enviada: "Enviada", aceita: "Aceita",
-  recusada: "Recusada", vencida: "Vencida", cancelada: "Cancelada", substituida: "Substituída",
+const SITUACAO: Record<string, { nome: string; tom: TomDoSelo }> = {
+  rascunho: { nome: "Rascunho", tom: "neutro" },
+  enviando: { nome: "Enviando", tom: "neutro" },
+  enviada: { nome: "Enviada", tom: "equipe" },
+  aceita: { nome: "Aceita", tom: "ok" },
+  recusada: { nome: "Recusada", tom: "neutro" },
+  vencida: { nome: "Vencida", tom: "espera" },
+  cancelada: { nome: "Cancelada", tom: "neutro" },
+  substituida: { nome: "Substituída", tom: "neutro" },
 };
 
-interface Props {
-  leadId: string;
-  pipelineId: string;
-  /** N1 — o atalho "Nova proposta" é `manager`+; o dossiê já sabe o papel de quem está vendo. */
-  podeCriar?: boolean;
-}
-
-/**
- * N1 — seção "Propostas" do dossiê, depois de "Dados do negócio".
- *
- * Erro de leitura (inclusive o 404 de capacidade desligada, `sePropostasDesligadas`):
- * a seção some em vez de quebrar o dossiê — a página dedicada de Propostas é
- * quem mostra erro, aqui é só um resumo agregado.
- */
-export function PropostasDoNegocio({ leadId, podeCriar = false }: Props): React.ReactElement | null {
+/** As propostas do negócio. Com o recurso desligado a leitura falha, e o quadro não aparece. */
+export function PropostasDoNegocio({ leadId, podeCriar = false }: { leadId: string; podeCriar?: boolean }) {
   const t = useT();
+  const router = useRouter();
   const { data: propostas, isLoading, isError } = usePropostasDoLead(leadId);
-
   if (isError) return null;
 
   return (
-    <div className="border-t border-border pt-3">
-      <h3 className="mb-2 font-sans text-[13px] font-semibold tracking-normal text-text">{t("Propostas")}</h3>
-      {isLoading && <p className="text-xs text-text-muted">{t("Carregando…")}</p>}
-      {!isLoading && (propostas?.length ?? 0) === 0 && (
-        <p className="text-xs text-text-muted">{t("Nenhuma proposta ainda")}</p>
-      )}
-      {!isLoading && propostas && propostas.length > 0 && (
-        <ul className="space-y-1">
-          {propostas.map((p) => (
-            <li key={p.id}>
-              <Link href={`/app/proposals/${p.id}`} className="flex items-center justify-between text-xs hover:underline">
-                <span>
-                  {p.numero ? `${String(p.numero).padStart(4, "0")}/${p.ano}` : t("Rascunho")}
-                  {p.versao > 1 ? ` — v${p.versao}` : ""} · {t(ROTULO_DE_STATUS[p.status] ?? p.status)}
-                </span>
-                {/* Sem itens ou com preço a definir, `total_cents` não é preço: R$ 0,00 se leria como grátis. */}
-                {p.pricing_status !== "missing" && <span>{formatCents(p.total_cents, p.moeda)}</span>}
-              </Link>
-            </li>
-          ))}
+    <QuadroDaTela titulo={t("Propostas")} data-testid="propostas-do-negocio">
+      {isLoading ? (
+        <p className="text-text-muted">{t("Carregando…")}</p>
+      ) : (propostas?.length ?? 0) === 0 ? (
+        <p className="text-text-muted">{t("Nenhuma proposta ainda.")}</p>
+      ) : (
+        <ul className="m-0 list-none p-0">
+          {propostas!.map((p) => {
+            const numero = p.numero ? t("Nº {n}").replace("{n}", () => `${p.numero}/${p.ano}`) : t("Rascunho");
+            // Sem itens ou com preço a definir, o total não é preço: R$ 0 se leria como grátis.
+            const valor = p.pricing_status !== "missing" ? formatValorDoNegocio(p.total_cents, p.moeda) : null;
+            const s = SITUACAO[p.status] ?? { nome: p.status, tom: "neutro" as const };
+            return (
+              <LinhaDaLista
+                key={p.id}
+                titulo={[numero, valor].filter(Boolean).join(", ")}
+                detalhe={p.versao > 1 ? t("Versão {n}").replace("{n}", String(p.versao)) : undefined}
+                aoAbrir={() => router.push(`/app/proposals/${p.id}`)}
+              >
+                <Selo tom={s.tom}>{t(s.nome)}</Selo>
+              </LinhaDaLista>
+            );
+          })}
         </ul>
       )}
       {podeCriar && (
-        <Link
-          href={`/app/proposals/novo?lead_id=${leadId}`}
-          className="mt-2 inline-block text-xs font-medium text-accent hover:underline"
-        >
+        <Button className="mt-3.5" onClick={() => router.push(`/app/proposals/novo?lead_id=${leadId}`)}>
           {t("Nova proposta")}
-        </Link>
+        </Button>
       )}
-    </div>
+    </QuadroDaTela>
   );
 }

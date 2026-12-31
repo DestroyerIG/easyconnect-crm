@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 
 import { useT } from "@/hooks/i18n/useT";
 
-const CHAVE = "arvisx-crm-aviso-cookies";
+const CHAVE = "easyconnect-crm-aviso-cookies";
 
 /**
  * Aviso de cookies da página inicial pública.

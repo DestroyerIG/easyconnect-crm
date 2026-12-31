@@ -9,7 +9,7 @@
  * SEM o filtro de quem estava olhando — a pessoa abre o negócio a partir de uma
  * lista filtrada e volta para o funil inteiro, tendo de refazer a busca.
  *
- * Por isso o botão Expandir anexa a URL de origem em `?voltar=`. Não é estado
+ * Por isso o toque no cartão anexa a URL de origem em `?voltar=`. Não é estado
  * novo: é a própria URL do quadro, carregada junto.
  *
  * ─── E por que o destino é VALIDADO ─────────────────────────────────────────
@@ -21,7 +21,7 @@
  * aberto: um endereço do DeskcommCRM apontando para fora tem outra cara.
  *
  * `lead=` sai do `voltar` de propósito: voltar ao quadro com `?lead=` reabriria
- * o painel que a pessoa acabou de expandir.
+ * a página de que a pessoa acabou de sair.
  */
 
 /** O prefixo da tela do quadro — a ÚNICA origem aceita para o "voltar". */
@@ -44,9 +44,6 @@ export function hrefDaPaginaDoNegocio(
   params.delete("lead");
   const qs = params.toString();
   const origem = qs ? `${pathname}?${qs}` : pathname;
-  // `/pagina`, e não `/app/leads/<id>` puro: o endereço puro é o link estável
-  // que tarefas, agenda, captação e avisos já usam, e ele continua abrindo o
-  // quadro com o painel. A página inteira só se alcança pelo botão Expandir.
   return `/app/leads/${encodeURIComponent(leadId)}/pagina?voltar=${encodeURIComponent(origem)}`;
 }
 

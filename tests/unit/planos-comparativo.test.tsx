@@ -1,5 +1,5 @@
 /**
- * O COMPARATIVO DOS PLANOS (ArvisX, tarefa 2 dos planos).
+ * O COMPARATIVO DOS PLANOS (EasyConnect, tarefa 2 dos planos).
  *
  * Com a distribuição real (tests/helpers/distribuicao-dos-planos.ts): quatro
  * cards com os textos do plano, "Mais completo" no Premium, o selo e o "Como
@@ -198,7 +198,7 @@ describe("o comparativo na tela", () => {
 });
 
 /**
- * QUEM CUIDA DOS AGENTES DE IA (ArvisX, tarefa 3 dos planos): o aviso fixo de
+ * QUEM CUIDA DOS AGENTES DE IA (EasyConnect, tarefa 3 dos planos): o aviso fixo de
  * `lib/cobranca/quem-cuida-dos-agentes.ts` aparece no comparativo, acima dos
  * cards, nos três lugares em que o comparativo é usado, com o texto da constante.
  */
@@ -271,14 +271,14 @@ describe("quem cuida dos agentes de IA, no comparativo", () => {
     const tudo = [...FRASES_DE_QUEM_CUIDA, SAIDA_DO_SOB_MEDIDA].join(" ");
     expect(tudo).toMatch(/você é responsável pela gestão e pela configuração dos seus agentes de IA/);
     // 12/11/2026: o Equipe Completa saiu da oferta. Os agentes sob medida são o
-    // serviço à parte Agentes Arvisx, para qualquer plano, por reunião e proposta
+    // serviço à parte Agentes EasyConnect, para qualquer plano, por reunião e proposta
     // — e só o item dele fala em reunião.
     const itens = QUEM_CUIDA_DOS_AGENTES.itens.map((i) => ({ id: i.id as string, planos: i.planos as string, texto: i.texto as string }));
-    expect(itens.map((i) => i.id)).toEqual(["todos_os_planos", "chave_propria", "agentes_arvisx"]);
+    expect(itens.map((i) => i.id)).toEqual(["todos_os_planos", "chave_propria", "agentes_easyconnect"]);
     const porPlano = Object.fromEntries(itens.map((i) => [i.id, i.texto]));
-    expect(itens[2]!.planos).toBe("Agentes Arvisx (à parte)");
-    expect(porPlano.agentes_arvisx).toMatch(/^Em qualquer plano, quem quiser agentes de IA desenvolvidos pela Arvisx contrata o serviço à parte, depois de uma reunião: /);
-    expect(porPlano.agentes_arvisx).toMatch(/envia a proposta e desenvolve os agentes sob medida, conectados à sua operação\.$/);
+    expect(itens[2]!.planos).toBe("Agentes EasyConnect (à parte)");
+    expect(porPlano.agentes_easyconnect).toMatch(/^Em qualquer plano, quem quiser agentes de IA desenvolvidos pela EasyConnect contrata o serviço à parte, depois de uma reunião: /);
+    expect(porPlano.agentes_easyconnect).toMatch(/envia a proposta e desenvolve os agentes sob medida, conectados à sua operação\.$/);
     for (const id of ["todos_os_planos", "chave_propria"]) expect(porPlano[id]).not.toMatch(/reunião/);
     // 25/11/2026 (Tarefa 8): a IA vem incluída em TODOS os planos, com franquia mensal, e a
     // chave própria é opcional. O aviso deixou de dizer que o Essencial não tem IA, que a IA
@@ -293,7 +293,7 @@ describe("quem cuida dos agentes de IA, no comparativo", () => {
       /não tem agentes de IA na plataforma/,
       /começa no Standard/,
       /conecta a sua credencial de IA/,
-      /nunca pela Arvisx/,
+      /nunca pela EasyConnect/,
       /Essencial|Standard|Premium/,
     ]) {
       expect(aviso).not.toMatch(antiga);

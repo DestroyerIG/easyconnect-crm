@@ -71,8 +71,8 @@ const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string
       "Este job é quem monta o PR de release a partir dos fragmentos de `.changes/`. " +
       "Desligá-lo faz nenhuma versão ser fechada — sem erro em lugar nenhum.",
   },
-  // ArvisX: o fork não corta release do upstream. A condição de repositório
-  // desliga o job no BarrosPL/arvisx-crm (lá ele falhava a cada push na `main`,
+  // EasyConnect: o fork não corta release do upstream. A condição de repositório
+  // desliga o job no DestroyerIG/easyconnect-crm (lá ele falhava a cada push na `main`,
   // por depender do GitHub App do upstream) e o mantém igual no upstream.
   "release.yml::cortar-tag": {
     condicao: "github.event_name == 'push' && github.repository == 'melgarafael/DeskcommCRM'",

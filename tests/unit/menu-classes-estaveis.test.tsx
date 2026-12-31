@@ -1,5 +1,5 @@
 /**
- * O CONTRATO DE CLASSES ESTÁVEIS DO MENU LATERAL (#4463, item 2).
+ * O CONTRATO DE CLASSES ESTÁVEIS DO MENU (#4463, item 2).
  *
  * O defeito medido: o grupo do menu é `<div className="space-y-1">` e o item é um
  * `<Link>` sem classe de identidade — quem personaliza por CSS não tem o que
@@ -13,10 +13,10 @@
  */
 import { readFileSync } from "node:fs";
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { Sidebar } from "@/components/shell/Sidebar";
+import { MenuDoTopo } from "@/components/shell/MenuDoTopo";
 import { validarCssPersonalizado } from "@/lib/branding/css-personalizado";
 import { GRUPO_NO_RODAPE, NAV_GROUPS, NAV_CATALOG } from "@/lib/navigation/catalogo";
 import {
@@ -33,7 +33,7 @@ const authRef: { user: Pick<AuthUser, "is_platform_admin">; activeOrg: ActiveOrg
   activeOrg: null,
 };
 
-// ArvisX: com o jsdom 31.3 o `matchMedia` responde pela largura (1024px é tela
+// EasyConnect: com o jsdom 31.3 o `matchMedia` responde pela largura (1024px é tela
 // larga) e a casca montaria o seletor de organização do computador. Estes casos
 // medem o menu sem esse seletor, como no jsdom anterior (mesmo conserto do 7739ef1ccb).
 vi.mock("@/lib/ui/tela-larga", async (original) => ({
@@ -59,8 +59,15 @@ vi.mock("@/components/shell/ContadorDaFila", () => ({ ContadorDaFila: () => null
 vi.mock("@/components/shell/ContadorDeTarefas", () => ({ ContadorDeTarefas: () => null }));
 // O item Comentários (PR 5) só entra com conexão direta com a Meta, que consulta a rota: fora do teste.
 vi.mock("@/hooks/comentarios/useMostrarItemDosComentarios", () => ({ useMostrarItemDosComentarios: () => false }));
-vi.mock("@/app/actions/shell/toggleSidebar", () => ({ toggleSidebar: vi.fn() }));
 vi.mock("@/components/shell/VersionFooter", () => ({ VersionFooter: () => null }));
+
+/** O menu do computador com o painel "Tudo" aberto; `container` é o painel. */
+function renderTudo() {
+  const r = render(<MenuDoTopo />);
+  fireEvent.click(screen.getByTestId("abrir-tudo"));
+  return { ...r, container: screen.getByTestId("menu-tudo") };
+}
+const noPainel = () => within(screen.getByTestId("menu-tudo"));
 
 function comoAdmin() {
   authRef.user = { is_platform_admin: false };
@@ -122,9 +129,9 @@ describe("o contrato de classes do menu é fechado e declarado", () => {
 describe("o menu desenha as classes do contrato", () => {
   it("cada grupo carrega a sua classe, no contêiner que envolve título e itens", () => {
     comoAdmin();
-    render(<Sidebar collapsed={false} />);
+    renderTudo();
 
-    const nav = screen.getByRole("navigation", { name: "Navegação principal" });
+    const nav = screen.getByTestId("menu-tudo");
     for (const grupo of NAV_GROUPS) {
       if (grupo.id === GRUPO_NO_RODAPE) continue; // conferido no teste do rodapé, abaixo
       expect(nav.querySelector(`.${classeDoGrupo(grupo.id)}`), grupo.id).not.toBeNull();
@@ -140,12 +147,12 @@ describe("o menu desenha as classes do contrato", () => {
 
   it("cada item carrega a classe do seu destino", () => {
     comoAdmin();
-    render(<Sidebar collapsed={false} />);
+    renderTudo();
 
-    const inbox = screen.getByRole("link", { name: /Conversas/ });
+    const inbox = noPainel().getByRole("link", { name: /Conversas/ });
     expect(inbox.className).toContain("nav-item-inbox");
     // E a classe do item não vaza para o link vizinho de outro grupo.
-    const funis = screen.getByRole("link", { name: "Funis" });
+    const funis = noPainel().getByRole("link", { name: "Funis" });
     expect(funis.className).toContain("nav-item-kanban");
     expect(funis.className).not.toContain("nav-item-inbox");
   });
@@ -154,9 +161,9 @@ describe("o menu desenha as classes do contrato", () => {
     // Rodada de fidelidade: Organização deixou o rodapé fixo e virou o último
     // grupo do menu, como no protótipo; a classe `nav-grupo-organizacao` segue.
     comoAdmin();
-    render(<Sidebar collapsed={false} />);
+    renderTudo();
 
-    const nav = screen.getByRole("navigation", { name: "Navegação principal" });
+    const nav = screen.getByTestId("menu-tudo");
     const grupo = nav.querySelector(`.${classeDoGrupo(GRUPO_NO_RODAPE)}`);
     if (!grupo) throw new Error("esperava o grupo Organização no menu");
     const configuracoes = within(grupo as HTMLElement).getByRole("link", { name: "Configurações", hidden: true });
@@ -165,11 +172,12 @@ describe("o menu desenha as classes do contrato", () => {
     expect(ajuda.className).toContain("nav-item-ajuda");
   });
 
-  it("a classe do grupo também existe recolhido (o CSS não pode depender do modo)", () => {
+  it("a faixa das telas da área também leva a classe do destino e a do item aberto", () => {
     comoAdmin();
-    render(<Sidebar collapsed />);
-    const nav = screen.getByRole("navigation", { name: "Navegação principal" });
-    expect(nav.querySelector(".nav-grupo-atendimento")).not.toBeNull();
+    render(<MenuDoTopo />);
+    const aberto = screen.getAllByRole("link").filter((l) => l.classList.contains("nav-item-ativo"));
+    expect(aberto).toHaveLength(1);
+    expect(aberto[0]!.className).toContain("nav-item-inbox");
   });
 });
 
@@ -205,31 +213,31 @@ describe("o hub e o item aberto também são alvos estáveis do CSS do dono", ()
 
   it("o link de hub de cada grupo carrega a classe do destino DELE", () => {
     comoAdmin();
-    render(<Sidebar collapsed={false} />);
+    renderTudo();
 
-    const crm = screen.getByRole("link", { name: /Ver tudo em CRM/ });
+    const crm = noPainel().getByRole("link", { name: /Ver tudo em CRM/ });
     expect(crm.className).toContain("nav-item-crm");
     // Agentes de IA começa fechado (etapa 1b): o link segue na árvore, com o grupo `hidden`.
-    const ia = screen.getByRole("link", { name: /Ver tudo em IA/, hidden: true });
+    const ia = noPainel().getByRole("link", { name: /Ver tudo em IA/, hidden: true });
     expect(ia.className).toContain("nav-item-ai");
     // E a classe do hub não vaza para o link do destino vizinho.
-    expect(screen.getByRole("link", { name: "Funis" }).className).not.toContain("nav-item-crm");
+    expect(noPainel().getByRole("link", { name: "Funis" }).className).not.toContain("nav-item-crm");
   });
 
   it("o item da tela aberta leva `nav-item-ativo`, e só ele", () => {
     comoAdmin();
-    const { container } = render(<Sidebar collapsed={false} />);
+    const { container } = renderTudo();
 
     const ativos = Array.from(container.querySelectorAll(".nav-item-ativo"));
     expect(ativos).toHaveLength(1);
-    expect(ativos[0]).toBe(screen.getByRole("link", { name: /Conversas/ }));
-    expect(screen.getByRole("link", { name: "Funis" }).className).not.toContain("nav-item-ativo");
+    expect(ativos[0]).toBe(noPainel().getByRole("link", { name: /Conversas/ }));
+    expect(noPainel().getByRole("link", { name: "Funis" }).className).not.toContain("nav-item-ativo");
   });
 
   it("o hub da rota aberta também leva `nav-item-ativo`", () => {
     estadoDoTeste.caminho = "/app/analise";
     comoAdmin();
-    const { container } = render(<Sidebar collapsed={false} />);
+    const { container } = renderTudo();
 
     const ativos = Array.from(container.querySelectorAll(".nav-item-ativo"));
     expect(ativos).toHaveLength(1);

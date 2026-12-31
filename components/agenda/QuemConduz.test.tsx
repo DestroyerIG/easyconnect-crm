@@ -19,9 +19,9 @@ function renderizar(pessoas: Pessoa[], principalId: string | null, selecionados:
 }
 
 describe("QuemConduz (#3067)", () => {
-  it("mostra o principal com 'principal' e o contador '1 de 10'", () => {
+  it("mostra o principal e o contador '1 de 10'", () => {
     renderizar([A, B, C], A.id, []);
-    expect(screen.getByTestId("quem-conduz-principal")).toHaveTextContent("Ana · principal");
+    expect(screen.getByTestId("quem-conduz-principal")).toHaveTextContent(/^Ana$/);
     expect(screen.getByTestId("quem-conduz-contador")).toHaveTextContent("1 de 10");
   });
 

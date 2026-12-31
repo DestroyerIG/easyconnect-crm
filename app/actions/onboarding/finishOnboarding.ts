@@ -23,7 +23,7 @@ export async function finishOnboarding(): Promise<FinishOnboardingResult> {
 
 /**
  * A conclusão SEM o redirecionamento — o que o guia de dentro do CRM chama
- * (roteiro guiado, ArvisX).
+ * (roteiro guiado, EasyConnect).
  *
  * O guia já está em `/app`, e o `redirect` da action para dentro do mesmo layout
  * não refaz o layout: o painel continuava na tela com a empresa já concluída no

@@ -37,7 +37,7 @@ const cadastro = (senha: string) => ({
   email: "medida@example.com",
   password: senha,
   password_confirm: senha,
-  // ArvisX: o cadastro exige o aceite dos Termos (`signupSchema.aceite_termos`).
+  // EasyConnect: o cadastro exige o aceite dos Termos (`signupSchema.aceite_termos`).
   aceite_termos: true as const,
 });
 

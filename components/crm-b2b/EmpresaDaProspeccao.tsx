@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { CartaoDoKit } from "@/components/ui/kit-do-prototipo";
+import { QuadroDaTela } from "@/components/tela/QuadroDaTela";
 import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 import { mensagemDeErro } from "@/components/crm-b2b/BuscarEEscolher";
 import { useT } from "@/hooks/i18n/useT";
@@ -63,16 +63,15 @@ export function EmpresaDaProspeccao({
 
   if (!estado || (!estado.elegivel && !estado.empresa)) return null;
 
-  // Desenho do protótipo (`#/contatos/c1`, `cardsB2b`, fidelidade de 22/12/2026).
   return (
-    <CartaoDoKit
+    <QuadroDaTela
       titulo={estado.empresa ? t("Empresa") : t("Empresa da prospecção")}
       data-testid="empresa-da-prospeccao"
     >
       {estado.empresa ? (
         <Link
           href={`/app/companies/${estado.empresa.id}`}
-          className="text-sm font-semibold hover:underline"
+          className="font-semibold underline-offset-4 hover:underline"
         >
           {estado.empresa.nome || estado.empresa.id}
         </Link>
@@ -100,6 +99,6 @@ export function EmpresaDaProspeccao({
           {erro}
         </p>
       ) : null}
-    </CartaoDoKit>
+    </QuadroDaTela>
   );
 }

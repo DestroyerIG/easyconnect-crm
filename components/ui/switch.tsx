@@ -12,12 +12,12 @@ const Switch = React.forwardRef<
   <SwitchPrimitives.Root
     className={cn(
       // Protótipo `.switch__track`: trilho 40x24 com borda de 1 px (desligado em
-      // `surface-3` com a borda de controle, 3:1; ligado em `success`), bolinha
+      // `surface-3` com a borda de controle, 3:1; ligado no cobalto da marca, `cta`), bolinha
       // branca de 18 px a 2 px da borda, que anda 16 px.
       //
       // Desabilitado SEM opacidade no trilho inteiro: a 45% o desligado sumia no
       // fundo cinza (achado da inbox, "Ofertas"). O desligado mantém a borda de
-      // controle (3:1); o ligado clareia só o verde.
+      // controle (3:1); o ligado clareia só o azul.
       //
       // As cores leem `aria-checked`, e não `data-state`: dentro de um gatilho
       // Radix com `asChild` (o `AlertDialogTrigger` do "Sem interesse em
@@ -33,7 +33,7 @@ const Switch = React.forwardRef<
       // pilha densa o `::before` do de baixo, pintado depois, cobria a borda do de
       // cima e roubava o toque. Com 10 px em cima e embaixo as áreas encostam sem
       // se sobrepor. Com mouse nada muda. Padrão de `components/contacts/ContactsTable.tsx`.
-      "peer relative inline-flex h-6 w-10 shrink-0 cursor-pointer items-center rounded-full border border-border-control bg-surface-3 px-[2px] transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-hidden disabled:cursor-not-allowed disabled:bg-surface-elevated aria-checked:border-success aria-checked:bg-success disabled:aria-checked:border-success/55 disabled:aria-checked:bg-success/55 pointer-coarse:my-2.5 pointer-coarse:before:absolute pointer-coarse:before:-inset-[11px] pointer-coarse:before:content-['']",
+      "peer relative inline-flex h-6 w-10 shrink-0 cursor-pointer items-center rounded-full border border-border-control bg-surface-3 px-[2px] transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-hidden disabled:cursor-not-allowed disabled:bg-surface-elevated aria-checked:border-cta aria-checked:bg-cta disabled:aria-checked:border-cta/55 disabled:aria-checked:bg-cta/55 pointer-coarse:my-2.5 pointer-coarse:before:absolute pointer-coarse:before:-inset-[11px] pointer-coarse:before:content-['']",
       className
     )}
     {...props}

@@ -76,7 +76,7 @@ describe("o bloco na tela", () => {
     const texto = aviso()!.textContent!;
     expect(aviso()!.getAttribute("data-aviso-da-ia-do-plano")).toBe("perto_do_fim");
     expect(texto).toContain("está perto do fim neste ciclo");
-    expect(texto).toContain("fale com a ArvisX para contratar um pacote extra");
+    expect(texto).toContain("fale com a EasyConnect para contratar um pacote extra");
     expect(texto).toContain("cadastre uma chave de IA própria em IA › Credenciais");
   });
 
@@ -85,7 +85,7 @@ describe("o bloco na tela", () => {
     const texto = aviso()!.textContent!;
     expect(aviso()!.getAttribute("role")).toBe("alert");
     expect(texto).toContain("A IA incluída no plano acabou neste ciclo. As conversas novas vão para a equipe.");
-    expect(texto).toContain("fale com a ArvisX para contratar um pacote extra");
+    expect(texto).toContain("fale com a EasyConnect para contratar um pacote extra");
     expect(texto).toContain("cadastre uma chave de IA própria em IA › Credenciais");
   });
 
@@ -100,7 +100,7 @@ describe("o bloco na tela", () => {
   it("em espanhol o bloco sai traduzido", () => {
     desenhar(naTela({ conversas: 300 }), "es");
     expect(screen.getByText("IA incluida en el plan")).toBeTruthy();
-    expect(aviso()!.textContent).toContain("habla con ArvisX para contratar un paquete extra");
+    expect(aviso()!.textContent).toContain("habla con EasyConnect para contratar un paquete extra");
   });
 });
 

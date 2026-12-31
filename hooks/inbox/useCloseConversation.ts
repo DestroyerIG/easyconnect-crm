@@ -94,7 +94,7 @@ export function useCloseConversation() {
       }
       toast.warning(
         t(
-          "Conversa encerrada, mas não consegui devolver o atendimento ao automático — a trava continua. Use Devolver ao automático na conversa para tentar de novo.",
+          "Conversa encerrada, mas não consegui devolver o atendimento ao automático — a trava continua. Use Devolver para a IA na conversa para tentar de novo.",
         ),
       );
     },

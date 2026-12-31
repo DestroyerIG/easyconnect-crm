@@ -1,6 +1,6 @@
 /**
  * A DECISÃO do modelo sobre um comentário — formato fechado (seção 5.4 da spec
- * `docs/arvisx/specs/agente-de-comentarios.md`) e a filtragem pelo código.
+ * `docs/easyconnect/specs/agente-de-comentarios.md`) e a filtragem pelo código.
  *
  * O modelo devolve um JSON; o Zod estrito aceita ou recusa. Fora do formato
  * (campo a mais, classe inventada, ação fora da lista, texto longo demais) a

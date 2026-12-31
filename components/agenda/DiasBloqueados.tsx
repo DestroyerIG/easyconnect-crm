@@ -40,12 +40,29 @@
  * inventar um agendamento falso nem fechar o dia.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { addMonths, format } from "date-fns";
 import { useState } from "react";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { CAMPO, Campo, Segmento } from "@/components/tela/Campo";
+import { Selo } from "@/components/tela/Selo";
+import { TabelaDaTela } from "@/components/tela/TabelaDaTela";
+import { TopoDaTela } from "@/components/tela/TopoDaTela";
+import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
+
+import { horaFalada } from "./hora";
+import { diaCurto } from "./ListaDeCompromissos";
 
 /**
  * Os três gestos da tela. Os dois FECHAR mandam `is_unavailable: true`; o que
@@ -63,6 +80,8 @@ type Excecao = {
   reason: string | null;
 };
 
+const TODA_A_EQUIPE = "todos";
+
 const DIA_INTEIRO = { start_minute: 0, end_minute: 1440 };
 
 /**
@@ -77,12 +96,24 @@ function ehDiaInteiro(e: Excecao): boolean {
   return e.start_minute === DIA_INTEIRO.start_minute && e.end_minute === DIA_INTEIRO.end_minute;
 }
 
-/** "0..1440" vira "o dia todo"; o resto vira "09:00–12:00". */
-function faixa(e: Excecao, t: (s: string) => string): string {
-  if (ehDiaInteiro(e)) return t("o dia todo");
-  const hhmm = (m: number) =>
-    `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-  return `${hhmm(e.start_minute)}–${hhmm(e.end_minute)}`;
+const hhmm = (m: number) =>
+  `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+
+/** Uma linha da tabela: a exceção de uma pessoa, ou a mesma para a equipe inteira. */
+type Linha = Excecao & { ids: string[]; equipe: boolean };
+
+/** Quando TODO MUNDO tem a mesma exceção, ela vira uma linha só: "Toda a equipe". */
+function juntarEquipe(lista: Excecao[], pessoas: Array<{ id: string }>): Linha[] {
+  const chave = (e: Excecao) =>
+    [e.exception_date, e.is_unavailable, e.start_minute, e.end_minute, e.reason ?? ""].join("|");
+  const grupos = new Map<string, Excecao[]>();
+  for (const e of lista) grupos.set(chave(e), [...(grupos.get(chave(e)) ?? []), e]);
+  return [...grupos.values()].flatMap((g): Linha[] => {
+    const donos = new Set(g.map((e) => e.user_id));
+    if (pessoas.length > 1 && pessoas.every((p) => donos.has(p.id)))
+      return [{ ...g[0]!, ids: g.map((e) => e.id), equipe: true }];
+    return g.map((e) => ({ ...e, ids: [e.id], equipe: false }));
+  });
 }
 
 /**
@@ -112,11 +143,17 @@ export function DiasBloqueados({
   podeEditar,
   usuarioAtualId,
   pessoas,
+  podeMexerNaEquipe = false,
+  voltar,
 }: {
   podeEditar: boolean;
   usuarioAtualId: string;
   pessoas: Array<{ id: string; nome: string }>;
+  /** Gerente fecha a agenda dos outros; quem atende, só a própria (é a regra do banco). */
+  podeMexerNaEquipe?: boolean;
+  voltar?: { href: string; nome: string };
 }) {
+  const localeDaData = useLocaleDeData();
   const t = useT();
   const qc = useQueryClient();
   const [data, setData] = useState("");
@@ -125,6 +162,8 @@ export function DiasBloqueados({
   const [de, setDe] = useState("08:00");
   const [ate, setAte] = useState("12:00");
   const [repetirAte, setRepetirAte] = useState("");
+  const [paraQuem, setParaQuem] = useState(usuarioAtualId);
+  const [aberta, setAberta] = useState(false);
   const [resultado, setResultado] = useState<{ criados: number; pulados: number } | null>(null);
 
   const abrindo = modo === "abrir";
@@ -165,33 +204,40 @@ export function DiasBloqueados({
       // em silêncio, e o dono só descobriria pela lista crescendo.
       // GET lists the team's exceptions. POST without user_id writes to the
       // signed-in person's calendar, even when a colleague has the same slot.
+      const donos = paraQuem === TODA_A_EQUIPE ? pessoas.map((p) => p.id) : [paraQuem];
       const jaTem = new Set(
         lista
-          .filter((e) => e.user_id === usuarioAtualId && e.is_unavailable === !abrindo)
-          .map((e) => `${e.exception_date}|${e.start_minute}|${e.end_minute}`),
+          .filter((e) => e.is_unavailable === !abrindo)
+          .map((e) => `${e.user_id}|${e.exception_date}|${e.start_minute}|${e.end_minute}`),
       );
-      const novos = alvos.filter(
-        (d) => !jaTem.has(`${d}|${faixa.start_minute}|${faixa.end_minute}`),
+      const pares = alvos.flatMap((dia) => donos.map((dono) => ({ dia, dono })));
+      const novos = pares.filter(
+        ({ dia, dono }) => !jaTem.has(`${dono}|${dia}|${faixa.start_minute}|${faixa.end_minute}`),
       );
 
       // Em série, e não em paralelo: são poucas requisições e o servidor de
       // quem se auto-hospeda é pequeno. Cada dia é uma linha real e uma linha
-      // de auditoria — o lote é da tela, não do banco.
-      for (const dia of novos) {
+      // de auditoria: o lote é da tela, não do banco.
+      for (const { dia, dono } of novos) {
         await apiClient.post("/api/v1/agenda/excecoes", {
           exception_date: dia,
           is_unavailable: !abrindo,
           ...faixa,
+          ...(dono === usuarioAtualId ? {} : { user_id: dono }),
           ...(motivo.trim() ? { reason: motivo.trim() } : {}),
         });
       }
-      return { criados: novos.length, pulados: alvos.length - novos.length };
+      return {
+        criados: new Set(novos.map((n) => n.dia)).size,
+        pulados: alvos.filter((dia) => !novos.some((n) => n.dia === dia)).length,
+      };
     },
     onSuccess: (r) => {
       setData("");
       setMotivo("");
       setRepetirAte("");
       setResultado(r);
+      setAberta(false);
     },
     onError: showApiError,
     // A failed batch may have saved earlier dates. Refresh that prefix before
@@ -200,178 +246,237 @@ export function DiasBloqueados({
   });
 
   const remover = useMutation({
-    mutationFn: (id: string) => apiClient.delete("/api/v1/agenda/excecoes", { id }),
-    onSuccess: invalidar,
+    mutationFn: async (ids: string[]) => {
+      for (const id of ids) await apiClient.delete("/api/v1/agenda/excecoes", { id });
+    },
     onError: showApiError,
+    onSettled: invalidar,
   });
 
-  return (
-    <section className="space-y-3 rounded-xl border p-4" data-testid="dias-bloqueados">
-      <h2 className="font-semibold">{t("Dias fora da rotina")}</h2>
-      <p className="text-sm text-text-muted">
-        {t(
-          "Feche um dia (feriado, férias, viagem) ou abra um dia que a sua jornada semanal não cobre. Em dia fechado o sistema deixa de oferecer horários, e o que já estava marcado continua marcado, para você decidir o que fazer com cada um.",
-        )}
-      </p>
+  const linhas = juntarEquipe(lista, pessoas);
+  // O ano só aparece quando faria falta: daqui a mais de dez meses.
+  const semAnoAte = format(addMonths(new Date(), 10), "yyyy-MM-dd");
+  const diaEscrito = (iso: string) =>
+    diaCurto(
+      format(
+        new Date(`${iso}T12:00:00`),
+        iso < semAnoAte ? t("EEEE, d 'de' MMMM") : t("EEEE, d 'de' MMMM 'de' yyyy"),
+        { locale: localeDaData },
+      ),
+    );
+  const oQueMuda = (e: Excecao) => {
+    const horas = ehDiaInteiro(e)
+      ? null
+      : t("{de} às {ate}")
+          .replace("{de}", horaFalada(hhmm(e.start_minute), t))
+          .replace("{ate}", horaFalada(hhmm(e.end_minute), t));
+    const estado = e.is_unavailable ? t("Fechado") : t("Aberto");
+    return horas ? `${estado}, ${horas}` : estado;
+  };
 
-      {podeEditar ? (
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="block">
-            <span className="block text-sm">{t("O que fazer")}</span>
-            <select
-              aria-label={t("O que fazer")}
-              className="mt-1 rounded-md border p-2"
-              data-testid="modo-do-dia"
-              value={modo}
-              onChange={(e) =>
-                setModo(
-                  e.target.value === "abrir"
-                    ? "abrir"
-                    : e.target.value === "fechar-horas"
-                      ? "fechar-horas"
-                      : "fechar",
-                )
-              }
-            >
-              <option value="fechar">{t("Fechar o dia")}</option>
-              <option value="fechar-horas">{t("Fechar só algumas horas")}</option>
-              <option value="abrir">{t("Abrir para atendimento")}</option>
-            </select>
-          </label>
-          <label className="block">
-            <span className="block text-sm">{t("Dia")}</span>
+  return (
+    <section className="flex flex-col gap-[18px]" data-testid="dias-bloqueados">
+      <TopoDaTela
+        voltar={voltar}
+        titulo={t("Dias fechados")}
+        frase={t("Feriados, férias e dias extras. O que já estava marcado continua marcado.")}
+      >
+        {podeEditar ? (
+          <Button
+            onClick={() => {
+              setResultado(null);
+              setAberta(true);
+            }}
+          >
+            {t("Fechar ou abrir um dia")}
+          </Button>
+        ) : null}
+      </TopoDaTela>
+
+      {resultado ? (
+        // Dizer QUANTOS, e quantos já existiam, é o que diferencia "repeti
+        // sem querer" de "não aconteceu nada".
+        <p role="status" className="quina-p bg-accent-50 dark:bg-accent-soft p-3.5" data-testid="resultado-do-lote">
+          {(resultado.criados === 1 ? t("{n} dia salvo.") : t("{n} dias salvos.")).replace(
+            "{n}",
+            String(resultado.criados),
+          )}
+          {resultado.pulados > 0
+            ? ` ${(resultado.pulados === 1 ? t("{n} já estava na lista.") : t("{n} já estavam na lista.")).replace("{n}", String(resultado.pulados))}`
+            : null}
+        </p>
+      ) : null}
+
+      {query.isError ? (
+        <div role="alert" className="grid justify-items-start gap-3">
+          <p>{t("Não foi possível carregar os dias fechados.")}</p>
+          <Button variant="outline" onClick={() => void query.refetch()}>
+            {t("Tentar novamente")}
+          </Button>
+        </div>
+      ) : query.isLoading ? (
+        <p>{t("Carregando…")}</p>
+      ) : linhas.length === 0 ? (
+        <p className="quina border border-border bg-surface p-6 text-text-muted">
+          {t("Nenhum dia fechado ou extra daqui para a frente.")}
+        </p>
+      ) : (
+        <TabelaDaTela
+          rotulo={t("Dias fechados")}
+          linhas={linhas}
+          chave={(e) => e.id}
+          colunas={[
+            {
+              nome: t("Dia"),
+              celula: (e) => (
+                <span className="block first-letter:uppercase max-md:font-semibold">{diaEscrito(e.exception_date)}</span>
+              ),
+            },
+            {
+              nome: t("O que muda"),
+              celula: (e) => <Selo tom={e.is_unavailable ? "espera" : "ok"}>{oQueMuda(e)}</Selo>,
+            },
+            {
+              nome: t("Para quem"),
+              celula: (e) =>
+                e.equipe
+                  ? t("Toda a equipe")
+                  : e.user_id === usuarioAtualId
+                    ? t("Você")
+                    : (names.get(e.user_id) ?? t("Sem nome")),
+            },
+            { nome: t("Motivo"), celula: (e) => e.reason ?? "" },
+            ...(podeEditar
+              ? [
+                  {
+                    nome: t("Ação"),
+                    soLeitor: true,
+                    celula: (e: Linha) =>
+                      podeMexerNaEquipe || e.user_id === usuarioAtualId ? (
+                        <button
+                          type="button"
+                          className="min-h-11 font-semibold text-cta-forte underline-offset-4 hover:underline disabled:text-text-subtle md:min-h-9"
+                          disabled={remover.isPending}
+                          onClick={() => remover.mutate(e.ids)}
+                        >
+                          {e.is_unavailable ? t("Reabrir") : t("Voltar ao normal")}
+                        </button>
+                      ) : null,
+                  },
+                ]
+              : []),
+          ]}
+        />
+      )}
+
+      <Dialog open={aberta} onOpenChange={setAberta}>
+        <DialogContent className="w-[calc(100%-2rem)]">
+          <DialogHeader>
+            <DialogTitle>{t("Fechar ou abrir um dia")}</DialogTitle>
+            <DialogDescription>
+              {t("A equipe e a IA deixam de oferecer horários em dias fechados.")}
+            </DialogDescription>
+          </DialogHeader>
+          <Segmento<Modo>
+            nome={t("O que fazer")}
+            testId="modo-do-dia"
+            valor={modo}
+            aoMudar={setModo}
+            opcoes={[
+              { valor: "fechar", nome: t("Fechar o dia") },
+              { valor: "fechar-horas", nome: t("Fechar algumas horas") },
+              { valor: "abrir", nome: t("Abrir um dia extra") },
+            ]}
+          />
+          {modo === "fechar-horas" ? (
+            // O que acontece com o RESTO do dia é a dúvida de quem fecha só um pedaço.
+            <p className="text-text-muted" data-testid="explica-fechar-horas">
+              {t("O resto do dia segue a jornada de sempre.")}
+            </p>
+          ) : null}
+          <Campo nome={t("Dia")} para="dia-da-excecao">
             <input
-              aria-label={t("Dia")}
-              className="mt-1 rounded-md border p-2"
+              id="dia-da-excecao"
+              className={CAMPO}
               type="date"
               value={data}
-              onChange={(e) => {
-                setData(e.target.value);
-                setResultado(null);
-              }}
+              onChange={(e) => setData(e.target.value)}
             />
-          </label>
+          </Campo>
           {comFaixa ? (
-            <>
-              <label className="block">
-                <span className="block text-sm">{t("Das")}</span>
-                <input
-                  aria-label={t("Das")}
-                  className="mt-1 rounded-md border p-2"
-                  type="time"
-                  value={de}
-                  onChange={(e) => setDe(e.target.value)}
-                />
-              </label>
-              <label className="block">
-                <span className="block text-sm">{t("Até")}</span>
-                <input
-                  aria-label={t("Até")}
-                  className="mt-1 rounded-md border p-2"
-                  type="time"
-                  value={ate}
-                  onChange={(e) => setAte(e.target.value)}
-                />
-              </label>
-            </>
+            <div>
+              <div className="grid grid-cols-2 gap-3">
+                <Campo nome={t("Das")} para="das">
+                  <input id="das" className={CAMPO} type="time" value={de} onChange={(e) => setDe(e.target.value)} />
+                </Campo>
+                <Campo nome={t("Até")} para="ate">
+                  <input
+                    id="ate"
+                    className={CAMPO}
+                    type="time"
+                    value={ate}
+                    aria-invalid={faixaInvalida || undefined}
+                    onChange={(e) => setAte(e.target.value)}
+                  />
+                </Campo>
+              </div>
+              {faixaInvalida ? (
+                <p role="alert" className="mt-1 text-sm text-error-fg">
+                  {t("A hora final precisa ser maior que a inicial.")}
+                </p>
+              ) : null}
+            </div>
           ) : null}
-          <label className="block flex-1">
-            <span className="block text-sm">{t("Motivo (opcional)")}</span>
+          {podeMexerNaEquipe && pessoas.length > 1 ? (
+            <Campo nome={t("Para quem")} para="para-quem">
+              <select
+                id="para-quem"
+                className={CAMPO}
+                value={paraQuem}
+                onChange={(e) => setParaQuem(e.target.value)}
+              >
+                <option value={TODA_A_EQUIPE}>{t("Toda a equipe")}</option>
+                <option value={usuarioAtualId}>{t("Você")}</option>
+                {pessoas
+                  .filter((p) => p.id !== usuarioAtualId)
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nome}
+                    </option>
+                  ))}
+              </select>
+            </Campo>
+          ) : null}
+          <Campo nome={t("Motivo")} para="motivo-da-excecao" opcional>
             <input
-              aria-label={t("Motivo (opcional)")}
-              className="mt-1 w-full rounded-md border p-2"
+              id="motivo-da-excecao"
+              className={CAMPO}
               maxLength={200}
               placeholder={t("Ex.: feriado")}
               value={motivo}
               onChange={(e) => setMotivo(e.target.value)}
             />
-          </label>
-          <label className="block">
-            <span className="block text-sm">{t("Repetir toda semana até (opcional)")}</span>
+          </Campo>
+          <Campo nome={t("Repetir toda semana até")} para="repetir-ate" opcional>
             <input
-              aria-label={t("Repetir toda semana até (opcional)")}
-              className="mt-1 rounded-md border p-2"
+              id="repetir-ate"
+              className={CAMPO}
               type="date"
               min={data || undefined}
               value={repetirAte}
               onChange={(e) => setRepetirAte(e.target.value)}
             />
-          </label>
-          <Button
-            // Alvo de toque generoso: esta tela também é usada no celular.
-            className="min-h-11"
-            disabled={!data || criar.isPending || faixaInvalida}
-            onClick={() => criar.mutate()}
-          >
-            {abrindo
-              ? t("Abrir este dia")
-              : comFaixa
-                ? t("Fechar estas horas")
-                : t("Fechar este dia")}
-          </Button>
-          {modo === "fechar-horas" ? (
-            // O que acontece com o RESTO do dia é a dúvida de quem fecha só um
-            // pedaço — e a diferença para "abrir", que substitui a jornada.
-            <p className="w-full text-sm text-text-muted" data-testid="explica-fechar-horas">
-              {t(
-                "Nessas horas a agenda deixa de oferecer horários, para a equipe e para a IA. O resto do dia segue a jornada de sempre.",
-              )}
-            </p>
-          ) : null}
-          {faixaInvalida ? (
-            <p className="w-full text-sm text-destructive">
-              {t("A hora final precisa ser maior que a inicial.")}
-            </p>
-          ) : null}
-          {resultado ? (
-            // Dizer QUANTOS, e quantos já existiam, é o que diferencia "repeti
-            // sem querer" de "não aconteceu nada".
-            <p className="w-full text-sm text-text-muted" data-testid="resultado-do-lote">
-              {`${resultado.criados} ${t("dia(s) gravado(s)")}`}
-              {resultado.pulados > 0 ? ` · ${resultado.pulados} ${t("já existia(m)")}` : ""}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-
-      {query.isError ? (
-        <Button variant="outline" onClick={() => void query.refetch()}>
-          {t("Tentar novamente")}
-        </Button>
-      ) : query.isLoading ? (
-        <p>{t("Carregando…")}</p>
-      ) : lista.length === 0 ? (
-        <p className="text-sm text-text-muted">{t("Nenhum dia fora da rotina daqui para a frente.")}</p>
-      ) : (
-        <ul className="space-y-1">
-          {lista.map((e) => (
-            <li key={e.id} className="flex items-center justify-between gap-2 text-sm">
-              <span>
-                <strong>{e.user_id === usuarioAtualId ? t("Você") : names.get(e.user_id) ?? t("Sem nome")}</strong>{" "}
-                {new Date(`${e.exception_date}T12:00:00`).toLocaleDateString()} · {faixa(e, t)}
-                {/* Com o fechamento parcial, "14:00–15:00" sozinho não diz se a
-                    faixa foi aberta ou fechada; o dia inteiro fechado já se lê. */}
-                {e.is_unavailable
-                  ? ehDiaInteiro(e)
-                    ? ""
-                    : ` · ${t("fechado nessas horas")}`
-                  : ` · ${t("aberto excepcionalmente")}`}
-                {e.reason ? ` · ${e.reason}` : ""}
-              </span>
-              {podeEditar ? (
-                <Button
-                  variant="ghost"
-                  className="min-h-11"
-                  disabled={remover.isPending}
-                  onClick={() => remover.mutate(e.id)}
-                >
-                  {t("Reabrir")}
-                </Button>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      )}
+          </Campo>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAberta(false)}>
+              {t("Cancelar")}
+            </Button>
+            <Button disabled={!data || criar.isPending || faixaInvalida} onClick={() => criar.mutate()}>
+              {criar.isPending ? t("Salvando…") : t("Salvar")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

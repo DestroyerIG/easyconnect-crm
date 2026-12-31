@@ -81,8 +81,8 @@ async function captura(page: Page, nome: string): Promise<void> {
 }
 
 /**
- * ArvisX: o cartão Órbita não desenha a prévia da última mensagem (ela mora na
- * gaveta do lead — docs/arvisx/visual/PLANO.md, "Cartão: ... prévia da última
+ * EasyConnect: o cartão Órbita não desenha a prévia da última mensagem (ela mora na
+ * gaveta do lead — docs/easyconnect/visual/PLANO.md, "Cartão: ... prévia da última
  * mensagem"). A porta do chat flutuante no cartão é o "Abrir conversa" do ⋯
  * (`data-abre="chat-flutuante"`); a intenção do caso — abrir SEM navegar, a
  * partir do card certo — continua a mesma.

@@ -1,299 +1,128 @@
 "use client";
 
-import Link from "next/link";
-import { NewContactDialog } from "@/components/contacts/NewContactDialog";
-import { dadosDoCardParaContato } from "@/lib/leads/dados-do-card-para-contato";
-import type { Lead } from "@/lib/types/leads";
-import { useState, type FormEvent } from "react";
+/**
+ * Com quem o negócio é feito: o contato principal, os links dele e as outras pessoas.
+ * Telefone e e-mail são leitura (a regra deles mora na ficha do contato); os links e as
+ * pessoas relacionadas se editam aqui. O vínculo é do NEGÓCIO: um contato que não carrega
+ * é justamente quando ele precisa poder ser desfeito.
+ */
 import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type { ContatoRelacionado } from "@/app/api/v1/leads/[id]/contatos-relacionados/route";
+import { FotoDoContato } from "@/components/contacts/CabecaDoContato";
+import { FormularioDeLinks } from "@/components/contacts/FormularioDeLinks";
+import { NewContactDialog } from "@/components/contacts/NewContactDialog";
+import { Campo, CAMPO, MaisOpcoes } from "@/components/tela/Campo";
+import { MaisDaLinha } from "@/components/tela/MaisDaLinha";
+import { LinhaDaLista } from "@/components/tela/QuadroDaTela";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useContact } from "@/hooks/contacts/useContact";
-import { useContactList } from "@/hooks/contacts/useContactList";
 import { useT } from "@/hooks/i18n/useT";
 import { chaveDoQuadro } from "@/hooks/kanban/useBoard";
 import { useEditLead } from "@/hooks/kanban/useUpdateLead";
-import {
-  chaveDosContatosRelacionados,
-  useContatosRelacionados,
-} from "@/hooks/leads/useContatosRelacionados";
-import { ApiError } from "@/lib/api/types";
+import { chaveDosContatosRelacionados, useContatosRelacionados } from "@/hooks/leads/useContatosRelacionados";
 import {
   useAdicionarParticipante,
   useAdicionarPeloTelefone,
   useRemoverParticipante,
 } from "@/hooks/leads/useParticipantesDoNegocio";
-import type { ContatoRelacionado } from "@/app/api/v1/leads/[id]/contatos-relacionados/route";
-import { FormularioDeLinks } from "@/components/contacts/FormularioDeLinks";
 import { useTiposDeLink } from "@/hooks/leads/useTiposDeLink";
+import { ApiError } from "@/lib/api/types";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
-import type { Contact } from "@/lib/types/contacts";
+import { dadosDoCardParaContato } from "@/lib/leads/dados-do-card-para-contato";
+import type { Lead } from "@/lib/types/leads";
+
+import { BuscaDeContatos } from "./SeletorDeContato";
+import { TrocarContatoDoNegocio } from "./TrocarContatoDoNegocio";
 
 interface Props {
   contactId: string | null;
   pipelineId: string;
-  /**
-   * A âncora das pessoas relacionadas (#1506 F1). Opcional de propósito: quem
-   * só tem o contato (card, testes do dossiê) não consulta rota nenhuma —
-   * `useContatosRelacionados` segura a chamada sem `leadId`.
-   */
+  /** Sem ele não há onde gravar: fica só a leitura. */
   leadId?: string | null;
   lead?: Lead;
-  /**
-   * Vem do pai (`LeadDossier`, que já lê `usePermission`) em vez de ser lida
-   * aqui: assim o componente segue renderizando sem `AuthProvider`, como os
-   * testes do dossiê o montam. Ausente = sem o botão "Criar contato".
-   */
   podeCriarContato?: boolean;
 }
 
-/**
- * Os dados do CLIENTE dentro do dossiê do negócio: telefone e e-mail numa aba,
- * links (Instagram, site, Google Meu Negócio…) na outra, e ABAIXO do principal
- * as outras pessoas do mesmo negócio (#1506 F1).
- *
- * Telefone e e-mail são LEITURA aqui, de propósito: o telefone exige E.164 e
- * passa por normalização e checagem de duplicidade no cadastro do contato, e
- * reimplementar isso num painel lateral seria uma segunda regra para divergir.
- * A ficha completa (`/app/contacts/[id]`) é um clique, e é onde essa regra mora.
- *
- * Os LINKS são editáveis aqui: não têm regra além de "ser um endereço http(s)",
- * e são o dado que o funil mais precisa preencher de passagem.
- *
- * As PESSOAS RELACIONADAS deixaram de ser só leitura na fatia 1 da #3083:
- * adicionar, remover e dar papel passam pela mesma rota (`POST`/`DELETE` em
- * `contatos-relacionados`). A aba OPCIONAL "Participantes" continua fora — ela
- * é opt-in por organização ou funil, e esse interruptor é decisão de produto.
- *
- * ─── O VÍNCULO DEIXOU DE SER SÓ LEITURA (#852, fatia 3) ─────────────────────
- *
- * Até aqui, negócio sem contato era um parágrafo passivo e um fim de linha: o
- * funil cria o negócio sem contato, e quem descobria depois que faltava não
- * tinha NENHUM caminho de tela — nem para ligar, nem para desfazer um vínculo
- * errado. O backend nunca foi o obstáculo (`updateLeadSchema` já aceita
- * `contact_id`, nullable de propósito), então esta fatia é só de tela: o
- * seletor busca na MESMA lista da tela de contatos (`useContactList`, a rota
- * `GET /api/v1/contacts?search=`, que já casa variações de telefone) e grava
- * pelo `useEditLead` — o mesmo `PATCH /api/v1/leads/[id]` da edição do card,
- * com o mesmo acerto de cache do quadro.
- *
- * O estado é OTIMISTA e local (`vinculo`): o dossiê mostra o contato no mesmo
- * instante, sem esperar o quadro reler. A revalidação acontece do lado do hook
- * (que grava a resposta no cache do board e invalida) mais a invalidação da
- * lista vizinha — o vínculo é do NEGÓCIO, e as duas seções do dossiê precisam
- * contar a mesma história sem recarregar a página.
- *
- * `undefined` = nenhuma decisão local (vale o `contactId` da prop); `null` =
- * desvinculado por esta tela. É o que permite desfazer sem inventar estado no
- * pai.
- */
-export function ContatoDoNegocio({
-  contactId,
-  pipelineId,
-  leadId,
-  lead,
-  podeCriarContato = false,
-}: Props) {
+export function ContatoDoNegocio({ contactId, pipelineId, leadId, lead, podeCriarContato = false }: Props) {
   const t = useT();
   const qc = useQueryClient();
-  const [criando, setCriando] = useState(false);
-  const [vinculo, setVinculo] = useState<string | null | undefined>(undefined);
-  const efetivo = vinculo !== undefined ? vinculo : contactId;
+  const [janela, setJanela] = useState<"criar" | "trocar" | null>(null);
+  // Mostra a troca na hora; quando a página relê o negócio, volta a valer o que ela trouxe.
+  const [escolha, setEscolha] = useState<{ sobre: string | null; id: string | null } | null>(null);
+  const efetivo = escolha && escolha.sobre === contactId ? escolha.id : contactId;
+
+  function vincular(id: string | null) {
+    setEscolha({ sobre: contactId, id });
+    if (leadId) void qc.invalidateQueries({ queryKey: chaveDosContatosRelacionados(leadId) });
+  }
+
   return (
-    <>
+    <div className="grid gap-5">
       {efetivo ? (
         <ContatoVinculado
           contactId={efetivo}
           pipelineId={pipelineId}
           leadId={leadId ?? null}
-          onDesvinculado={() => setVinculo(null)}
-          onTrocado={(id) => setVinculo(id)}
+          aoTrocar={() => setJanela("trocar")}
+          aoTirar={() => vincular(null)}
         />
       ) : (
-        <SemContato
-          leadId={leadId ?? null}
-          pipelineId={pipelineId}
-          onVinculado={(id) => setVinculo(id)}
-        />
-      )}
-      {!efetivo && lead && leadId === lead.id && podeCriarContato && (
-        <>
-          <Button type="button" size="sm" variant="outline" onClick={() => setCriando(true)}>
-            {t("Criar contato")}
-          </Button>
-          {criando && (
-            <NewContactDialog
-              key={lead.id}
-              open
-              onOpenChange={setCriando}
-              leadId={lead.id}
-              nomeInicial={lead.title}
-              dadosIniciais={dadosDoCardParaContato(lead)}
-              referenciaDoCard={lead.description}
-              permitirIniciarConversa={false}
-              onCriado={(c) => {
-                setVinculo(c.id);
-                void qc.invalidateQueries({ queryKey: chaveDoQuadro(pipelineId) });
-                void qc.invalidateQueries({ queryKey: chaveDosContatosRelacionados(lead.id) });
-              }}
-            />
+        <div data-testid="negocio-sem-contato">
+          <p className="text-text-muted">{t("Este negócio ainda não tem contato.")}</p>
+          {leadId && (
+            <div className="mt-3 flex flex-wrap gap-2.5">
+              <Button type="button" size="sm" data-testid="vincular-contato" onClick={() => setJanela("trocar")}>
+                {t("Escolher contato")}
+              </Button>
+              {lead && leadId === lead.id && podeCriarContato && (
+                <Button type="button" size="sm" variant="outline" onClick={() => setJanela("criar")}>
+                  {t("Criar contato")}
+                </Button>
+              )}
+            </div>
           )}
-        </>
+        </div>
       )}
       <PessoasRelacionadas leadId={leadId ?? null} />
-    </>
-  );
-}
 
-/**
- * O estado VAZIO do vínculo — com a saída que faltava (#852).
- *
- * A frase continua: ela é a explicação de por que a seção está vazia, e tirá-la
- * deixaria um botão solto no dossiê. O que ela não podia continuar sendo é o
- * FIM da história.
- *
- * Sem `leadId` não há âncora para escrever (o card e os testes do dossiê montam
- * o componente sem o negócio): aí fica só o aviso, sem um botão que prometeria
- * o que não pode cumprir — a mesma régua de `PessoasRelacionadas`.
- */
-function SemContato({
-  leadId,
-  pipelineId,
-  onVinculado,
-}: {
-  leadId: string | null;
-  pipelineId: string;
-  onVinculado: (contactId: string) => void;
-}) {
-  const t = useT();
-  const [aberto, setAberto] = useState(false);
-  return (
-    <div className="space-y-2" data-testid="negocio-sem-contato">
-      <p className="text-xs text-text-muted">{t("Este negócio não tem contato vinculado.")}</p>
-      {!leadId ? null : aberto ? (
-        <SeletorDeVinculo
+      {janela === "trocar" && leadId && (
+        <TrocarContatoDoNegocio
+          aberto
+          aoFechar={() => setJanela(null)}
           leadId={leadId}
+          contactId={efetivo}
           pipelineId={pipelineId}
-          onVinculado={(id) => {
-            setAberto(false);
-            onVinculado(id);
+          aoTrocar={vincular}
+        />
+      )}
+      {janela === "criar" && lead && (
+        <NewContactDialog
+          open
+          onOpenChange={() => setJanela(null)}
+          leadId={lead.id}
+          nomeInicial={lead.title}
+          dadosIniciais={dadosDoCardParaContato(lead)}
+          referenciaDoCard={lead.description}
+          permitirIniciarConversa={false}
+          onCriado={(c) => {
+            vincular(c.id);
+            void qc.invalidateQueries({ queryKey: chaveDoQuadro(pipelineId) });
           }}
         />
-      ) : (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="px-2 text-xs lg:h-7"
-          data-testid="vincular-contato"
-          onClick={() => setAberto(true)}
-        >
-          {t("Vincular contato")}
-        </Button>
       )}
     </div>
-  );
-}
-
-/**
- * A busca, e o PATCH que grava o vínculo.
- *
- * Fechado por padrão — a montagem é que segura a chamada (`useContactList` não
- * tem `enabled`), mesmo desenho de `AdicionarParticipante`: abrir o dossiê não
- * faz requisição de contatos.
- *
- * A falha fica NO BLOCO, não só no toast: o toast de `useEditLead` (`showApiError`)
- * some sozinho, e quem escolheu a pessoa precisa saber o motivo — e precisa ver
- * o seletor ainda aberto para tentar outro contato. `ApiError.message` é o texto
- * que a rota escreveu (contato de outra organização, sem permissão); qualquer
- * outra coisa cai na frase genérica, nunca em silêncio.
- */
-function SeletorDeVinculo({
-  leadId,
-  pipelineId,
-  onVinculado,
-}: {
-  leadId: string;
-  pipelineId: string;
-  onVinculado: (contactId: string) => void;
-}) {
-  const t = useT();
-  const qc = useQueryClient();
-  const [busca, setBusca] = useState("");
-  const [erro, setErro] = useState<string | null>(null);
-  const editar = useEditLead(pipelineId);
-  const termo = busca.trim();
-  const { data, isLoading } = useContactList({ search: termo || undefined, limit: 5 });
-  // Anonimizado é dado pessoal redigido: não se oferece para vínculo novo.
-  const contatos = (data?.pages[0]?.data ?? []).filter((c) => !c.is_anonymized);
-
-  async function vincular(contato: Contact) {
-    setErro(null);
-    try {
-      await editar.mutateAsync({ leadId, patch: { contact_id: contato.id } });
-      // O vínculo é do NEGÓCIO: o bloco de pessoas relacionadas relê junto.
-      await qc.invalidateQueries({ queryKey: chaveDosContatosRelacionados(leadId) });
-      toast.success(t("Contato vinculado ao negócio."));
-      onVinculado(contato.id);
-    } catch (err) {
-      setErro(err instanceof ApiError ? t(err.message) : t("Não foi possível vincular o contato."));
-    }
-  }
-
-  return (
-    <div className="space-y-2 rounded-md border border-border p-2" data-testid="seletor-de-vinculo">
-      <div className="space-y-1">
-        <Label htmlFor="busca-do-contato-a-vincular" className="text-xs">
-          {t("Buscar contato")}
-        </Label>
-        <Input
-          id="busca-do-contato-a-vincular"
-          value={busca}
-          placeholder={t("Procure pelo nome ou telefone")}
-          onChange={(e) => setBusca(e.target.value)}
-        />
-      </div>
-      {isLoading && <p className="text-[11px] text-text-muted">{t("Carregando…")}</p>}
-      {!isLoading && contatos.length === 0 && (
-        <p className="text-[11px] text-text-muted">{t("Nenhum contato encontrado.")}</p>
-      )}
-      <ul className="space-y-1">
-        {contatos.map((contato) => {
-          const nome = nomeDoContato(contato) ?? "";
-          return (
-            <li key={contato.id} className="flex items-center gap-2 text-xs">
-              <span className="min-w-0 truncate">{nome || "—"}</span>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="ml-auto px-2 text-[11px] lg:h-6"
-                disabled={editar.isPending}
-                // Numa lista de pessoas, "Vincular" sozinho não diz a quem.
-                aria-label={`${t("Vincular")} ${nome}`.trim()}
-                onClick={() => vincular(contato)}
-              >
-                {t("Vincular")}
-              </Button>
-            </li>
-          );
-        })}
-      </ul>
-      {erro && <MensagemDeErro texto={erro} />}
-    </div>
-  );
-}
-
-/** O motivo da falha, no próprio bloco. `role="alert"` para quem não vê o toast. */
-function MensagemDeErro({ texto }: { texto: string }) {
-  return (
-    <p role="alert" data-testid="erro-ao-vincular" className="text-[11px] text-destructive">
-      {texto}
-    </p>
   );
 }
 
@@ -301,261 +130,184 @@ function ContatoVinculado({
   contactId,
   pipelineId,
   leadId,
-  onDesvinculado,
-  onTrocado,
+  aoTrocar,
+  aoTirar,
 }: {
   contactId: string;
   pipelineId: string;
   leadId: string | null;
-  onDesvinculado: () => void;
-  onTrocado: (contactId: string) => void;
+  aoTrocar: () => void;
+  aoTirar: () => void;
 }) {
   const t = useT();
   const { data, isLoading, isError } = useContact(contactId);
-  // A escolha da organização (#5128): quando ela não existe ou a leitura falha,
-  // o hook devolve o catálogo inteiro — o comportamento de sempre.
   const tiposDeLink = useTiposDeLink();
+  const editar = useEditLead(pipelineId);
+  const [erro, setErro] = useState<string | null>(null);
   const contato = data?.data;
+  const nome = contato ? (nomeDoContato(contato) ?? t("Sem nome")) : "";
+  const digitos = (contato?.phone_number ?? "").replace(/\D/g, "");
+  const cidade = contato ? [contato.city, contato.district].filter(Boolean).join(", ") : "";
+  const link =
+    "inline-flex min-h-9 items-center font-semibold text-cta-forte underline-offset-4 hover:underline max-md:min-h-11";
+
+  async function tirar() {
+    if (!leadId) return;
+    setErro(null);
+    try {
+      await editar.mutateAsync({ leadId, patch: { contact_id: null } });
+      toast.success(t("Contato tirado do negócio."));
+      aoTirar();
+    } catch (err) {
+      setErro(err instanceof ApiError ? t(err.message) : t("Não consegui tirar o contato. Tente de novo."));
+    }
+  }
 
   return (
-    <>
-      {isLoading ? (
-        <p className="text-xs text-text-muted">{t("Carregando…")}</p>
-      ) : isError || !contato ? (
-        <p className="text-xs text-text-muted">{t("Não consegui carregar o contato.")}</p>
-      ) : (
-        <Tabs defaultValue="dados" data-testid="contato-do-negocio">
-          <TabsList>
-            <TabsTrigger value="dados">{t("Dados")}</TabsTrigger>
-            <TabsTrigger value="links">{t("Links")}</TabsTrigger>
-          </TabsList>
-          <TabsContent value="dados">
-            <DadosDoContato contato={contato} />
-          </TabsContent>
-          <TabsContent value="links">
-            {/* `key` = updated_at: quando o contato é relido depois de salvar
-                (ou editado em outra tela), o formulário reinicia com o valor do
-                servidor, sem um efeito de sincronização que pisaria no que a
-                pessoa está digitando. */}
+    <div data-testid="contato-do-negocio">
+      <div className="flex min-h-[60px] items-center gap-3">
+        {contato && <FotoDoContato contato={contato} nome={nome} />}
+        <div className="min-w-0 flex-1">
+          <b className="block font-semibold wrap-anywhere">
+            {isLoading ? t("Carregando…") : isError || !contato ? t("Não consegui carregar o contato.") : nome}
+          </b>
+          {contato && (
+            <span className="block text-sm text-text-muted wrap-anywhere">
+              {[contato.phone_number, contato.email, cidade].filter(Boolean).join(", ")}
+            </span>
+          )}
+        </div>
+        {leadId && (
+          <>
+            <Button type="button" size="sm" variant="outline" data-testid="trocar-contato" onClick={aoTrocar}>
+              {t("Trocar")}
+            </Button>
+            <MaisDaLinha
+              rotulo={t("Mais ações do contato")}
+              itens={[{ nome: t("Tirar do negócio"), perigo: true, aoEscolher: () => void tirar() }]}
+            />
+          </>
+        )}
+      </div>
+      {erro && (
+        <p role="alert" data-testid="erro-ao-vincular" className="text-sm text-error-fg">
+          {erro}
+        </p>
+      )}
+      {contato && (
+        <>
+          <div className="flex flex-wrap gap-x-5">
+            <Link href={`/app/contacts/${contato.id}`} className={link}>
+              {t("Ver a ficha completa")}
+            </Link>
+            {digitos && (
+              <a href={`https://wa.me/${digitos}`} target="_blank" rel="noopener noreferrer" className={link}>
+                {t("Abrir no WhatsApp")}
+              </a>
+            )}
+          </div>
+          <MaisOpcoes nome={t("Site e redes sociais")}>
+            {/* `key`: relido depois de salvar, o formulário recomeça com o valor do servidor. */}
             <FormularioDeLinks
               key={contato.updated_at}
               contato={contato}
               pipelineId={pipelineId}
               tiposPermitidos={tiposDeLink}
             />
-          </TabsContent>
-        </Tabs>
+          </MaisOpcoes>
+        </>
       )}
-      <RodapeDoVinculo
-        pipelineId={pipelineId}
-        leadId={leadId}
-        onDesvinculado={onDesvinculado}
-        onTrocado={onTrocado}
-      />
-    </>
-  );
-}
-
-/**
- * O "Desvincular contato" — FORA das abas e FORA do caminho de erro.
- *
- * Dois motivos para ele não estar dentro da ficha: (1) o vínculo é do NEGÓCIO,
- * não do contato; (2) um contato que falha ao carregar — apagado, fundido, fora
- * do alcance — é justamente quando o vínculo PRECISA ser desfeito, e um botão
- * que só nasce depois de o `useContact` dar certo seria inalcançável aí.
- *
- * `contact_id: null` é aceito pelo schema de propósito, e a rota só valida o
- * contato NOVO quando ele vem (`if (input.contact_id && …)`) — então desfazer
- * não custa nenhuma regra nova no servidor.
- */
-function RodapeDoVinculo({
-  pipelineId,
-  leadId,
-  onDesvinculado,
-  onTrocado,
-}: {
-  pipelineId: string;
-  leadId: string | null;
-  onDesvinculado: () => void;
-  onTrocado: (contactId: string) => void;
-}) {
-  const t = useT();
-  const [erro, setErro] = useState<string | null>(null);
-  // "Trocar contato" (protótipo): o MESMO seletor e o MESMO PATCH de `contact_id`
-  // do "Vincular contato" — trocar é vincular outro por cima, sem função nova.
-  const [trocando, setTrocando] = useState(false);
-  const editar = useEditLead(pipelineId);
-  if (!leadId) return null;
-
-  async function desvincular() {
-    if (!leadId) return;
-    setErro(null);
-    try {
-      await editar.mutateAsync({ leadId, patch: { contact_id: null } });
-      toast.success(t("Contato desvinculado do negócio."));
-      onDesvinculado();
-    } catch (err) {
-      setErro(
-        err instanceof ApiError ? t(err.message) : t("Não foi possível desvincular o contato."),
-      );
-    }
-  }
-
-  return (
-    <div className="mt-2 space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          data-testid="trocar-contato"
-          aria-expanded={trocando}
-          onClick={() => setTrocando((v) => !v)}
-        >
-          {t("Trocar contato")}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          className="px-2 text-[13px] hover:text-destructive"
-          disabled={editar.isPending}
-          onClick={desvincular}
-        >
-          {t("Desvincular contato")}
-        </Button>
-      </div>
-      {trocando && (
-        <SeletorDeVinculo
-          leadId={leadId}
-          pipelineId={pipelineId}
-          onVinculado={(id) => {
-            setTrocando(false);
-            onTrocado(id);
-          }}
-        />
-      )}
-      {erro && <MensagemDeErro texto={erro} />}
     </div>
   );
 }
 
-/**
- * As outras pessoas do negócio: a lista que faltava embaixo do contato
- * principal (#1506 F1), e o ESCRITOR que faltava desde então (#3083 F1).
- *
- * ─── O DEFEITO QUE ESTE BLOCO FECHA ─────────────────────────────────────────
- *
- * Até aqui a lista só sabia LER. Não existia `INSERT` em `crm_lead_links` com
- * `target_kind='contact'` em lugar nenhum do produto — nem rota, nem tela —,
- * então não havia como adicionar, remover nem dar papel a um participante. O
- * único caminho era editar a descrição do negócio à mão.
- *
- * ─── POR QUE A LISTA VAZIA NÃO SOME MAIS ────────────────────────────────────
- *
- * A versão leitora devolvia `null` com a lista vazia, de propósito: negócio sem
- * relacionado não ganhava um título de seção pendurado no dossiê, e quem
- * carregava a tela não via um piscar de lista vazia antes da resposta. Com o
- * escritor isso deixou de servir: se a lista vazia some, ela leva junto o ÚNICO
- * controle que ADICIONA a primeira pessoa — o recurso novo ficaria inalcançável
- * justo nos negócios que mais precisam dele. Agora a seção aparece vazia,
- * dizendo que está vazia, com o controle ao lado.
- *
- * O carregamento continua mudo (`isLoading` devolve `null`): isso não é a lista
- * vazia, é a resposta que ainda não chegou — e um "nenhuma pessoa" que pisca
- * antes dos dados é uma afirmação falsa sobre o negócio. O erro NÃO some: ele é
- * a única coisa que a pessoa tem a ler quando a rota falha.
- *
- * Sem `leadId` não há âncora para escrever: o bloco inteiro não renderiza, e
- * quem monta o componente sem o negócio (card, testes do dossiê) não faz rede.
- *
- * O `papel` vem do `metadata` escrito pelo atendente (texto livre, teto de 40 —
- * a régua está na rota) e o nome vem do cadastro: dado de quem usou o produto,
- * não frase de interface, então os dois saem como vieram em qualquer idioma.
- */
+/** As outras pessoas do negócio: quem paga, quem viaja, o comprador, o fixo da loja. */
 function PessoasRelacionadas({ leadId }: { leadId: string | null }) {
   const t = useT();
   const { data, isLoading, isError } = useContatosRelacionados(leadId);
-  if (!leadId) return null;
-  if (isError) {
-    return (
-      <p className="mt-2 text-xs text-destructive">
-        {t("Não consegui carregar as pessoas relacionadas.")}
-      </p>
-    );
-  }
-  if (isLoading) return null;
+  const [janela, setJanela] = useState<"telefone" | "contato" | null>(null);
+  if (!leadId || isLoading) return null;
+  if (isError) return <p className="text-error-fg">{t("Não consegui carregar as pessoas relacionadas.")}</p>;
   const pessoas = data?.data ?? [];
   return (
-    <div className="mt-4 space-y-2" data-testid="pessoas-relacionadas">
-      <p className="text-[13px] font-semibold">{t("Pessoas relacionadas")}</p>
+    <div className="border-t border-border pt-4" data-testid="pessoas-relacionadas">
+      <h3 className="font-semibold">{t("Pessoas relacionadas")}</h3>
       {pessoas.length === 0 ? (
-        <p className="text-xs text-text-muted">{t("Nenhuma pessoa relacionada ainda.")}</p>
+        <p className="text-sm text-text-muted">{t("Quem mais participa deste negócio, como quem paga ou quem decide.")}</p>
       ) : (
-        <ul className="space-y-1">
-          {pessoas.map((pessoa) => (
-            <li key={pessoa.contact_id} className="flex flex-wrap items-baseline gap-x-2 text-xs">
-              <span className="min-w-0 truncate">{pessoa.nome ?? "—"}</span>
-              {pessoa.papel && <span className="text-text-muted">({pessoa.papel})</span>}
-              {pessoa.anonimizado && <span className="text-text-muted">{t("Anonimizado")}</span>}
-              {pessoa.telefone && (
-                <span className="text-text-muted tabular-nums">{pessoa.telefone}</span>
-              )}
-              {pessoa.conversa_id && (
-                <Link
-                  href={`/app/inbox?id=${pessoa.conversa_id}`}
-                  aria-label={`${t("Abrir conversa com")} ${pessoa.nome ?? pessoa.telefone ?? ""}`.trim()}
-                  className="text-accent underline-offset-2 hover:underline"
-                >
-                  {t("Conversa")}
-                </Link>
-              )}
-              <RemoverParticipante leadId={leadId} pessoa={pessoa} />
-            </li>
+        <ul className="m-0 list-none p-0">
+          {pessoas.map((p) => (
+            <PessoaDoNegocio key={p.contact_id} leadId={leadId} pessoa={p} />
           ))}
         </ul>
       )}
-      <div className="flex flex-wrap items-start gap-2">
-        <AdicionarPeloTelefone leadId={leadId} />
-        <AdicionarParticipante leadId={leadId} />
+      <div className="mt-3 flex flex-wrap gap-2.5">
+        <Button type="button" size="sm" variant="outline" data-testid="adicionar-participante" onClick={() => setJanela("contato")}>
+          {t("Adicionar pessoa")}
+        </Button>
+        <Button type="button" size="sm" variant="outline" data-testid="adicionar-pelo-telefone" onClick={() => setJanela("telefone")}>
+          {t("Adicionar pelo telefone")}
+        </Button>
       </div>
+      {janela === "telefone" && <PeloTelefone leadId={leadId} aoFechar={() => setJanela(null)} />}
+      {janela === "contato" && <PelaBusca leadId={leadId} aoFechar={() => setJanela(null)} />}
     </div>
   );
 }
 
-/**
- * "+ telefone" (#3669, fatia 1): o cliente B2B fala por vários números — o
- * dono, o comprador, o fixo da loja — e cada número é um contato com a própria
- * conversa. Ligar o número ao negócio põe a pessoa na lista acima; a partir daí
- * a mensagem dela não abre outro card (`fn_nascer_lead_da_conversa`, 9045) e a
- * ligação dela cai neste negócio (`emitAgentActivityForContact`).
- *
- * Mesmo desenho do "Adicionar participante": fechado por padrão, e é a
- * montagem do formulário que permite a escrita. A diferença é a porta de
- * entrada: aqui a vendedora tem o NÚMERO, não um contato já cadastrado para
- * buscar — o número que aparece no identificador de chamadas, o que o cliente
- * passou por mensagem.
- */
-function AdicionarPeloTelefone({ leadId }: { leadId: string }) {
+function PessoaDoNegocio({ leadId, pessoa }: { leadId: string; pessoa: ContatoRelacionado }) {
   const t = useT();
-  const [aberto, setAberto] = useState(false);
-  if (aberto) {
-    return <FormularioDoTelefone leadId={leadId} onFechar={() => setAberto(false)} />;
-  }
+  // Um por linha: remover uma pessoa não trava as outras.
+  const remover = useRemoverParticipante(leadId);
+  const nome = pessoa.nome ?? pessoa.telefone ?? t("Sem nome");
   return (
-    <Button
-      type="button"
-      size="sm"
-      variant="outline"
-      data-testid="adicionar-pelo-telefone"
-      onClick={() => setAberto(true)}
+    <LinhaDaLista
+      titulo={nome}
+      detalhe={[pessoa.papel, pessoa.anonimizado ? t("Dados apagados") : pessoa.nome ? pessoa.telefone : null]
+        .filter(Boolean)
+        .join(", ")}
     >
-      {t("+ telefone")}
-    </Button>
+      {pessoa.conversa_id && (
+        <Link
+          href={`/app/inbox?id=${pessoa.conversa_id}`}
+          aria-label={t("Abrir conversa com {nome}").replace("{nome}", () => nome)}
+          className="inline-flex min-h-9 items-center font-semibold text-cta-forte underline-offset-4 hover:underline max-md:min-h-11"
+        >
+          {t("Conversa")}
+        </Link>
+      )}
+      <Button
+        type="button"
+        size="sm"
+        variant="ghost"
+        disabled={remover.isPending}
+        aria-label={t("Remover {nome}").replace("{nome}", () => nome)}
+        onClick={() => remover.mutate(pessoa.contact_id, { onSuccess: () => toast.success(t("Pessoa removida do negócio.")) })}
+      >
+        {t("Remover")}
+      </Button>
+    </LinhaDaLista>
   );
 }
 
-function FormularioDoTelefone({ leadId, onFechar }: { leadId: string; onFechar: () => void }) {
+function CampoDoPapel({ valor, aoMudar }: { valor: string; aoMudar: (v: string) => void }) {
+  const t = useT();
+  return (
+    <Campo nome={t("Papel no negócio")} para="papel-no-negocio" opcional>
+      <input
+        id="papel-no-negocio"
+        value={valor}
+        maxLength={40}
+        placeholder={t("Ex.: quem paga, quem decide")}
+        onChange={(e) => aoMudar(e.target.value)}
+        className={CAMPO}
+      />
+    </Campo>
+  );
+}
+
+/** Cada número é um contato com a própria conversa: ligado, a mensagem dele cai neste negócio. */
+function PeloTelefone({ leadId, aoFechar }: { leadId: string; aoFechar: () => void }) {
   const t = useT();
   const [telefone, setTelefone] = useState("");
   const [nome, setNome] = useState("");
@@ -564,290 +316,87 @@ function FormularioDoTelefone({ leadId, onFechar }: { leadId: string; onFechar: 
 
   async function salvar(e: FormEvent) {
     e.preventDefault();
-    if (!telefone.trim()) {
-      toast.error(t("Digite o telefone."));
-      return;
-    }
+    if (!telefone.trim()) return;
     try {
-      const r = await ligar.mutateAsync({
-        telefone: telefone.trim(),
-        nome: nome.trim() || null,
-        papel: papel.trim() || null,
-      });
-      toast.success(
-        r.jaExistia
-          ? t("O contato que já tinha este número foi ligado ao negócio.")
-          : t("Telefone ligado ao negócio."),
-      );
-      onFechar();
+      const r = await ligar.mutateAsync({ telefone: telefone.trim(), nome: nome.trim() || null, papel: papel.trim() || null });
+      toast.success(r.jaExistia ? t("Este número já era de um contato, e ele entrou no negócio.") : t("Pessoa adicionada ao negócio."));
+      aoFechar();
     } catch {
-      // `useAdicionarPeloTelefone` já mostra o erro da API (telefone inválido,
-      // contato principal, sem permissão); aqui só não deixar a rejeição
-      // escapar como erro não tratado.
+      // o hook já mostra o motivo que a rota deu.
     }
   }
-
   return (
-    <form
-      onSubmit={salvar}
-      className="space-y-2 rounded-md border border-border p-2"
-      data-testid="formulario-do-telefone"
-    >
-      <div className="space-y-1">
-        <Label htmlFor="telefone-da-pessoa" className="text-xs">
-          {t("Telefone")}
-        </Label>
-        <Input
-          id="telefone-da-pessoa"
-          type="tel"
-          inputMode="tel"
-          value={telefone}
-          onChange={(e) => setTelefone(e.target.value)}
-        />
-      </div>
-      <div className="space-y-1">
-        <Label htmlFor="nome-da-pessoa" className="text-xs">
-          {t("Nome (opcional)")}
-        </Label>
-        <Input id="nome-da-pessoa" value={nome} onChange={(e) => setNome(e.target.value)} />
-      </div>
-      <div className="space-y-1">
-        <Label htmlFor="papel-do-telefone" className="text-xs">
-          {t("Papel")}
-        </Label>
-        <Input
-          id="papel-do-telefone"
-          value={papel}
-          maxLength={40}
-          placeholder={t("Comprador, loja…")}
-          onChange={(e) => setPapel(e.target.value)}
-        />
-      </div>
-      <div className="flex gap-1">
-        <Button type="submit" size="sm" className="h-7 px-2 text-xs" disabled={ligar.isPending}>
-          {ligar.isPending ? t("Ligando…") : t("Ligar ao negócio")}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          className="h-7 px-2 text-[11px] text-text-muted"
-          onClick={onFechar}
-        >
-          {t("Cancelar")}
-        </Button>
-      </div>
-    </form>
+    <Dialog open onOpenChange={(v) => !v && aoFechar()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("Adicionar pelo telefone")}</DialogTitle>
+          <DialogDescription>{t("As mensagens e ligações deste número passam a aparecer neste negócio.")}</DialogDescription>
+        </DialogHeader>
+        <form id="pessoa-pelo-telefone" onSubmit={salvar} className="grid gap-4" data-testid="formulario-do-telefone">
+          <Campo nome={t("Telefone")} para="telefone-da-pessoa">
+            <input
+              id="telefone-da-pessoa"
+              type="tel"
+              inputMode="tel"
+              value={telefone}
+              onChange={(e) => setTelefone(e.target.value)}
+              className={CAMPO}
+            />
+          </Campo>
+          <Campo nome={t("Nome")} para="nome-da-pessoa" opcional>
+            <input id="nome-da-pessoa" value={nome} onChange={(e) => setNome(e.target.value)} className={CAMPO} />
+          </Campo>
+          <CampoDoPapel valor={papel} aoMudar={setPapel} />
+        </form>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={aoFechar}>
+            {t("Cancelar")}
+          </Button>
+          <Button type="submit" form="pessoa-pelo-telefone" disabled={ligar.isPending || !telefone.trim()}>
+            {ligar.isPending ? t("Salvando…") : t("Adicionar")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
-/**
- * O "remover" de UMA pessoa.
- *
- * Componente próprio, e não um botão inline, porque o hook de mutação é por
- * LINHA: montado dentro do `<li>`, cada linha tem o seu estado de "removendo" e
- * só o botão clicado desabilita. Um hook de remoção só para a lista inteira
- * desabilitaria todos os botões ao remover qualquer um.
- */
-function RemoverParticipante({ leadId, pessoa }: { leadId: string; pessoa: ContatoRelacionado }) {
+/** O papel vem antes da pessoa: tocar no nome já adiciona. */
+function PelaBusca({ leadId, aoFechar }: { leadId: string; aoFechar: () => void }) {
   const t = useT();
-  const remover = useRemoverParticipante(leadId);
-  // O nome no rótulo acessível: numa lista de pessoas, "Remover" sozinho não diz
-  // a quem o botão pertence.
-  const alvo = pessoa.nome ?? "";
-  return (
-    <Button
-      type="button"
-      size="sm"
-      variant="ghost"
-      className="ml-auto h-6 px-2 text-[11px] text-text-muted hover:text-destructive"
-      disabled={remover.isPending}
-      aria-label={`${t("Remover")} ${alvo}`.trim()}
-      onClick={() =>
-        remover.mutate(pessoa.contact_id, {
-          onSuccess: () => toast.success(t("Participante removido.")),
-        })
-      }
-    >
-      {t("Remover")}
-    </Button>
-  );
-}
-
-/**
- * O controle que ADICIONA a primeira pessoa — e todas as outras.
- *
- * Fechado por padrão: o dossiê é uma leitura na maior parte do tempo, e um
- * formulário de busca sempre aberto ocuparia o rodapé de todos os negócios.
- * Aberto, ele MONTA `FormularioDeParticipante` — e é a montagem que segura a
- * única chamada de rede (`useContactList` não tem `enabled`): fechado, não há
- * requisição nenhuma de contatos.
- */
-function AdicionarParticipante({ leadId }: { leadId: string }) {
-  const t = useT();
-  const [aberto, setAberto] = useState(false);
-  if (aberto) {
-    return <FormularioDeParticipante leadId={leadId} onFechar={() => setAberto(false)} />;
-  }
-  return (
-    <Button
-      type="button"
-      size="sm"
-      variant="outline"
-      data-testid="adicionar-participante"
-      onClick={() => setAberto(true)}
-    >
-      {t("Adicionar participante")}
-    </Button>
-  );
-}
-
-/**
- * A busca e o papel, e o POST.
- *
- * O papel é digitado ANTES de escolher a pessoa (texto livre, teto de 40 no
- * servidor) porque é ele que faz o vínculo ser útil: "quem paga" e "quem viaja"
- * são a informação que o negócio de grupo precisa, e escrevê-la depois exigiria
- * abrir a linha de novo. Em branco, o vínculo nasce sem papel — e um POST novo
- * do mesmo contato com papel preenchido é "dar papel", que é o mesmo caminho
- * (upsert no índice único, do lado do servidor).
- */
-function FormularioDeParticipante({ leadId, onFechar }: { leadId: string; onFechar: () => void }) {
-  const t = useT();
-  const [busca, setBusca] = useState("");
   const [papel, setPapel] = useState("");
   const adicionar = useAdicionarParticipante(leadId);
-  const termo = busca.trim();
-  const { data, isLoading } = useContactList({ search: termo || undefined, limit: 5 });
-  const contatos = data?.pages[0]?.data ?? [];
-
-  async function incluir(contactId: string) {
-    try {
-      await adicionar.mutateAsync({ contact_id: contactId, papel: papel.trim() || null });
-      toast.success(t("Participante adicionado."));
-      onFechar();
-    } catch {
-      // `useAdicionarParticipante` já mostra o erro da API; aqui só não deixar a
-      // rejeição escapar como erro não tratado.
-    }
-  }
-
   return (
-    <div
-      className="space-y-2 rounded-md border border-border p-2"
-      data-testid="formulario-de-participante"
-    >
-      <div className="space-y-1">
-        <Label htmlFor="papel-do-participante" className="text-xs">
-          {t("Papel")}
-        </Label>
-        <Input
-          id="papel-do-participante"
-          value={papel}
-          maxLength={40}
-          placeholder={t("Pagante, passageiro…")}
-          onChange={(e) => setPapel(e.target.value)}
-        />
-      </div>
-      <div className="space-y-1">
-        <Label htmlFor="busca-de-participante" className="text-xs">
-          {t("Buscar contato")}
-        </Label>
-        <Input
+    <Dialog open onOpenChange={(v) => !v && aoFechar()}>
+      <DialogContent data-testid="formulario-de-participante">
+        <DialogHeader>
+          <DialogTitle>{t("Adicionar pessoa")}</DialogTitle>
+          <DialogDescription>{t("Toque no contato para ele entrar no negócio.")}</DialogDescription>
+        </DialogHeader>
+        <CampoDoPapel valor={papel} aoMudar={setPapel} />
+        <BuscaDeContatos
           id="busca-de-participante"
-          value={busca}
-          onChange={(e) => setBusca(e.target.value)}
+          rotulo={t("Buscar contato")}
+          sempreAberta
+          ocupado={adicionar.isPending}
+          onEscolher={(contato) =>
+            adicionar.mutate(
+              { contact_id: contato.id, papel: papel.trim() || null },
+              {
+                onSuccess: () => {
+                  toast.success(t("Pessoa adicionada ao negócio."));
+                  aoFechar();
+                },
+              },
+            )
+          }
         />
-      </div>
-      {isLoading && <p className="text-[11px] text-text-muted">{t("Carregando…")}</p>}
-      {!isLoading && contatos.length === 0 && (
-        <p className="text-[11px] text-text-muted">{t("Nenhum contato encontrado.")}</p>
-      )}
-      <ul className="space-y-1">
-        {contatos.map((contato) => (
-          <li key={contato.id} className="flex items-center gap-2 text-xs">
-            <span className="min-w-0 truncate">{nomeDoContato(contato) ?? "—"}</span>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="ml-auto h-6 px-2 text-[11px]"
-              disabled={adicionar.isPending}
-              onClick={() => incluir(contato.id)}
-            >
-              {t("Adicionar")}
-            </Button>
-          </li>
-        ))}
-      </ul>
-      <Button
-        type="button"
-        size="sm"
-        variant="ghost"
-        className="h-6 px-2 text-[11px] text-text-muted"
-        onClick={onFechar}
-      >
-        {t("Cancelar")}
-      </Button>
-    </div>
-  );
-}
-
-function DadosDoContato({ contato }: { contato: Contact }) {
-  const t = useT();
-  const digitos = (contato.phone_number ?? "").replace(/\D/g, "");
-  const cidade = [contato.city, contato.district].filter(Boolean).join(" — ");
-
-  // Protótipo (`#/funil/dossie`): Telefone | E-mail | Cidade lado a lado,
-  // rótulo em cima; embaixo os botões "Abrir no WhatsApp" e "Ver ficha
-  // completa do contato". O Nome fica na frente (desvio registrado): o bloco
-  // também é montado sem o cabeçalho do dossiê, e lá é o único lugar do nome.
-  return (
-    <div className="space-y-3 text-sm">
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 lg:grid-cols-4">
-        <div className="min-w-0">
-          <dt className="text-xs text-text-muted">{t("Nome")}</dt>
-          <dd className="truncate">{nomeDoContato(contato) ?? "—"}</dd>
-        </div>
-        <div className="min-w-0">
-          <dt className="text-xs text-text-muted">{t("Telefone")}</dt>
-          <dd className="truncate tabular-nums">{contato.phone_number ?? "—"}</dd>
-        </div>
-        <div className="min-w-0">
-          <dt className="text-xs text-text-muted">{t("E-mail")}</dt>
-          <dd className="truncate">
-            {contato.email ? (
-              <a href={`mailto:${contato.email}`} className="underline-offset-2 hover:underline">
-                {contato.email}
-              </a>
-            ) : (
-              "—"
-            )}
-          </dd>
-        </div>
-        <div className="min-w-0">
-          <dt className="text-xs text-text-muted">{t("Cidade")}</dt>
-          <dd className="truncate">{cidade || "—"}</dd>
-        </div>
-      </dl>
-      <div className="flex flex-wrap items-center gap-2">
-        {digitos && (
-          <a
-            href={`https://wa.me/${digitos}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonVariants({ variant: "outline", size: "sm" })}
-          >
-            {t("Abrir no WhatsApp")}
-          </a>
-        )}
-        <Link
-          href={`/app/contacts/${contato.id}`}
-          className={buttonVariants({ variant: "outline", size: "sm" })}
-        >
-          {t("Ver ficha completa do contato")}
-        </Link>
-      </div>
-    </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={aoFechar}>
+            {t("Cancelar")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

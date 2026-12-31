@@ -83,7 +83,7 @@ describe("Composer + modo nota interna", () => {
 
   it("modo reply (default): envia normal via useSendMessage", () => {
     renderComposer();
-    fireEvent.change(screen.getByLabelText(/mensagem/i), { target: { value: "oi cliente" } });
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "oi cliente" } });
     fireEvent.click(screen.getByRole("button", { name: /^enviar$/i }));
 
     expect(sendMock).toHaveBeenCalledWith(
@@ -98,7 +98,7 @@ describe("Composer + modo nota interna", () => {
       /* simula request lento — onSuccess não é chamado */
     });
     renderComposer();
-    const input = screen.getByLabelText(/mensagem/i);
+    const input = screen.getByRole("textbox");
     fireEvent.change(input, { target: { value: "oi cliente" } });
     fireEvent.click(screen.getByRole("button", { name: /^enviar$/i }));
 
@@ -110,7 +110,7 @@ describe("Composer + modo nota interna", () => {
     expect(screen.getByRole("button", { name: /anexar/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /sugerir resposta/i })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /nota interna/i }));
+    fireEvent.click(screen.getByRole("button", { name: /nota para a equipe/i }));
 
     // F3 (#1863): o "+" deixou de ser exclusivo da resposta — a nota passou a
     // aceitar anexo. O que continua sumindo é o que sairia para o cliente:
@@ -118,14 +118,14 @@ describe("Composer + modo nota interna", () => {
     expect(screen.getByRole("button", { name: /anexar/i })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /sugerir resposta/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /gravar áudio/i })).not.toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/nota interna/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/nota para a equipe/i)).toBeInTheDocument();
   });
 
   it("modo nota interna: enviar chama useCreateNote e NÃO useSendMessage", () => {
     renderComposer();
-    fireEvent.click(screen.getByRole("button", { name: /nota interna/i }));
+    fireEvent.click(screen.getByRole("button", { name: /nota para a equipe/i }));
 
-    fireEvent.change(screen.getByPlaceholderText(/nota interna/i), { target: { value: "cliente ligou reclamando" } });
+    fireEvent.change(screen.getByPlaceholderText(/nota para a equipe/i), { target: { value: "cliente ligou reclamando" } });
     fireEvent.click(screen.getByRole("button", { name: /^enviar$/i }));
 
     expect(createNoteMock).toHaveBeenCalledWith(
@@ -137,7 +137,7 @@ describe("Composer + modo nota interna", () => {
 
   it("ANEXO em modo NOTA: upload em notes/media + useCreateNote — e NÃO vai para o cliente", async () => {
     renderComposer();
-    fireEvent.click(screen.getByRole("button", { name: /nota interna/i }));
+    fireEvent.click(screen.getByRole("button", { name: /nota para a equipe/i }));
     const dialog = await escolherArquivo("print.png", "image/png");
 
     fireEvent.click(within(dialog).getByRole("button", { name: /^enviar$/i }));
@@ -189,7 +189,7 @@ describe("Composer + modo nota interna", () => {
 
   it("escolhido em NOTA e enviado depois em REPLY: continua nota — o destino é o da ESCOLHA", async () => {
     renderComposer();
-    fireEvent.click(screen.getByRole("button", { name: /nota interna/i }));
+    fireEvent.click(screen.getByRole("button", { name: /nota para a equipe/i }));
     const dialog = await escolherArquivo("print.png", "image/png");
 
     // O operador troca de modo com o diálogo aberto. No app o modal bloqueia o
@@ -199,7 +199,7 @@ describe("Composer + modo nota interna", () => {
     // DOM porque o Radix põe o resto da tela em `aria-hidden` com o dialog
     // aberto, e `getByRole` respeita isso.
     const botaoResponder = [...document.querySelectorAll("button")].find(
-      (b) => b.textContent?.trim() === "Responder",
+      (b) => b.textContent?.trim() === "Mensagem",
     );
     expect(botaoResponder, "o toggle Responder existe, escondido pelo modal").toBeTruthy();
     fireEvent.click(botaoResponder!);

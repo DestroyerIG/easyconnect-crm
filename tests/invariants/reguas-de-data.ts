@@ -432,7 +432,7 @@ export const FORA_DA_LISTA: readonly { arquivo: string; motivo: string }[] = [
   {
     arquivo: "lib/agent-engine/edge/llm/orcamento.ts",
     motivo:
-      "ArvisX (IA do plano, 9825): `usoDaLinha` só normaliza `ciclo_inicio`/`ciclo_fim` de `fn_ia_do_plano` (Date do `pg` ou texto do PostgREST) para a tela mostrar até quando vai o ciclo; nenhuma decisão de gasto lê essas datas",
+      "EasyConnect (IA do plano, 9825): `usoDaLinha` só normaliza `ciclo_inicio`/`ciclo_fim` de `fn_ia_do_plano` (Date do `pg` ou texto do PostgREST) para a tela mostrar até quando vai o ciclo; nenhuma decisão de gasto lê essas datas",
   },
   {
     arquivo: "lib/agent-engine/agent/inbound-turn.ts",
@@ -447,7 +447,7 @@ export const FORA_DA_LISTA: readonly { arquivo: string; motivo: string }[] = [
   {
     arquivo: "lib/assistente/ficha.ts",
     motivo:
-      "ArvisX (ficha do negócio, PR-B, 9902): `fichaDaLinha` só normaliza `assistente_fichas.updated_at` (Date do `pg` em `gravarPerfil`, texto do PostgREST em `lerFicha`) para o campo `atualizada_em` que a tela mostra; nenhuma decisão lê essa data",
+      "EasyConnect (ficha do negócio, PR-B, 9902): `fichaDaLinha` só normaliza `assistente_fichas.updated_at` (Date do `pg` em `gravarPerfil`, texto do PostgREST em `lerFicha`) para o campo `atualizada_em` que a tela mostra; nenhuma decisão lê essa data",
   },
   {
     arquivo: "lib/auth/politica-mfa.ts",

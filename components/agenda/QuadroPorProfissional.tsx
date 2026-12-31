@@ -16,21 +16,20 @@ import {
 } from "@/lib/agenda/quadro-por-profissional";
 import { cn } from "@/lib/utils";
 
-import { AvatarDaPessoa } from "./AvatarDaPessoa";
-import { corDaTrilha, fundoDaTrilha } from "./paleta";
+import { CORES_DO_TOM, tomDoCompromisso } from "./tom";
 import type { Agendamento, Pessoa } from "./tipos";
 
-/** Largura da coluna de nomes e altura de uma faixa — mesmas réguas em todo o quadro. */
-const LARGURA_DOS_NOMES = "11rem";
-const LARGURA_MINIMA_DA_COLUNA = "3.25rem";
-const ALTURA_DA_FAIXA = "3.25rem";
+/** A mesma régua da semana: 50px por hora, e uma coluna por pessoa. */
+const ALTURA_DA_HORA = 50;
+const LARGURA_DAS_HORAS = "54px";
+const LARGURA_MINIMA_DA_PESSOA = "9.5rem";
 
 /**
  * Mesma hachura neutra dos fechamentos na grade de Dia/Semana: "aqui não tem
  * atendimento", sem parecer compromisso nem ocupação do Google.
  */
 const HACHURA_DO_FECHAMENTO =
-  "repeating-linear-gradient(135deg, var(--color-border) 0 1px, transparent 1px 7px), var(--color-surface-elevated)";
+  "repeating-linear-gradient(113deg, var(--color-surface-elevated) 0 8px, var(--color-surface) 8px 16px)";
 
 type ItemDaLinha =
   | { tipo: "agendamento"; agendamento: Agendamento }
@@ -91,52 +90,43 @@ export function QuadroPorProfissional({
     () => colunasDoQuadro(primeiraHora, ultimaHora, passoMin),
     [primeiraHora, ultimaHora, passoMin],
   );
-  const molde = `${LARGURA_DOS_NOMES} repeat(${colunas.length}, minmax(${LARGURA_MINIMA_DA_COLUNA}, 1fr))`;
+  const alturaDaLinha = (ALTURA_DA_HORA * passoMin) / 60;
+  const molde = `repeat(${colunas.length}, ${alturaDaLinha}px)`;
   const dataEscrita = format(dia, t("d 'de' MMMM"), { locale: localeDaData });
 
   return (
     <div
       data-testid="quadro-por-profissional"
       data-dia={diaISO}
-      className={cn(
-        "min-h-0 flex-1 overflow-auto rounded-md border border-border bg-surface",
-        className,
-      )}
+      className={cn("quina min-h-0 flex-1 overflow-auto border border-border bg-surface shadow-sm", className)}
     >
-      <section
-        aria-label={t("Quadro por profissional de {data}").replace("{data}", dataEscrita)}
-        className="min-w-max"
-      >
-        <div
-          className="sticky top-0 z-20 grid border-b border-border bg-surface"
-          style={{ gridTemplateColumns: molde }}
+      {pessoas.length === 0 ? (
+        <p role="status" className="px-4 py-6 text-text-muted">
+          {t("Ninguém atende na agenda ainda. Quem atende é definido em Tipos de horário.")}
+        </p>
+      ) : (
+        <section
+          aria-label={t("Agenda por pessoa, {data}").replace("{data}", dataEscrita)}
+          className="grid min-w-full"
+          style={{
+            gridTemplateColumns: `${LARGURA_DAS_HORAS} repeat(${pessoas.length}, minmax(${LARGURA_MINIMA_DA_PESSOA}, 1fr))`,
+          }}
         >
-          <div className="sticky left-0 z-10 flex items-center border-r border-border bg-surface px-3 py-2 text-[11px] font-semibold tracking-wide text-text-muted uppercase">
-            {t("Profissional")}
-          </div>
-          {colunas.map((c) => (
-            <div
-              key={c.minuto}
-
-              className={cn(
-                "border-l border-border/50 px-1 py-2 text-center text-[10px] tabular-nums",
-                c.cheia ? "font-semibold text-text" : "text-text-subtle",
-              )}
-            >
-              {c.rotulo}
+          <div className="sticky left-0 z-20 bg-surface" aria-hidden>
+            <div className="h-[62px] border-b border-border" />
+            <div className="grid" style={{ gridTemplateRows: molde }}>
+              {colunas.map((c) => (
+                <div
+                  key={c.minuto}
+                  className={cn("px-1.5 pt-1 text-right text-[13px] leading-none text-text-muted", c.cheia && "border-t border-border/60")}
+                >
+                  {c.cheia ? `${Math.floor(c.minuto / 60)}h` : null}
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-
-        {pessoas.length === 0 ? (
-          <p role="status" className="px-3 py-6 text-sm text-text-muted">
-            {t(
-              "Nenhum profissional na agenda ainda. Quem atende é definido em Configurações › Agendamentos.",
-            )}
-          </p>
-        ) : (
-          pessoas.map((pessoa) => (
-            <LinhaDoProfissional
+          </div>
+          {pessoas.map((pessoa) => (
+            <ColunaDaPessoa
               key={pessoa.id}
               pessoa={pessoa}
               diaISO={diaISO}
@@ -151,14 +141,14 @@ export function QuadroPorProfissional({
               onMarcarEm={onMarcarEm}
               onAbrirAgendamento={onAbrirAgendamento}
             />
-          ))
-        )}
-      </section>
+          ))}
+        </section>
+      )}
     </div>
   );
 }
 
-function LinhaDoProfissional({
+function ColunaDaPessoa({
   pessoa,
   diaISO,
   fuso,
@@ -212,134 +202,116 @@ function LinhaDoProfissional({
     [livres, colunas, passoMin, diaISO, fuso],
   );
 
-  const quantos = posicoes.filter((p) => p.item.tipo === "agendamento").length;
+  const quantos = posicoes.filter(
+    (p) => p.item.tipo === "agendamento" && p.item.agendamento.origem !== "google_sync",
+  ).length;
+  const diaFechado = posicoes.find((p) => p.item.tipo === "fechamento" && p.colunas === colunas.length);
+  const situacao =
+    diaFechado?.item.tipo === "fechamento"
+      ? diaFechado.item.fechamento.motivo || t("Fechado")
+      : quantos === 0
+        ? t("Livre")
+        : `${quantos} ${t(quantos === 1 ? "horário" : "horários")}`;
 
   return (
-    <div
-      data-testid={`linha-profissional-${pessoa.id}`}
-      className="grid border-b border-border"
-      style={{
-        gridTemplateColumns: molde,
-        gridTemplateRows: `repeat(${faixas}, ${ALTURA_DA_FAIXA})`,
-      }}
-    >
-      <div
-        className="sticky left-0 z-10 flex items-center gap-2 border-r border-border bg-surface px-3"
-        style={{ gridColumn: 1, gridRow: `1 / span ${faixas}` }}
-      >
-        <AvatarDaPessoa pessoa={pessoa} tamanho="sm" />
-        <span className="min-w-0">
-          <span className="block truncate text-xs font-semibold text-text">{pessoa.nome}</span>
-          <span className="block text-[10px] text-text-muted">
-            {quantos === 1
-              ? t("1 agendamento")
-              : t("{n} agendamentos").replace("{n}", String(quantos))}
-          </span>
-        </span>
+    <div data-testid={`linha-profissional-${pessoa.id}`} className="min-w-0 border-l border-border">
+      <div className="sticky top-0 z-10 flex h-[62px] flex-col justify-center border-b border-border bg-surface px-3">
+        <span className="truncate font-display text-lg leading-tight font-semibold">{pessoa.nome}</span>
+        <small className="truncate text-[13px] text-text-muted">{situacao}</small>
       </div>
-
-      {colunas.map((c, i) => {
-        const oferta = ofertas[i] ?? null;
-        const clicavel = oferta !== null && onMarcarEm !== undefined;
-        return (
-          <button
-            key={c.minuto}
-            type="button"
-
-            data-testid={`celula-${pessoa.id}-${c.rotulo}`}
-            data-livre={oferta !== null}
-            disabled={!clicavel}
-            aria-label={
-              clicavel
-                ? t("Marcar com {pessoa} às {hora} de {data}")
-                    .replace("{pessoa}", pessoa.nome)
-                    .replace("{hora}", oferta.rotulo)
-                    .replace("{data}", dataEscrita)
-                : t("{pessoa} às {hora} — sem horário livre")
-                    .replace("{pessoa}", pessoa.nome)
-                    .replace("{hora}", c.rotulo)
-            }
-            title={clicavel ? oferta.rotulo : undefined}
-            onClick={clicavel ? () => onMarcarEm(oferta.instante, pessoa.id) : undefined}
-            className={cn(
-              "border-l border-border/50 transition-colors duration-fast ease-out",
-              "focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-500",
-              clicavel ? "cursor-pointer hover:bg-accent-soft" : "cursor-default",
-            )}
-            style={{ gridColumn: i + 2, gridRow: `1 / span ${faixas}` }}
-          />
-        );
-      })}
-
-      {posicoes.map((p) => {
-        const estilo: React.CSSProperties = {
-          gridColumn: `${p.coluna + 2} / span ${p.colunas}`,
-          gridRow: p.faixa + 1,
-        };
-        if (p.item.tipo === "fechamento") {
-          const f = p.item.fechamento;
+      <div
+        className="grid"
+        style={{ gridTemplateRows: molde, gridTemplateColumns: `repeat(${Math.max(faixas, 1)}, minmax(0, 1fr))` }}
+      >
+        {colunas.map((c, i) => {
+          const oferta = ofertas[i] ?? null;
+          const clicavel = oferta !== null && onMarcarEm !== undefined;
           return (
-            <div
-              key={`f-${f.id}`}
-              data-testid={`quadro-fechamento-${f.id}`}
-              className="pointer-events-none z-[1] m-0.5 overflow-hidden rounded-sm border border-border px-1.5 py-0.5"
-              style={{ ...estilo, background: HACHURA_DO_FECHAMENTO }}
+            <button
+              key={c.minuto}
+              type="button"
+              data-testid={`celula-${pessoa.id}-${c.rotulo}`}
+              data-livre={oferta !== null}
+              disabled={!clicavel}
+              aria-label={
+                clicavel
+                  ? t("Marcar com {pessoa} às {hora} de {data}")
+                      .replace("{pessoa}", pessoa.nome)
+                      .replace("{hora}", oferta.rotulo)
+                      .replace("{data}", dataEscrita)
+                  : t("{pessoa} às {hora}, sem horário livre")
+                      .replace("{pessoa}", pessoa.nome)
+                      .replace("{hora}", c.rotulo)
+              }
+              onClick={clicavel ? () => onMarcarEm(oferta.instante, pessoa.id) : undefined}
+              className={cn(
+                "group/livre px-2 text-left text-[13px] leading-none font-semibold text-cta-forte",
+                c.cheia && "border-t border-border/60",
+                "focus-visible:relative focus-visible:z-[3] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                clicavel ? "cursor-pointer hover:bg-accent-soft" : "cursor-default",
+              )}
+              style={{ gridRow: i + 1, gridColumn: "1 / -1" }}
             >
-              <span className="block truncate text-[10px] leading-4 font-semibold text-text-muted">
-                {f.motivo || t("Fechado")}
-              </span>
-            </div>
+              {clicavel ? (
+                <span aria-hidden className="opacity-0 group-hover/livre:opacity-100 group-focus-visible/livre:opacity-100">
+                  {t("Marcar")} {oferta.rotulo}
+                </span>
+              ) : null}
+            </button>
           );
-        }
-        const a = p.item.agendamento;
-        const doGoogle = a.origem === "google_sync";
-        const inicio = format(dataDeParede(new Date(a.comeca), fuso), "HH:mm");
-        const fim = format(dataDeParede(new Date(a.termina), fuso), "HH:mm");
-        const titulo = doGoogle ? t("Ocupado") : a.titulo;
-        return (
-          <button
-            key={`a-${a.id}`}
-            type="button"
-            data-testid={`quadro-agendamento-${a.id}`}
-            data-situacao={a.situacao}
-            disabled={doGoogle || !onAbrirAgendamento}
-            onClick={!doGoogle && onAbrirAgendamento ? () => onAbrirAgendamento(a.id) : undefined}
-            aria-label={`${titulo}${a.quemSeraAtendido ? ` · ${a.quemSeraAtendido}` : ""} · ${inicio}–${fim}`}
-            className={cn(
-              "relative z-[2] m-0.5 flex min-w-0 flex-col overflow-hidden rounded-sm px-1.5 py-0.5 text-left",
-              "focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-500",
-              doGoogle ? "cursor-default" : "cursor-pointer hover:brightness-95",
-            )}
-            style={{
-              ...estilo,
-              background: doGoogle
-                ? "repeating-linear-gradient(135deg, var(--color-border) 0 4px, transparent 4px 10px), var(--color-surface-elevated)"
-                : fundoDaTrilha(pessoa.trilha),
-            }}
-          >
-            <span
-              aria-hidden
-              className="absolute inset-y-0 left-0 w-[3px]"
-              style={{
-                backgroundColor: doGoogle
-                  ? "var(--color-border-strong)"
-                  : corDaTrilha(pessoa.trilha),
-              }}
-            />
-            <span className="ml-1 truncate text-[11px] leading-4 font-semibold text-text">
-              {titulo}
-            </span>
-            {a.quemSeraAtendido && !doGoogle ? (
-              <span className="ml-1 truncate text-[10px] leading-3 text-text-muted">
-                {a.quemSeraAtendido}
-              </span>
-            ) : null}
-            <span className="ml-1 truncate text-[10px] leading-3 text-text-muted tabular-nums">
-              {inicio}–{fim}
-            </span>
-          </button>
-        );
-      })}
+        })}
+
+        {posicoes.map((p) => {
+          const estilo: React.CSSProperties = {
+            gridRow: `${p.coluna + 1} / span ${p.colunas}`,
+            gridColumn: p.faixa + 1,
+          };
+          if (p.item.tipo === "fechamento") {
+            const f = p.item.fechamento;
+            return (
+              <div
+                key={`f-${f.id}`}
+                data-testid={`quadro-fechamento-${f.id}`}
+                className="pointer-events-none z-[1] overflow-hidden px-2.5 py-1 text-[13px] font-medium text-text-muted"
+                style={{ ...estilo, background: HACHURA_DO_FECHAMENTO }}
+              >
+                <span className="block truncate">{f.motivo || t("Fechado")}</span>
+              </div>
+            );
+          }
+          const a = p.item.agendamento;
+          const doGoogle = a.origem === "google_sync";
+          const inicio = format(dataDeParede(new Date(a.comeca), fuso), "HH:mm");
+          const fim = format(dataDeParede(new Date(a.termina), fuso), "HH:mm");
+          const nome = doGoogle ? t("Ocupado") : (a.quemSeraAtendido ?? a.titulo);
+          const detalhe =
+            doGoogle || !a.quemSeraAtendido
+              ? `${inicio}–${fim}`
+              : a.situacao === "pending"
+                ? t("Sem confirmação")
+                : a.titulo;
+          return (
+            <button
+              key={`a-${a.id}`}
+              type="button"
+              data-testid={`quadro-agendamento-${a.id}`}
+              data-situacao={a.situacao}
+              disabled={doGoogle || !onAbrirAgendamento}
+              onClick={!doGoogle && onAbrirAgendamento ? () => onAbrirAgendamento(a.id) : undefined}
+              aria-label={[nome, a.quemSeraAtendido && !doGoogle ? a.titulo : null, `${inicio}–${fim}`].filter(Boolean).join(", ")}
+              className={cn(
+                "quina-p z-[2] m-[3px] flex min-w-0 flex-col overflow-hidden px-2.5 py-1 text-left text-[13.5px] leading-[1.2]",
+                "shadow-[inset_0_0_0_1px_rgba(11,52,224,.1)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                doGoogle ? "cursor-default text-text-muted" : cn("cursor-pointer hover:brightness-95", CORES_DO_TOM[tomDoCompromisso(a)]),
+              )}
+              style={doGoogle ? { ...estilo, background: HACHURA_DO_FECHAMENTO } : estilo}
+            >
+              <b className="truncate font-semibold">{nome}</b>
+              {p.colunas * passoMin >= 45 || p.colunas > 1 ? <span className="truncate">{detalhe}</span> : null}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

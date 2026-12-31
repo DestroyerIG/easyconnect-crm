@@ -1,3 +1,5 @@
+import type { CorDaFita } from "@/components/marca/Fita";
+import type { Comando } from "@/lib/inbox/comando-da-conversa";
 import type { AnexosDoCampoNoCard } from "@/lib/kanban/anexos-no-card";
 import type { ScoreBand } from "@/lib/kanban/score-band";
 import type { ResumoDasTarefas } from "@/lib/tarefas/tipos";
@@ -43,6 +45,8 @@ export interface Lead {
   description: string | null;
   status: LeadStatus;
   lost_reason: string | null;
+  /** O motivo do ganho. Ausente em leituras que não pedem a coluna. */
+  won_reason?: string | null;
   /**
    * #4191 — a classificação HUMANA do negócio como não comercial. `nao_comercial_em`
    * é a coluna que DECIDE (nula = comercial, o estado de sempre); `motivo` e `por`
@@ -127,6 +131,12 @@ export interface Lead {
      * ele o card simplesmente não mostra o rótulo, como antes.
      */
     channel_session_id?: string | null;
+    /** Quem está com a conversa, pela régua da tela Conversas (`comando_da_conversa`). */
+    quem?: Comando["quem"] | null;
+    /** Desde quando o cliente espera uma pessoa; ausente quando ninguém espera. */
+    esperando_desde?: string | null;
+    /** Quem cuidou até aqui: os pedaços da fita do cartão. */
+    fita?: { cor: CorDaFita; peso: number }[];
   } | null;
   score?: {
     probability: number;

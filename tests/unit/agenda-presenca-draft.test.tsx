@@ -40,7 +40,7 @@ afterEach(() => {
   cleanup();
   client.clear();
 });
-function open(locale = "pt-BR") {
+function open(locale = "pt-BR", cancelar = true): Promise<HTMLElement> {
   render(
     <IdiomaProvider locale={locale}>
       <QueryClientProvider client={client}>
@@ -48,6 +48,7 @@ function open(locale = "pt-BR") {
       </QueryClientProvider>
     </IdiomaProvider>,
   );
+  if (!cancelar) return screen.findByTestId("compromisso-horario");
   // O cancelamento mora no rodapé do modal (fidelidade 22/12): "Cancelar
   // horário" abre o motivo, e o resto do fluxo é o mesmo.
   return screen
@@ -55,7 +56,7 @@ function open(locale = "pt-BR") {
     .then((botao) => {
       fireEvent.click(botao);
       return screen.findByLabelText(
-        locale === "es" ? "Motivo de cancelación" : "Motivo do cancelamento",
+        locale === "es" ? "Motivo" : "Motivo",
       );
     });
 }
@@ -64,19 +65,19 @@ it.each([
     locale: "pt-BR",
     time_zone: "America/Sao_Paulo",
     interval: "29 de ago. de 2026, 23:30 – 30 de ago. de 2026, 00:30",
-    recorded: "Presença registrada pela equipe: 30 de ago. de 2026, 01:45",
+    recorded: "Presença registrada pela equipe30 de ago. de 2026, 01:45",
   },
   {
     locale: "es",
     time_zone: "America/Sao_Paulo",
     interval: "29 ago 2026, 23:30 – 30 ago 2026, 0:30",
-    recorded: "Asistencia registrada por el equipo: 30 ago 2026, 1:45",
+    recorded: "Asistencia registrada por el equipo30 ago 2026, 1:45",
   },
   {
     locale: "pt-BR",
     time_zone: "Asia/Tokyo",
     interval: "30 de ago. de 2026 11:30 – 12:30",
-    recorded: "Presença registrada pela equipe: 30 de ago. de 2026, 13:45",
+    recorded: "Presença registrada pela equipe30 de ago. de 2026, 13:45",
   },
 ])(
   "datas em $locale usam $time_zone, inclusive o dia final e o registro",
@@ -90,12 +91,13 @@ it.each([
         outcome_recorded_at: "2026-08-30T04:45:00Z",
       },
     });
-    await open(locale);
+    void open(locale, false);
+    const registro = await screen.findByTestId("compromisso-autoria-da-presenca");
     // Calendário e relógio esperados são literais, sem usar o formatter como oráculo.
     expect(screen.getByTestId("compromisso-horario").textContent?.replace(/\s+/g, " ")).toBe(
       interval,
     );
-    expect(screen.getByText(recorded)).toBeTruthy();
+    expect(registro.parentElement).toHaveTextContent(recorded);
     expect(api.patch).not.toHaveBeenCalled();
     expect(api.delete).not.toHaveBeenCalled();
   },
@@ -105,11 +107,11 @@ it("polling atualiza dados mas bloqueia rascunho iniciado na revisão anterior",
   fireEvent.change(reason, { target: { value: "Não poderei atender" } });
   act(() => client.setQueryData(["agenda", "detalhe", "appointment"], { ...initial, revision: 2 }));
   expect((await screen.findByRole("alert")).textContent).toContain("O compromisso mudou");
-  const cancel = screen.getByRole("button", { name: "Cancelar agendamento" }) as HTMLButtonElement;
+  const cancel = screen.getByRole("button", { name: "Cancelar horário" }) as HTMLButtonElement;
   expect(cancel.disabled).toBe(true);
   fireEvent.click(cancel);
   expect(api.delete).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "Descartar rascunho e revisar" }));
+  fireEvent.click(screen.getByRole("button", { name: "Descartar e revisar" }));
   expect((reason as HTMLInputElement).value).toBe("");
   fireEvent.change(reason, { target: { value: "Revisei os novos dados" } });
   fireEvent.click(cancel);
@@ -126,7 +128,7 @@ it("CAS recusado mantém decisão bloqueada após refetch até revisão explíci
   fireEvent.change(reason, { target: { value: "Rascunho antigo" } });
   api.get.mockResolvedValue({ data: { ...initial, revision: 2 } });
   api.delete.mockRejectedValueOnce(new Error("revision_conflict"));
-  fireEvent.click(screen.getByRole("button", { name: "Cancelar agendamento" }));
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar horário" }));
   await screen.findByRole("alert");
   await waitFor(() =>
     expect(client.getQueryData(["agenda", "detalhe", "appointment"])).toMatchObject({
@@ -135,7 +137,7 @@ it("CAS recusado mantém decisão bloqueada após refetch até revisão explíci
   );
   expect((reason as HTMLInputElement).value).toBe("Rascunho antigo");
   expect(
-    (screen.getByRole("button", { name: "Cancelar agendamento" }) as HTMLButtonElement).disabled,
+    (screen.getByRole("button", { name: "Cancelar horário" }) as HTMLButtonElement).disabled,
   ).toBe(true);
   expect(api.delete).toHaveBeenCalledOnce();
   expect(api.delete.mock.calls[0]?.[1]).toMatchObject({ revision: 1 });
@@ -156,7 +158,7 @@ it("resultado assíncrono sem mudança de revisão conserva intenção válida",
     }),
   );
   expect(screen.queryByRole("alert")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Cancelar agendamento" }));
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar horário" }));
   await waitFor(() =>
     expect(api.delete.mock.calls[0]?.[1]).toMatchObject({ revision: 1, reason: "Decisão atual" }),
   );

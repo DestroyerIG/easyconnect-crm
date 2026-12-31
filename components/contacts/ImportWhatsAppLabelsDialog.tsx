@@ -3,7 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { ApiError } from "@/lib/api/types";
-import { Tag, Warning } from "@/lib/ui/icons";
+import { Warning } from "@/lib/ui/icons";
 import { useT } from "@/hooks/i18n/useT";
 import {
   capabilitiesOf,
@@ -90,16 +90,16 @@ export function ImportWhatsAppLabelsDialog({ open, onOpenChange }: Props) {
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t("Importar etiquetas do WhatsApp")}</DialogTitle>
+          <DialogTitle>{t("Trazer etiquetas do WhatsApp Business")}</DialogTitle>
           <DialogDescription>
             {t(
-              "As etiquetas do aplicativo WhatsApp Business viram etiquetas dos contatos que já existem no CRM. É uma importação única: não cria contato e não altera o WhatsApp.",
+              "Vale para quem já está no CRM. Nada muda no WhatsApp.",
             )}
           </DialogDescription>
         </DialogHeader>
 
         {falha && (
-          <div role="alert" className="flex items-start gap-2 rounded-md border border-error-fg/30 bg-error-bg p-3 text-sm">
+          <div role="alert" className="quina-p flex items-start gap-2 bg-error-bg px-4 py-3">
             <Warning size={18} weight="duotone" aria-hidden className="mt-0.5 shrink-0 text-error-fg" />
             <p>{falha}</p>
           </div>
@@ -108,12 +108,12 @@ export function ImportWhatsAppLabelsDialog({ open, onOpenChange }: Props) {
         {!resumo && (
           <form onSubmit={onSubmit} className="space-y-4">
             {canais.isLoading ? (
-              <Skeleton className="h-9 w-full" />
+              <Skeleton className="h-11 w-full" />
             ) : canais.isError ? (
-              <p className="text-sm text-error-fg">{t("Não foi possível carregar seus números conectados.")}</p>
+              <p className="text-error-fg">{t("Não foi possível carregar seus números conectados.")}</p>
             ) : conectados.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                {t("Nenhum número conectado pelo aplicativo. Conecte um número em Conexões para importar as etiquetas.")}
+              <p className="text-text-muted">
+                {t("Nenhum número conectado pelo aplicativo. Conecte um número em Conexões para trazer as etiquetas.")}
               </p>
             ) : (
               <>
@@ -131,7 +131,7 @@ export function ImportWhatsAppLabelsDialog({ open, onOpenChange }: Props) {
                     </SelectContent>
                   </Select>
                 ) : (
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-text-muted">
                     {t("Número")} {channelLabel(conectados[0]!, t)}
                   </p>
                 )}
@@ -140,21 +140,13 @@ export function ImportWhatsAppLabelsDialog({ open, onOpenChange }: Props) {
             {/* O limite fica no caminho do clique, não escondido na descrição:
                 quem espera "trazer a base" precisa saber que contato novo não
                 nasce aqui. */}
-            <div role="note" className="flex items-start gap-2 rounded-md border border-warning-fg/30 bg-warning-bg p-3 text-sm">
-              <Warning size={18} weight="duotone" aria-hidden className="mt-0.5 shrink-0 text-warning-fg" />
-              <p>
-                {t(
-                  "Só as etiquetas são lidas. Conversa que ainda não é contato no CRM não vira cadastro — traga esses contatos antes por Importar CSV ou Sincronizar agenda.",
-                )}
-              </p>
-            </div>
+            <p role="note">{t("Quem ainda não é contato fica de fora. Traga essas pessoas antes, por planilha ou pela agenda.")}</p>
             <DialogFooter>
-              <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={importar.isPending}>
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={importar.isPending}>
                 {t("Cancelar")}
               </Button>
               <Button type="submit" disabled={!numero || importar.isPending || canais.isLoading}>
-                <Tag size={16} weight="bold" aria-hidden />
-                <span>{importar.isPending ? t("Importando…") : t("Importar etiquetas")}</span>
+                {importar.isPending ? t("Trazendo…") : t("Trazer etiquetas")}
               </Button>
             </DialogFooter>
           </form>
@@ -162,36 +154,36 @@ export function ImportWhatsAppLabelsDialog({ open, onOpenChange }: Props) {
 
         {resumo && (
           <div className="space-y-3">
-            <div className="flex flex-wrap gap-2 text-sm" data-testid="resumo-das-etiquetas-do-whatsapp">
-              <span className="rounded-md bg-surface px-2 py-1">
+            <div className="grid gap-1.5" data-testid="resumo-das-etiquetas-do-whatsapp">
+              <span>
                 {resumo.etiquetas_lidas} {t("etiqueta(s) lida(s)")}
               </span>
-              <span className="rounded-md bg-surface px-2 py-1">
+              <span>
                 {resumo.etiquetas_importadas} {t("etiqueta(s) de negócio")}
               </span>
-              <span className="rounded-md bg-surface px-2 py-1">
+              <span>
                 {resumo.conversas_lidas} {t("conversa(s) lida(s)")}
               </span>
-              <span className="rounded-md px-2 py-1 font-medium">
+              <span className="font-semibold">
                 {resumo.contatos_com_etiqueta} {t("contato(s) com etiqueta acrescentada")}
               </span>
-              <span className="rounded-md bg-surface px-2 py-1">
+              <span>
                 {resumo.etiquetas_acrescentadas} {t("etiqueta(s) acrescentada(s)")}
               </span>
               {resumo.sem_contato > 0 && (
-                <span className="rounded-md bg-surface px-2 py-1">
+                <span>
                   {resumo.sem_contato} {t("conversa(s) sem contato no CRM")}
                 </span>
               )}
             </div>
             {resumo.etiquetas_importadas === 0 && (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-text-muted">
                 {t("Nenhuma etiqueta do WhatsApp Business encontrada neste número.")}
               </p>
             )}
             <DialogFooter>
-              <Button type="button" variant="ghost" onClick={reset}>
-                {t("Importar de novo")}
+              <Button type="button" variant="outline" onClick={reset}>
+                {t("Trazer de novo")}
               </Button>
               <Button type="button" onClick={() => onOpenChange(false)}>
                 {t("Concluir")}

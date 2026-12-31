@@ -47,13 +47,6 @@ vi.mock("@/components/shell/ContadorDeCasos", () => ({
 }));
 // A gaveta arrasta o `SidebarContent` inteiro atrás de si. O que se prova dela
 // aqui é que a quinta vaga existe e pede a aparência de aba.
-vi.mock("@/components/shell/MobileSidebar", () => ({
-  GavetaDeNavegacao: ({ comoAba }: { comoAba?: boolean }) => (
-    <button type="button" data-testid="mais" data-como-aba={String(!!comoAba)}>
-      Mais
-    </button>
-  ),
-}));
 
 import { BARRA_INFERIOR, BarraInferior } from "./BarraInferior";
 
@@ -93,17 +86,17 @@ describe("a barra de abas do celular", () => {
     estado.caminho = "/app/inbox";
   });
 
-  it("Empresas e Pessoas acendem a aba Contatos (como em `/app/contacts`), não o Mais", () => {
+  it("toda tela da área acende a aba dela; o que não tem aba fica no Mais", () => {
     estado.role = "admin";
-    for (const caminho of ["/app/contacts", "/app/companies", "/app/companies/emp-1", "/app/people", "/app/people/p-1"]) {
+    for (const caminho of ["/app/kanban", "/app/pipelines/funil-1", "/app/leads/lead-1", "/app/contacts"]) {
       estado.caminho = caminho;
       const { unmount } = montar();
-      expect(screen.getByRole("link", { name: /Contatos/ }).getAttribute("aria-current"), caminho).toBe("page");
+      expect(screen.getByRole("link", { name: /Vendas/ }).getAttribute("aria-current"), caminho).toBe("page");
       expect(screen.getByRole("link", { name: /Mais/ }).getAttribute("aria-current"), caminho).toBeNull();
       unmount();
     }
     // E uma tela fora das quatro abas continua acendendo o Mais.
-    estado.caminho = "/app/proposals";
+    estado.caminho = "/app/settings/tenant";
     montar();
     expect(screen.getByRole("link", { name: /Mais/ }).getAttribute("aria-current")).toBe("page");
     estado.caminho = "/app/inbox";

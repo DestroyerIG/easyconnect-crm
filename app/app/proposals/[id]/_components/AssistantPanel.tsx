@@ -3,12 +3,15 @@
 import { useEffect, useState } from "react";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { CAMPO } from "@/components/tela/Campo";
+import { QuadroDaTela } from "@/components/tela/QuadroDaTela";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
 import type { ApiSuccess } from "@/lib/api/wrappers";
 import type { Mudanca } from "@/lib/propostas/assistente";
+
+import { dinheiro } from "../../_components/situacao";
 
 interface AssistantResponse {
   disponivel: boolean;
@@ -27,10 +30,12 @@ interface ApplyResponse {
 export function AssistantPanel({
   propostaId,
   revision,
+  moeda = "BRL",
   onAplicado,
 }: {
   propostaId: string;
   revision: number;
+  moeda?: string;
   onAplicado: (r: { revision: number; total_cents: number }) => void;
 }) {
   const t = useT();
@@ -112,7 +117,7 @@ export function AssistantPanel({
     } catch (e) {
       setErro(
         e instanceof ApiError && e.code === "proposal_context_stale"
-          ? t("A proposta mudou desde que você gerou as sugestões — gere de novo.")
+          ? t("A proposta mudou desde que você pediu. Peça de novo.")
           : t("Não foi possível salvar."),
       );
       showApiError(e);
@@ -121,67 +126,83 @@ export function AssistantPanel({
     }
   }
 
+  const semValor = t("sem valor");
+  const nomeDoCampo: Record<string, string> = {
+    descricao: t("Descrição"),
+    quantidade: t("Quantidade"),
+    preco_unitario_cents: t("Valor"),
+    desconto_cents: t("Desconto"),
+    titulo: t("Título"),
+    condicoes: t("Condições"),
+    valid_until: t("Válida até"),
+    pagamento: t("Pagamento"),
+    prazo_dias_uteis: t("Prazo em dias úteis"),
+  };
+  const escrito = (campo: string, valor: unknown) => {
+    if (valor === null || valor === undefined || valor === "") return semValor;
+    if (campo.endsWith("_cents") && typeof valor === "number") return dinheiro(valor, moeda);
+    return String(valor);
+  };
+  const frase = (m: Mudanca) => {
+    if (m.tipo === "remover_item") return t("Tirar o item “{item}”").replace("{item}", () => m.descricao);
+    return t("{campo}: de {antes} para {depois}")
+      .replace("{campo}", () => nomeDoCampo[m.campo] ?? m.campo.replaceAll("_", " "))
+      .replace("{antes}", () => escrito(m.campo, m.de))
+      .replace("{depois}", () => escrito(m.campo, m.para));
+  };
+
   return (
-    <div className="space-y-3 rounded-lg border border-border bg-surface p-5">
-      <h2 className="font-display text-lg font-semibold">{t("Assistente")}</h2>
-      <div className="flex gap-2">
-        <Input
-          className="flex-1"
-          placeholder={t('Ex.: "baixa 10% e tira a hospedagem"')}
+    <QuadroDaTela calmo titulo={t("Pedir à IA")} frase={t("Diga o que mudar. Você confere antes de valer.")}>
+      <form
+        className="mt-3 flex gap-2 max-md:flex-col"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void gerar();
+        }}
+      >
+        <input
+          className={CAMPO}
+          aria-label={t("O que a IA deve mudar")}
+          placeholder={t("Ex.: baixe 10% e tire a hospedagem")}
           value={instrucao}
           onChange={(e) => setInstrucao(e.target.value)}
           disabled={gerando || semOrcamento}
         />
-        <Button onClick={gerar} disabled={gerando || !instrucao.trim() || semOrcamento}>
-          {t("Gerar")}
+        <Button type="submit" variant="outline" className="min-h-11 flex-none" disabled={gerando || !instrucao.trim() || semOrcamento}>
+          {gerando ? t("Pensando…") : t("Gerar")}
         </Button>
+      </form>
+      <div className="mt-2 grid gap-3 empty:hidden">
+        {semOrcamento && <p className="text-sm text-text-muted">{t(orcamento?.motivo ?? "")}</p>}
+        {erro && (
+          <p role="alert" className="font-semibold text-error-fg">
+            {erro}
+          </p>
+        )}
+        {preview && !preview.disponivel && <p className="text-sm text-text-muted">{preview.motivo}</p>}
+        {preview && preview.disponivel && preview.mudancas.length === 0 && (
+          <p className="text-sm text-text-muted">{preview.nao_entendido ?? t("Não entendi o que mudar nesta proposta.")}</p>
+        )}
+        {preview && preview.mudancas.length > 0 && (
+          <>
+            <ul className="grid gap-1.5">
+              {preview.mudancas.map((m, i) => (
+                <li key={i} className="wrap-anywhere">
+                  {frase(m)}
+                </li>
+              ))}
+            </ul>
+            <div className="flex gap-2">
+              <Button onClick={() => void aplicar()} disabled={aplicando}>
+                {aplicando ? t("Aplicando…") : t("Aplicar")}
+              </Button>
+              <Button variant="outline" onClick={() => setPreview(null)} disabled={aplicando}>
+                {t("Não aplicar")}
+              </Button>
+            </div>
+          </>
+        )}
       </div>
-      {semOrcamento && <p className="text-sm text-text-muted">{t(orcamento?.motivo ?? "")}</p>}
-      {erro && <p className="text-sm text-error">{erro}</p>}
-      {preview && !preview.disponivel && <p className="text-sm text-text-muted">{preview.motivo}</p>}
-      {preview && preview.disponivel && preview.mudancas.length === 0 && (
-        <p className="text-sm text-text-muted">
-          {preview.nao_entendido ?? t("Não entendi o que mudar nesta proposta.")}
-        </p>
-      )}
-      {preview && preview.mudancas.length > 0 && (
-        <div className="space-y-2">
-          <ul className="text-sm space-y-1">
-            {preview.mudancas.map((m, i) => (
-              <li key={i}>
-                {m.tipo === "remover_item" && (
-                  <span>
-                    {t("item")} "{m.descricao}" → {t("REMOVIDO")}
-                  </span>
-                )}
-                {m.tipo === "editar_item" && (
-                  <span>
-                    {m.campo}: {String(m.de)} → {String(m.para)}
-                  </span>
-                )}
-                {m.tipo === "editar_proposta" && (
-                  <span>
-                    {m.campo}: {String(m.de ?? t("(sem valor)"))} → {String(m.para)}
-                  </span>
-                )}
-                {m.tipo === "editar_briefing" && (
-                  <span>
-                    {m.campo}: {String(m.de ?? t("(sem valor)"))} → {String(m.para)}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-          <div className="flex gap-2">
-            <Button onClick={aplicar} disabled={aplicando}>
-              {aplicando ? t("Aplicando…") : t("Aplicar")}
-            </Button>
-            <Button variant="outline" onClick={() => setPreview(null)} disabled={aplicando}>
-              {t("Descartar")}
-            </Button>
-          </div>
-        </div>
-      )}
-    </div>
+    </QuadroDaTela>
   );
 }

@@ -5,7 +5,7 @@
  * "segmento"/"setor". "Pacote" e "ramo" são nomes internos e NUNCA aparecem
  * na tela — `rotulos.test.ts` reprova quem escrever um deles aqui.
  *
- * Os textos são do protótipo aprovado (`docs/arvisx/nichos/prototipo`), na
+ * Os textos são do protótipo aprovado (`docs/easyconnect/nichos/prototipo`), na
  * mesma ordem. Toda chave tem espanhol em `lib/i18n/modelos-prontos.ts`.
  */
 import type { Peca, SituacaoDoItem } from "./vocabulario";

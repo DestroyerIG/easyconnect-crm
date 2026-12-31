@@ -14,16 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { CAMPO, Campo, LINHA_DE_ACAO, MaisOpcoes } from "@/components/tela/Campo";
 import { useCreateLead } from "@/hooks/kanban/useCreateLead";
 import type { RespostaCriacaoDeLead } from "@/hooks/kanban/useCreateLead";
 import type { Stage } from "@/lib/kanban/types";
@@ -37,12 +28,14 @@ import { createLeadSchema, type CreateLeadInput } from "@/lib/schemas/leads";
 import { camposExigidosNoDestino, validaCamposExigidos } from "@/lib/leads/campos-exigidos";
 import { lerRecorrenciaDoFormulario } from "@/lib/leads/valor-recorrente";
 import { CustomFieldsEditor } from "@/components/contacts/CustomFieldsEditor";
-import { MOEDA_PADRAO, parseReaisToCents, simboloDaMoeda } from "@/lib/money";
+import { MOEDA_PADRAO, parseReaisToCents } from "@/lib/money";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import type { Contact } from "@/lib/types/contacts";
 import { AbrirConversaAposSalvar } from "@/components/channels/AbrirConversaAposSalvar";
 import type { AlvoDeConversa } from "@/components/channels/SeletorDeCanalParaConversa";
+import { CampoDeDinheiro } from "./CampoDeDinheiro";
 import { EcoDoValor } from "./EcoDoValor";
+import { CamposDaMensalidade, mostrarCamposDaMensalidade } from "./CamposDaMensalidade";
 import { SeletorDeContato } from "./SeletorDeContato";
 
 interface FormShape {
@@ -325,6 +318,7 @@ export function NewLeadDialog({
       moedaDoValor,
     );
     if (!leitura.ok) {
+      mostrarCamposDaMensalidade();
       form.setError(leitura.campo === "valor" ? "valorRecorrenteReais" : "recorrenciaMeses", {
         message:
           leitura.motivo === "valor_invalido"
@@ -399,7 +393,7 @@ export function NewLeadDialog({
           ) : undefined,
         });
       }
-      toast.success(t("Lead criado"));
+      toast.success(t("Negócio criado"));
       onCreated?.();
       form.reset({
         title: "",
@@ -461,165 +455,54 @@ export function NewLeadDialog({
     }
   }
 
+  const erros = form.formState.errors;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          {/* Fidelidade (protótipo `negocio-novo`): "Novo lead", "Criar lead", "Lead criado". */}
-          <DialogTitle>{t("Novo lead")}</DialogTitle>
+          <DialogTitle>{t("Novo negócio")}</DialogTitle>
           <DialogDescription>
-            {t("Abra um lead para um contato neste funil.")}
+            {contactId ? t("Só o título é necessário.") : t("Só o contato e o título são necessários.")}
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-          {!contactId && (
-            <>
-              <SeletorDeContato escolhido={contato} onEscolher={escolherContato} />
-              {faltaContato && (
-                <p className="text-xs text-muted-foreground">
-                  {t("Sem contato, este negócio não recebe WhatsApp nem entra nas automações.")}
-                </p>
-              )}
-            </>
-          )}
+        <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4">
+          {!contactId && <SeletorDeContato escolhido={contato} onEscolher={escolherContato} />}
 
-          <div className="space-y-2">
-            <Label htmlFor="title">{t("Título")}</Label>
-            <Input
+          <Campo
+            nome={t("Título")}
+            para="title"
+            ajuda={erros.title && <span role="alert" className="text-error-fg">{t("Escreva um título.")}</span>}
+          >
+            <input
               id="title"
-              placeholder={t("Ex: Pedido Maria — combo presente")}
+              className={CAMPO}
+              aria-invalid={erros.title ? true : undefined}
+              placeholder={t("Ex.: Pacote completo")}
               {...form.register("title", { required: true, minLength: 2 })}
             />
-          </div>
+          </Campo>
 
-          <div className="space-y-2">
-            <Label htmlFor="description">{t("Descrição")}</Label>
-            <Textarea
-              id="description"
-              rows={3}
-              placeholder={t("Contexto, observações, links…")}
-              {...form.register("description")}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label>{t("Etapa")}</Label>
-            <Select
-              value={stageId}
-              onValueChange={(v) => form.setValue("stage_id", v)}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder={t("Selecione a etapa")} />
-              </SelectTrigger>
-              <SelectContent>
-                {stages
-                  .filter((s) => !s.is_archived)
-                  .map((s) => (
-                    <SelectItem key={s.id} value={s.id}>
-                      {s.name}
-                    </SelectItem>
-                  ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
-              {/* Negócio novo: o rótulo segue a moeda da organização, que é onde ele
-                  vai nascer. `R$` em duro mentia para quem opera em euro. */}
-              <Label htmlFor="valueReais">{t("Valor")} ({simboloDaMoeda(moedaDoValor)})</Label>
-              <Input
-                id="valueReais"
-                inputMode="decimal"
-                placeholder="0,00"
-                {...form.register("valueReais")}
-              />
-              <EcoDoValor control={form.control} moeda={moedaDoValor} />
-              {form.formState.errors.valueReais && (
-                <p className="text-xs text-error-fg">
-                  {form.formState.errors.valueReais.message}
-                </p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="expected_close_date">{t("Fechamento previsto")}</Label>
-              <Input
-                id="expected_close_date"
-                type="date"
-                {...form.register("expected_close_date")}
-              />
-            </div>
-          </div>
-
-          {/* A MENSALIDADE (fatia 1 da #3602) — ao lado do valor único, num
-              bloco próprio. Setup + mensalidade é o formato da maior parte do
-              que se vende aqui (agência, clínica, escola, software), e era
-              isso que ia para a descrição ou para uma etiqueta, onde nenhum
-              relatório enxerga. Opcional: quem vende uma vez só não preenche
-              nada e a tela fica como era. */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
-              <Label htmlFor="valorRecorrenteReais">
-                {t("Valor recorrente (mensal)")} ({simboloDaMoeda(moedaDoValor)})
-              </Label>
-              <Input
-                id="valorRecorrenteReais"
-                inputMode="decimal"
-                placeholder="0,00"
-                {...form.register("valorRecorrenteReais")}
-              />
-              {/* O eco é a MESMA promessa do valor único: dinheiro não é
-                  interpretado em silêncio. */}
-              <EcoDoValor
-                control={form.control}
-                moeda={moedaDoValor}
-                campo="valorRecorrenteReais"
-              />
-              {form.formState.errors.valorRecorrenteReais && (
-                <p className="text-xs text-error-fg">
-                  {form.formState.errors.valorRecorrenteReais.message}
-                </p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="recorrenciaMeses">{t("Duração (meses)")}</Label>
-              <Input
-                id="recorrenciaMeses"
-                inputMode="numeric"
-                placeholder={t("sem prazo")}
-                {...form.register("recorrenciaMeses")}
-              />
-              {form.formState.errors.recorrenciaMeses && (
-                <p className="text-xs text-error-fg">
-                  {form.formState.errors.recorrenciaMeses.message}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="tagsRaw">{t("Tags (separadas por vírgula)")}</Label>
-            <Input
-              id="tagsRaw"
-              placeholder="vip, recompra"
-              {...form.register("tagsRaw")}
-            />
-          </div>
+          <Campo nome={t("Etapa")} para="stage_id">
+            <select id="stage_id" className={CAMPO} {...form.register("stage_id")}>
+              {stages
+                .filter((s) => !s.is_archived)
+                .map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+            </select>
+          </Campo>
 
           {/* OS CAMPOS QUE A ETAPA EXIGE (issue #3038) — pelo renderizador ÚNICO
-              dos campos personalizados (`CustomFieldsEditor`, o mesmo do dossiê
-              e do painel do inbox): o input certo por tipo, o campo condicional
-              (#2728) e o padrão do campo (#2730) vêm de graça, e nada aqui é um
-              formulário paralelo que divergiria no mês seguinte. O bloco só
-              existe quando a etapa ESCOLHIDA exige algo: funil sem
-              `obrigatorio_em` fica byte a byte como era. A frase do que falta é
-              a MESMA do servidor (`recusaDeCamposObrigatorios`), agora ao lado
-              do campo — o aviso antigo aparecia sem nada para preencher. */}
+              dos campos personalizados (`CustomFieldsEditor`): o input certo por
+              tipo, o campo condicional (#2728) e o padrão do campo (#2730) vêm de
+              graça. O bloco só existe quando a etapa ESCOLHIDA exige algo, e a
+              frase do que falta é a MESMA do servidor (`recusaDeCamposObrigatorios`). */}
           {camposExigidos.length > 0 && (
-            <div className="space-y-3 rounded-md border border-border p-3">
-              <p className="text-sm font-medium">
-                {t("A etapa escolhida exige alguns dados. Preencha para continuar.")}
-              </p>
+            <div className="quina-p grid gap-3 bg-accent-50 px-4 py-3.5 dark:bg-accent-soft">
+              <p className="font-semibold">{t("A etapa escolhida pede estas informações.")}</p>
               <CustomFieldsEditor
                 fields={camposExigidos}
                 value={camposDoNegocio}
@@ -627,9 +510,8 @@ export function NewLeadDialog({
                 mode="lead"
               />
               {faltandoNaEtapa.length > 0 && (
-                <p role="alert" className="text-xs text-error-fg">
-                  {t("Preencha os campos obrigatórios antes de continuar: {campos}.").replace(
-                    "{campos}",
+                <p role="alert" className="text-sm text-error-fg">
+                  {t("Preencha os campos obrigatórios antes de continuar: {campos}.").replace("{campos}", () =>
                     faltandoNaEtapa.map((campo) => campo.rotulo).join(", "),
                   )}
                 </p>
@@ -637,19 +519,82 @@ export function NewLeadDialog({
             </div>
           )}
 
+          <div>
+            {/* Negócio novo nasce na moeda da organização: é ela que o campo mostra. */}
+            <Campo nome={t("Valor")} para="valueReais">
+              <CampoDeDinheiro
+                id="valueReais"
+                moeda={moedaDoValor}
+                aria-invalid={erros.valueReais ? true : undefined}
+                {...form.register("valueReais")}
+              />
+            </Campo>
+            <EcoDoValor control={form.control} moeda={moedaDoValor} />
+            {erros.valueReais && (
+              <p role="alert" className="mt-1 text-sm text-error-fg">
+                {erros.valueReais.message}
+              </p>
+            )}
+          </div>
+
+          <Campo nome={t("Fechamento previsto")} para="expected_close_date">
+            <input
+              id="expected_close_date"
+              type="date"
+              className={CAMPO}
+              {...form.register("expected_close_date")}
+            />
+          </Campo>
+
+          <MaisOpcoes testId="novo-negocio-mais-opcoes">
+            <Campo nome={t("Descrição")} para="description">
+              <textarea
+                id="description"
+                rows={3}
+                className={CAMPO}
+                placeholder={t("O que é bom saber sobre este negócio")}
+                {...form.register("description")}
+              />
+            </Campo>
+            <CamposDaMensalidade form={form} moeda={moedaDoValor} />
+            <Campo nome={t("Etiquetas")} para="tagsRaw">
+              <input
+                id="tagsRaw"
+                className={CAMPO}
+                placeholder={t("Separe por vírgula")}
+                {...form.register("tagsRaw")}
+              />
+            </Campo>
+            {/* O CAMINHO DA #3483: criar o negócio e já cair na conversa do contato
+                dele. `handleSubmit` no clique porque a intenção viaja no argumento:
+                o mesmo formulário, dois desfechos, e nenhum estado que sobre. */}
+            <div>
+              <button
+                type="button"
+                className={LINHA_DE_ACAO}
+                disabled={create.isPending || !stageId || !podeIniciarConversa}
+                title={motivoSemConversa ?? undefined}
+                onClick={form.handleSubmit((values) => void onSubmitIniciandoConversa(values))}
+              >
+                {t("Criar e abrir a conversa")}
+              </button>
+              {motivoSemConversa && <p className="mt-1 text-sm text-text-muted">{motivoSemConversa}</p>}
+            </div>
+          </MaisOpcoes>
+
+          {faltaContato && (
+            <p className="-mt-1.5 text-[14.5px] text-text-muted">
+              {t("Sem contato, o negócio não recebe WhatsApp nem entra em automações.")}
+            </p>
+          )}
+
           {/* O AVISO SEM BLOQUEIO (#1751): aparece quando já existe negócio
               aberto deste contato NESTE funil. Ele não recusa nada — só para o
               clique e pergunta, com o link para quem já está no quadro. Recusar
               ("Não criar") fecha a pendência sem TOCAR na rede: nada é criado. */}
           {aviso && (
-            <div
-              role="alert"
-              className="rounded-md border border-amber-300 bg-amber-100 p-3 text-sm text-amber-950"
-            >
-              <p className="font-medium">
-                {t("Este contato já tem um negócio aberto neste funil.")}
-              </p>
-              <p className="mt-1">{t("Abrir mesmo assim?")}</p>
+            <div role="alert" className="quina-p border-[1.5px] border-espera bg-espera/10 px-4 py-3.5">
+              <p className="font-semibold">{t("Este contato já tem um negócio aberto neste funil.")}</p>
               {/* O link é o próprio título do negócio — dado do banco, não
                   texto de interface: traduzir seria mentir sobre o que a pessoa
                   vai abrir. */}
@@ -657,12 +602,13 @@ export function NewLeadDialog({
                 href={`/app/pipelines/${pipelineId}?lead=${aviso.existente.id}`}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-1 inline-block underline"
+                className="inline-flex min-h-11 items-center font-semibold text-cta-forte underline underline-offset-4"
               >
                 {aviso.existente.title}
               </a>
-              <div className="mt-3 flex justify-end gap-2">
-                <Button type="button" variant="ghost" onClick={() => setAviso(null)}>
+              <p>{t("Abrir mesmo assim?")}</p>
+              <div className="mt-3 flex flex-wrap justify-end gap-2">
+                <Button type="button" variant="outline" onClick={() => setAviso(null)}>
                   {t("Não criar")}
                 </Button>
                 <Button type="button" onClick={() => void confirmarAviso()}>
@@ -675,27 +621,14 @@ export function NewLeadDialog({
           <DialogFooter>
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               onClick={() => onOpenChange(false)}
               disabled={create.isPending}
             >
               {t("Cancelar")}
             </Button>
-            {/* O CAMINHO DA #3483: criar o negócio e já cair na conversa do
-                contato dele. `handleSubmit` no clique porque a intenção viaja
-                no argumento — o mesmo formulário, dois desfechos, e nenhum
-                estado que possa sobrar para o próximo negócio. */}
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={create.isPending || !stageId || !podeIniciarConversa}
-              title={motivoSemConversa ?? undefined}
-              onClick={form.handleSubmit((values) => void onSubmitIniciandoConversa(values))}
-            >
-              {t("Salvar e iniciar conversa")}
-            </Button>
             <Button type="submit" disabled={create.isPending || !stageId}>
-              {create.isPending ? t("Criando…") : t("Criar lead")}
+              {create.isPending ? t("Criando…") : t("Criar negócio")}
             </Button>
           </DialogFooter>
         </form>

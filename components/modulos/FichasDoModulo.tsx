@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { QuadroDaTela } from "@/components/tela/QuadroDaTela";
 import { useT } from "@/hooks/i18n/useT";
 import { useIdioma } from "@/lib/i18n/IdiomaProvider";
 
@@ -105,11 +105,11 @@ export function FichasDoModulo({
 
   if (falhou) {
     return (
-      <Card>
-        <CardContent className="py-4 text-sm text-muted-foreground">
+      <QuadroDaTela>
+        <p className="text-text-muted">
           {t("Não foi possível carregar o que este módulo guarda. O resto da ficha segue normal.")}
-        </CardContent>
-      </Card>
+        </p>
+      </QuadroDaTela>
     );
   }
 
@@ -136,11 +136,7 @@ export function FichasDoModulo({
   const titulo = dados.rotulo[idioma] ?? dados.rotulo["pt-BR"] ?? modulo;
 
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-base">{titulo}</CardTitle>
-      </CardHeader>
-      <CardContent>
+    <QuadroDaTela titulo={titulo}>
         {dados.fichas.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("Nada guardado aqui ainda.")}</p>
         ) : (
@@ -174,7 +170,6 @@ export function FichasDoModulo({
             </tbody>
           </table>
         )}
-      </CardContent>
-    </Card>
+    </QuadroDaTela>
   );
 }

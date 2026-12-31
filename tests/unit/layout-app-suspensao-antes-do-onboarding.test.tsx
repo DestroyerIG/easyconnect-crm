@@ -88,7 +88,7 @@ describe("layout de /app × a entrada /app", () => {
     estado.caminho = "/app";
     estado.documento = true;
     const { default: AppLayout } = await import("@/app/app/layout");
-    await expect(AppLayout({ children: null })).rejects.toThrow("redirect:/app/inbox");
+    await expect(AppLayout({ children: null })).rejects.toThrow("redirect:/app/hoje");
   });
 
   it("em /app, as guardas vêm antes: org suspensa vai para /account-suspended", async () => {

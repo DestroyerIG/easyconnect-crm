@@ -97,7 +97,7 @@ vi.mock("@/lib/supabase/admin", () => ({
 }));
 vi.mock("@/lib/branding/saida", () => ({
   emailDeSuporte: async () => cena.suporte,
-  marcaDaSaida: async () => ({ nome: "ArvisX CRM", logoUrl: null }),
+  marcaDaSaida: async () => ({ nome: "EasyConnect CRM", logoUrl: null }),
 }));
 vi.mock("@/lib/logger", () => ({ logger: { warn: cena.logWarn, error: vi.fn(), info: vi.fn(), debug: vi.fn() } }));
 vi.mock("@/lib/instalacao/modulos", () => ({ moduloLigado: async () => cena.cobranca }));
@@ -397,7 +397,7 @@ describe("/account-suspended: o hub de quem está numa empresa suspensa", () => 
 
     it("a contagem é da org da SESSÃO e exclui só os status terminais da lista", async () => {
       await montar();
-      // ArvisX: a régua é a `STATUS_ENCERRADOS` do upstream, que passou a ter `refused`.
+      // EasyConnect: a régua é a `STATUS_ENCERRADOS` do upstream, que passou a ter `refused`.
       expect(cena.consultasLgpd).toEqual([{ org: cena.B, filtro: "(completed,failed,refused)" }]);
     });
 

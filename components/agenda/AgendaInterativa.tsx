@@ -20,7 +20,9 @@ import { cn } from "@/lib/utils";
 
 import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
 import { ListaDaAgendaNoCelular } from "./celular/ListaDaAgendaNoCelular";
+import { DiaDaAgenda } from "./DiaDaAgenda";
 import { GradeDaAgenda, JANELA_DA_GRADE } from "./GradeDaAgenda";
+import { dataEHora } from "./hora";
 import { OrientacaoDaAgendaExterna } from "./OrientacaoDaAgendaExterna";
 import { QuadroPorProfissional } from "./QuadroPorProfissional";
 import type { Agendamento, Pessoa, VisaoDaAgenda } from "./tipos";
@@ -84,7 +86,6 @@ export function AgendaInterativa({
   onMarcarComProfissional,
   ocupacao,
   onEscolherDia,
-  onNovo,
   className,
   agendaExterna = null,
   podeAbrirFeegow = false,
@@ -189,8 +190,6 @@ export function AgendaInterativa({
   ocupacao?: Agendamento[];
   /** Celular, visão Dia: a faixa dos sete dias leva a outro dia. */
   onEscolherDia?: (dia: Date) => void;
-  /** Celular, dia livre: "Marcar horário" abre a marcação sem horário escolhido. */
-  onNovo?: () => void;
   className?: string;
   agendaExterna?: AgendaExterna | null;
   podeAbrirFeegow?: boolean;
@@ -390,9 +389,7 @@ export function AgendaInterativa({
       setRecusa(
         t("A remarcação não foi aceita — o compromisso voltou para {data}.").replace(
           "{data}",
-          format(dataDeParede(new Date(antes.comeca), fuso), t("EEEE, d 'de' MMMM 'às' HH:mm"), {
-            locale: localeDaData,
-          }),
+          dataEHora(dataDeParede(new Date(antes.comeca), fuso), t, localeDaData),
         ),
       );
     });
@@ -573,7 +570,7 @@ export function AgendaInterativa({
   return (
     <div className={cn("flex min-h-0 flex-col gap-2", className)}>
       {horarios?.google_cobertura_parcial && (
-        <p role="status" className="text-xs text-warning">
+        <p role="status" className="text-sm text-warning-fg">
           {t("Ocupação da agenda externa ainda não verificada neste período.")}
         </p>
       )}
@@ -616,7 +613,7 @@ export function AgendaInterativa({
           data-testid="motivo-da-grade"
           data-motivo={motivo}
           role="status"
-          className="rounded-sm border border-border bg-surface-elevated px-3 py-2 text-xs leading-4 text-text-muted"
+          className="quina-p bg-surface-elevated px-4 py-2.5 text-[15px] leading-snug text-text-muted"
         >
           {agendaExternaDaGrade ? (
             <OrientacaoDaAgendaExterna
@@ -626,12 +623,9 @@ export function AgendaInterativa({
           ) : motivo === "sem-jornada" ? (
             <>
               <span className="font-semibold text-text">
-                {/* Sem "Você": esta grade é a de quem a agenda mostra, que não é
-                    necessariamente quem está logado (o atendente abre a agenda
-                    da dona). Quem é, o cabeçalho acima já nomeia. */}
                 {t("A jornada de atendimento ainda não foi publicada.")}
               </span>{" "}
-              {t("Sem eles ninguém consegue marcar clicando na grade — nem você, nem o agente.")}
+              {t("Sem ela ninguém consegue marcar clicando na agenda, nem você nem a IA.")}
             </>
           ) : motivo === "erro" ? (
             <>
@@ -660,18 +654,12 @@ export function AgendaInterativa({
         <div
           data-testid="confirmar-remarcacao"
           role="status"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-accent/50 bg-accent-soft px-3 py-2"
+          className="flex flex-wrap items-center justify-between gap-2 quina-p bg-cta-leve px-4 py-2.5"
         >
-          <p className="text-xs leading-4 text-text">
+          <p className="text-[15px] leading-snug text-text">
             {t("Remarcar")} <span className="font-semibold">{nomeDoPendente}</span> {t("para")}{" "}
             <span className="font-semibold">
-              {format(
-                dataDeParede(new Date(pendente.instante), fuso),
-                t("EEEE, d 'de' MMMM 'às' HH:mm"),
-                {
-                  locale: localeDaData,
-                },
-              )}
+              {dataEHora(dataDeParede(new Date(pendente.instante), fuso), t, localeDaData)}
             </span>
             {t("? Quem foi atendido recebe o aviso da mudança.")}
           </p>
@@ -690,9 +678,9 @@ export function AgendaInterativa({
         <div
           data-testid="confirmar-duracao"
           role="status"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-accent/50 bg-accent-soft px-3 py-2"
+          className="flex flex-wrap items-center justify-between gap-2 quina-p bg-cta-leve px-4 py-2.5"
         >
-          <p className="text-xs leading-4 text-text">
+          <p className="text-[15px] leading-snug text-text">
             {t("Mudar a duração de")}{" "}
             <span className="font-semibold">{pendenteDuracaoAlvo.titulo}</span> {t("para")}{" "}
             <span className="font-semibold tabular-nums">
@@ -734,9 +722,9 @@ export function AgendaInterativa({
         <div
           data-testid="duracao-recusada"
           role="status"
-          className="flex items-center justify-between gap-2 rounded-sm border border-warning/40 bg-warning-bg px-3 py-2"
+          className="flex items-center justify-between gap-2 quina-p bg-warning-bg px-4 py-2.5"
         >
-          <p className="text-xs leading-4 text-text">
+          <p className="text-[15px] leading-snug text-text">
             {alteradoPorOutro
               ? alteradoAgora
                 ? t(
@@ -755,7 +743,7 @@ export function AgendaInterativa({
               setRecusaDaDuracao(null);
               setAlteradoPorOutro(null);
             }}
-            className="shrink-0 text-xs font-medium text-text-muted underline underline-offset-2 hover:text-text"
+            className="shrink-0 text-sm font-semibold text-cta-forte underline underline-offset-2 hover:text-text"
           >
             {t("Entendi")}
           </button>
@@ -766,20 +754,44 @@ export function AgendaInterativa({
         <div
           data-testid="remarcacao-recusada"
           role="status"
-          className="flex items-center justify-between gap-2 rounded-sm border border-warning/40 bg-warning-bg px-3 py-2"
+          className="flex items-center justify-between gap-2 quina-p bg-warning-bg px-4 py-2.5"
         >
-          <p className="text-xs leading-4 text-text">{recusa}</p>
+          <p className="text-[15px] leading-snug text-text">{recusa}</p>
           <button
             type="button"
             onClick={() => setRecusa(null)}
-            className="shrink-0 text-xs font-medium text-text-muted underline underline-offset-2 hover:text-text"
+            className="shrink-0 text-sm font-semibold text-cta-forte underline underline-offset-2 hover:text-text"
           >
             {t("Entendi")}
           </button>
         </div>
       )}
 
-      {ehQuadro ? (
+      {visao === "dia" ? (
+        <DiaDaAgenda
+          dia={ancora}
+          agora={agora}
+          fuso={fuso}
+          pessoas={pessoas}
+          agendamentos={desenhados}
+          fechamentos={fechamentos}
+          bloqueios={bloqueios}
+          livres={motivo ? [] : (horariosPorDia[format(ancora, "yyyy-MM-dd")] ?? [])}
+          onAbrirAgendamento={onAbrirAgendamento}
+          onMarcarEm={!agendaExternaDaGrade && tipo ? onMarcarEm : undefined}
+        />
+      ) : celular && visao !== "mes" ? (
+        <ListaDaAgendaNoCelular
+          agrupar={ehQuadro ? "pessoa" : "dia"}
+          ancora={ancora}
+          agora={agora}
+          fuso={fuso}
+          pessoas={ehQuadro ? linhasDoQuadro : pessoas}
+          agendamentos={desenhados}
+          diasDeAtendimento={diasDeAtendimento}
+          onAbrirAgendamento={onAbrirAgendamento}
+        />
+      ) : ehQuadro ? (
         <QuadroPorProfissional
           dia={ancora}
           fuso={fuso}
@@ -800,21 +812,6 @@ export function AgendaInterativa({
           onMarcarEm={!agendaExternaDaGrade && tipo ? onMarcarComProfissional : undefined}
           onAbrirAgendamento={onAbrirAgendamento}
         />
-      ) : celular && (visao === "dia" || visao === "semana") ? (
-        <ListaDaAgendaNoCelular
-          visao={visao}
-          ancora={ancora}
-          agora={agora}
-          fuso={fuso}
-          pessoas={pessoas}
-          agendamentos={desenhados}
-          diasDeAtendimento={diasDeAtendimento}
-          horariosPorDia={horariosPorDia}
-          onAbrirAgendamento={onAbrirAgendamento}
-          onMarcarEm={tipo && onMarcarEm && !motivo ? onMarcarEm : undefined}
-          onEscolherDia={onEscolherDia}
-          onNovo={!agendaExternaDaGrade && tipo && onMarcarEm ? onNovo : undefined}
-        />
       ) : (
         <GradeDaAgenda
           visao={visao}
@@ -826,6 +823,7 @@ export function AgendaInterativa({
           fechamentos={fechamentos}
           bloqueios={bloqueios}
           onAbrirAgendamento={onAbrirAgendamento}
+          onEscolherDia={onEscolherDia}
           diasDeAtendimento={diasDeAtendimento}
           className="min-h-0 flex-1"
           interacao={

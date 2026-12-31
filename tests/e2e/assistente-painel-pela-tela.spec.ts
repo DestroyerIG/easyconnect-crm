@@ -21,7 +21,7 @@
  * estado "instalação sem chave"). O stream é medido com modelo simulado em
  * `tests/unit/assistente-rota-de-mensagens.test.ts` e
  * `components/assistente/PainelDoVix.test.tsx`. O que falta para a prova pela
- * tela está em `docs/arvisx/ci/VIX-COMO-LIGAR-2026-11.md`, seção "Prova pela
+ * tela está em `docs/upstream/arvisx/ci/VIX-COMO-LIGAR-2026-11.md`, seção "Prova pela
  * tela do stream".
  *
  * Liga `VIX_PAGADOR` na instalação durante a spec e o remove no fim. O e2e roda
@@ -132,7 +132,7 @@ test("assistente: desligado some, ligado abre, chave colada é recusada, e a emp
       .from("assistente_estado_da_empresa")
       .upsert({ organization_id: orgId, ligado: true, isenta: true }, { onConflict: "organization_id" });
     if (marca.error) throw marca.error;
-    // ArvisX: a conta nova é recebida pelo painel aberto sozinho (boas-vindas da implantação, uma vez).
+    // EasyConnect: a conta nova é recebida pelo painel aberto sozinho (boas-vindas da implantação, uma vez).
     // Esta prova mede a abertura pelo botão; marca as boas-vindas como já vistas para o painel não
     // abrir sozinho no meio dela (corrida entre o botão aparecer e o estado do Vix chegar).
     await page.addInitScript((chave) => window.localStorage.setItem(chave, "1"), `vix:boas-vindas:${orgId}`);

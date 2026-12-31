@@ -545,7 +545,13 @@ export const listConversationsQuerySchema = z.object({
    * fechada hoje com mensagem antiga ficaria fora dos 100 do Painel de atendimento.
    */
   closed_since: z.string().datetime().optional(),
-  assigned_to: z.union([z.string().uuid(), z.literal("me"), z.literal("unassigned")]).optional(),
+  /**
+   * `colegas` = tem responsável e não é quem pergunta (o pedaço "Equipe" da fita
+   * da Inbox). Decidido no banco, junto com a paginação, como `me`.
+   */
+  assigned_to: z
+    .union([z.string().uuid(), z.literal("me"), z.literal("unassigned"), z.literal("colegas")])
+    .optional(),
   channel_session_id: z.string().uuid().optional(),
   /**
    * A FILA (#3876, fatia F3): só as conversas classificadas neste setor.

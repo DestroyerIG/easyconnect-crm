@@ -41,8 +41,11 @@ describe("tela inicial: a escolha decide a entrada", () => {
     expect(hrefsDe({ preset: "completa", inicio: "/app/kanban" })).toContain("/app/inbox");
   });
 
-  it("sem escolha, a regra de sempre não muda um byte", () => {
-    expect(homeDaInterface(completa, false, "admin")).toBe("/app/inbox");
+  it("sem escolha, entra em Hoje; sem Hoje, no Inbox", () => {
+    expect(homeDaInterface(completa, false, "admin")).toBe("/app/hoje");
+    expect(homeDaInterface({ preset: "completa", destinos: ["/app/inbox", "/app/tasks"] }, false, "admin")).toBe(
+      "/app/inbox",
+    );
     // Menu enxuto sem Inbox: continua sendo a primeira porta não essencial — na
     // ordem do CATÁLOGO, que é a ordem em que `destinos` é normalizado.
     const semInbox = { preset: "completa", destinos: ["/app/tasks", "/app/kanban"] } as const;
@@ -99,9 +102,9 @@ describe("tela inicial: escolha que não vale cai na regra de sempre", () => {
 
   it("porta que o PAPEL não alcança não vira entrada", () => {
     // `/app/settings/tenant` exige admin. O atendente que herdou a escolha
-    // entra no Inbox, nunca numa porta que a tela negaria.
+    // entra em Hoje, nunca numa porta que a tela negaria.
     const settings: InterfaceSettings = { preset: "completa", inicio: "/app/settings/tenant" };
-    expect(homeDaInterface(settings, false, "agent")).toBe("/app/inbox");
+    expect(homeDaInterface(settings, false, "agent")).toBe("/app/hoje");
     expect(homeDaInterface(settings, false, "admin")).toBe("/app/settings/tenant");
   });
 
@@ -110,7 +113,7 @@ describe("tela inicial: escolha que não vale cai na regra de sempre", () => {
     expect(lerInterface({ preset: "completa", inicio: 42 }).settings.inicio).toBeUndefined();
     expect(
       homeDaInterface({ preset: "completa", inicio: "/app/removido" }, false, "admin"),
-    ).toBe("/app/inbox");
+    ).toBe("/app/hoje");
   });
 
   it("a escrita recusa caminho que não é porta do catálogo", () => {

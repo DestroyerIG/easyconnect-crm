@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api/client";
 import { useT } from "@/hooks/i18n/useT";
 import { NewContactDialog } from "@/components/contacts/NewContactDialog";
+import { CAMPO, NOME_DO_CAMPO } from "@/components/tela/Campo";
 import { cn } from "@/lib/utils";
 
 type Vinculos = {
@@ -15,10 +16,13 @@ export function VinculoDaMarcacao({
   contactId,
   conversationId,
   onChange,
+  soCliente = false,
 }: {
   contactId: string;
   conversationId: string;
   onChange: (contact: string, conversation: string) => void;
+  /** Só escolher o cliente: sem a opção de compromisso pessoal e sem conversa. */
+  soCliente?: boolean;
 }) {
   const t = useT();
   const listaId = useId();
@@ -59,7 +63,7 @@ export function VinculoDaMarcacao({
   const buscou = termo.length > 0 && !contactId;
   const nadaEncontrado = buscou && !lista.isLoading && contatos.length === 0;
   const opcoes = [
-    { id: "", name: t("Compromisso pessoal, sem cliente") },
+    ...(soCliente ? [] : [{ id: "", name: t("Compromisso pessoal, sem cliente") }]),
     ...contatos,
   ];
 
@@ -105,8 +109,10 @@ export function VinculoDaMarcacao({
   return (
     <div className="space-y-3">
       <div>
-        <label className="block">
-          {t("Quem será atendido")}
+        <div>
+          <label htmlFor="quem-sera-atendido" className={NOME_DO_CAMPO}>
+            {t("Cliente")}
+          </label>
           <div className="relative">
           <input
             id="quem-sera-atendido"
@@ -117,9 +123,9 @@ export function VinculoDaMarcacao({
             aria-controls={listaId}
             aria-autocomplete="list"
             aria-activedescendant={aberto ? `${listaId}-${destacado}` : undefined}
-            className="mt-1 w-full rounded-md border bg-surface p-2 outline-hidden"
+            className={CAMPO}
             value={valor}
-            placeholder={t("Compromisso pessoal, sem cliente")}
+            placeholder={t("Nome ou telefone")}
             autoComplete="off"
             onFocus={abrir}
             onChange={(e) => aoDigitar(e.target.value)}
@@ -130,7 +136,7 @@ export function VinculoDaMarcacao({
             <ul
               id={listaId}
               role="listbox"
-              className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-md border bg-surface shadow-md"
+              className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto quina-p border border-border bg-surface shadow-md"
               onMouseDown={(e) => e.preventDefault()}
             >
               {opcoes.map((opcao, i) => (
@@ -140,8 +146,8 @@ export function VinculoDaMarcacao({
                   role="option"
                   aria-selected={opcao.id === contactId}
                   className={cn(
-                    "cursor-pointer px-3 py-2 text-sm",
-                    i === destacado && "bg-accent text-accent-foreground",
+                    "flex min-h-11 cursor-pointer items-center px-3",
+                    i === destacado && "bg-cta-leve",
                   )}
                   onMouseEnter={() => setDestacado(i)}
                   onClick={() => escolher(opcao.id, opcao.name)}
@@ -155,7 +161,7 @@ export function VinculoDaMarcacao({
                     type="button"
                     // Alvo de toque generoso: quem marca faz isso no celular, com o
                     // cliente esperando na frente.
-                    className="min-h-11 w-full px-3 text-left text-sm"
+                    className="min-h-11 w-full px-3 text-left font-semibold text-cta-forte hover:bg-accent-soft"
                     onClick={() => setCriando(true)}
                   >
                     {t("Criar")} “{termo}”
@@ -165,20 +171,20 @@ export function VinculoDaMarcacao({
             </ul>
           ) : null}
           </div>
-        </label>
+        </div>
       </div>
-      {contactId ? (
+      {contactId && !soCliente ? (
         <label className="block">
-          {t("Conversa vinculada (opcional)")}
+          <span className={NOME_DO_CAMPO}>{t("Conversa (opcional)")}</span>
           <select
-            className="mt-1 w-full rounded-md border bg-surface p-2"
+            className={CAMPO}
             value={conversationId}
             onChange={(e) => onChange(contactId, e.target.value)}
           >
-            <option value="">{t("Sem conversa vinculada")}</option>
+            <option value="">{t("Nenhuma conversa")}</option>
             {ficha.data?.conversations.map((c, i) => (
               <option key={c.id} value={c.id}>
-                {t("Conversa")} {i + 1} · {new Date(c.created_at).toLocaleDateString()}
+                {t("Conversa")} {i + 1}, {new Date(c.created_at).toLocaleDateString()}
               </option>
             ))}
           </select>

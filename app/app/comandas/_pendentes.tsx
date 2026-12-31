@@ -17,10 +17,14 @@
  */
 import { useState } from "react";
 
+import { CAMPO } from "@/components/tela/Campo";
+import { QuadroDaTela } from "@/components/tela/QuadroDaTela";
 import { Button } from "@/components/ui/button";
+import { useDataEscrita } from "@/hooks/i18n/useDataEscrita";
 import { useT } from "@/hooks/i18n/useT";
 import { TETO_DO_LOTE } from "@/lib/financeiro/limite-do-lote";
 import { formatCents, formatSomaPorMoeda, somaPorMoeda } from "@/lib/money";
+import { cn } from "@/lib/utils";
 
 export type Pendente = {
   appointment_id: string;
@@ -66,6 +70,7 @@ export function AtendimentosSemComanda({
   onFaturar: (corpo: { appointment_ids: string[]; payment_method_id: string }) => void;
 }) {
   const t = useT();
+  const data = useDataEscrita();
   const [marcados, setMarcados] = useState<Set<string>>(new Set());
   const [formaId, setFormaId] = useState("");
 
@@ -101,46 +106,45 @@ export function AtendimentosSemComanda({
   const escolhida = formas.find((f) => f.id === formaId);
 
   return (
-    <section className="rounded-md border border-border bg-surface p-5">
-      <h2 className="mb-4 font-display text-base leading-tight font-semibold">{t("Atendimentos sem comanda")}</h2>
-      <p className="mb-3 text-[13px] text-text-muted">
-        {t("Já aconteceram e ninguém faturou. Marque o que quer cobrar.")}
-      </p>
-
-      <ul className="mb-3 space-y-1">
+    <QuadroDaTela
+      titulo={t("Atendimentos sem comanda")}
+      frase={t("Já aconteceram e ninguém faturou. Marque o que quer cobrar.")}
+    >
+      <ul className="grid">
         {pendentes.map((p) => {
           const semPreco = p.suggested_price_cents === null;
           const marcado = marcados.has(p.appointment_id);
+          const desligado = semPreco || !podeLancar || (loteCheio && !marcado);
           return (
-            <li key={p.appointment_id} className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={marcado}
-                disabled={semPreco || !podeLancar || (loteCheio && !marcado)}
-                onChange={() => alternar(p.appointment_id)}
-                data-testid={`pendente-${p.appointment_id}`}
-                className="size-4 rounded-sm border-border accent-accent disabled:opacity-40"
-              />
-              <span className="flex-1">
-                {p.service_name ?? p.title}
-                <span className="ml-2 text-xs text-text-muted">
-                  {new Date(p.starts_at).toLocaleDateString()}
+            <li key={p.appointment_id} className="border-b border-border/70 last:border-b-0">
+              <label className={cn("flex min-h-[52px] items-center gap-3 py-2", !desligado && "cursor-pointer")}>
+                <input
+                  type="checkbox"
+                  checked={marcado}
+                  disabled={desligado}
+                  onChange={() => alternar(p.appointment_id)}
+                  data-testid={`pendente-${p.appointment_id}`}
+                  className="size-5 flex-none accent-cta focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="font-semibold wrap-anywhere">{p.service_name ?? p.title}</span>
+                  <span className="block text-sm text-text-muted">{data(p.starts_at, { hora: true, perto: true })}</span>
                 </span>
-              </span>
-              <span className="tabular-nums">
                 {semPreco ? (
-                  <span className="text-xs text-destructive">{t("sem preço no serviço")}</span>
+                  <span className="text-sm text-error-fg">{t("sem preço no serviço")}</span>
                 ) : (
-                  formatCents(p.suggested_price_cents ?? 0, p.currency ?? moeda)
+                  <span className="font-display text-[17px] font-semibold tabular-nums">
+                    {formatCents(p.suggested_price_cents ?? 0, p.currency ?? moeda)}
+                  </span>
                 )}
-              </span>
+              </label>
             </li>
           );
         })}
       </ul>
 
       {faturaveis.length > TETO_DO_LOTE && (
-        <p role="status" className="text-xs text-text-muted">
+        <p role="status" className="text-sm text-text-muted">
           {loteCheio &&
             t("Limite de {n} atendimentos por lote. Desmarque um para escolher outro.").replace(
               "{n}",
@@ -150,13 +154,13 @@ export function AtendimentosSemComanda({
       )}
 
       {podeLancar && faturaveis.length > 0 ? (
-        <div className="flex flex-wrap items-end gap-2 border-t border-border pt-3">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <select
             aria-label={t("Forma de pagamento")}
             value={formaId}
             data-testid="forma-do-lote"
             onChange={(e) => setFormaId(e.target.value)}
-            className="rounded-md border border-border bg-surface-elevated p-2 text-sm text-text"
+            className={cn(CAMPO, "md:max-w-60")}
           >
             <option value="">{t("Forma de pagamento")}</option>
             {formas.map((f) => (
@@ -167,19 +171,13 @@ export function AtendimentosSemComanda({
           </select>
 
           <Button
+            className="max-md:w-full"
             disabled={idsDoLote.length === 0 || !formaId || pendenteDeEnvio}
             data-testid="faturar-lote"
-            onClick={() =>
-              onFaturar({
-                appointment_ids: idsDoLote,
-                payment_method_id: formaId,
-              })
-            }
+            onClick={() => onFaturar({ appointment_ids: idsDoLote, payment_method_id: formaId })}
           >
-            {t("Faturar")}{" "}
-            {total.size > 0
-              ? `(${formatSomaPorMoeda(total, formatCents, { primeira: moeda })})`
-              : ""}
+            {t("Faturar")}
+            {total.size > 0 ? ` ${formatSomaPorMoeda(total, formatCents, { primeira: moeda })}` : ""}
           </Button>
 
           {/*
@@ -187,14 +185,12 @@ export function AtendimentosSemComanda({
             ele evita um erro multiplicado por trinta.
           */}
           {escolhida && !escolhida.account_id ? (
-            <p className="w-full text-xs text-destructive">
-              {t(
-                "Esta forma de pagamento ainda não tem conta de destino. Defina em Configurações › Financeiro.",
-              )}
+            <p role="status" className="w-full text-error-fg">
+              {t("Esta forma de pagamento ainda não tem conta de destino. Defina em Configurações, Financeiro.")}
             </p>
           ) : null}
         </div>
       ) : null}
-    </section>
+    </QuadroDaTela>
   );
 }

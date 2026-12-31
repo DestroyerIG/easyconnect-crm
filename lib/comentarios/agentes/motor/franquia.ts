@@ -3,7 +3,7 @@
  * 12/12/2026: "a resposta a comentário conta na franquia de conversas do plano").
  *
  * A franquia de conversas conta "contato distinto atendido por um agente"
- * (`docs/arvisx/IA-POR-PLANO.md`), e comentário não tem contato. A unidade
+ * (`docs/easyconnect/IA-POR-PLANO.md`), e comentário não tem contato. A unidade
  * definida aqui:
  *
  *   **um comentário com resposta EXECUTADA pelo agente conta UMA conversa**

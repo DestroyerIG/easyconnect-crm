@@ -55,7 +55,7 @@ grep -q "Não consegui baixar o catálogo" "$saida" \
   && ok "a mensagem diz o que houve, em português" \
   || erro "a mensagem de falha não explica nada a quem opera"
 
-# ArvisX: sem EXTENSOES_ORIGEM não existe origem padrão (o upstream buscava em
+# EasyConnect: sem EXTENSOES_ORIGEM não existe origem padrão (o upstream buscava em
 # extensoes.deskcomm.com.br). Tem de recusar, dizendo como configurar.
 if env -u EXTENSOES_ORIGEM PROJECT_DIR="$(dirname "$saida")"    bash "$SCRIPT" listar >"$saida" 2>&1; then
   erro "sem EXTENSOES_ORIGEM o script devolveu sucesso — não pode haver origem padrão"

@@ -2,14 +2,13 @@
 
 import { useActiveOrg } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
-import { useEffect, useImperativeHandle, useState, type Ref } from "react";
+import { useEffect, useImperativeHandle, useState, type ReactNode, type Ref } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { Campo, CAMPO, MaisOpcoes, NOME_DO_CAMPO } from "@/components/tela/Campo";
+import { SecaoDaTela } from "@/components/tela/SecaoDaTela";
 import { useEditLead } from "@/hooks/kanban/useUpdateLead";
 import type { Lead } from "@/lib/types/leads";
 import { updateLeadSchema, type UpdateLeadInput } from "@/lib/schemas/leads";
@@ -22,13 +21,6 @@ import { lerRecorrenciaDoFormulario } from "@/lib/leads/valor-recorrente";
 import { EcoDoValor } from "./EcoDoValor";
 import type { CampoConfirmadoDoDocumento } from "./RevisaoDoDocumento";
 
-/**
- * As etiquetas do negócio SAÍRAM deste formulário (#2979): quem as edita é o
- * `ContactTagsEditor`, que grava na hora em `crm_leads.tags`. Manter um
- * `tagsRaw` aqui seria pior do que redundância — "Salvar" reenviaria a lista
- * carregada na abertura do dossiê e DESFARIA em silêncio a etiqueta que a
- * pessoa acabou de criar no editor.
- */
 interface FormShape {
   title: string;
   description: string;
@@ -47,19 +39,14 @@ interface Props {
   lead: Lead;
   pipelineId: string;
   fieldDefs?: CustomFieldDef[];
-  /** Quando o salvamento dá certo. O dossiê NÃO fecha aqui — ver abaixo. */
+  /** Quando o salvamento dá certo.  */
   onSaved?: () => void;
-  /** O dossiê não tem "cancelar"; o diálogo tem. */
-  onCancel?: () => void;
   /** Confirmação externa do próprio card: preserva os outros campos em edição. */
   controle?: Ref<ControleDosCamposDoNegocio>;
-  /**
-   * A DESCRIÇÃO ALTA (#4151): na página inteira do negócio ela é o campo que se
-   * lê e se reescreve, e três linhas davam uma janela de 3,5 linhas de texto
-   * para o único campo longo do formulário. Na gaveta de 28rem o padrão continua
-   * sendo o de sempre — não é a mesma régua de espaço.
-   */
-  descricaoAlta?: boolean;
+  /** Falso: só leitura, sem o botão de salvar. */
+  podeSalvar?: boolean;
+  /** O que aparece entre os campos e o botão de salvar. */
+  depois?: ReactNode;
 }
 
 function centsToReais(cents: number | null | undefined): string {
@@ -72,16 +59,8 @@ function mesesComoTexto(meses: number | null | undefined): string {
   return meses === null || meses === undefined ? "" : String(meses);
 }
 
-/**
- * Os campos do lead — extraídos do `EditLeadDialog` para o dossiê usar os
- * MESMOS, em vez de uma cópia que diverge no mês.
- *
- * `onSaved` existe para o dossiê NÃO FECHAR ao salvar: quem edita precisa ver a
- * atividade que acabou de gerar entrar na timeline. Fechar esconderia o
- * registro justamente de quem o produziu — a funcionalidade que prova "sua ação
- * fica registrada" provaria isso para todo mundo menos para o autor.
- */
-export function LeadFieldsForm({ lead, pipelineId, fieldDefs = [], onSaved, onCancel, controle, descricaoAlta = false }: Props) {
+/** A aba Dados do negócio: o que aparece no quadro e os campos deste funil. */
+export function LeadFieldsForm({ lead, pipelineId, fieldDefs = [], onSaved, controle, podeSalvar = true, depois }: Props) {
   const t = useT();
   const org = useActiveOrg();
   // A moeda do negócio JÁ GRAVADO vence: trocar a moeda da empresa não
@@ -227,129 +206,84 @@ export function LeadFieldsForm({ lead, pipelineId, fieldDefs = [], onSaved, onCa
   }
 
 
+  const erro = (campo: keyof FormShape) => {
+    const mensagem = form.formState.errors[campo]?.message;
+    return mensagem ? (
+      <p role="alert" className="mt-1 text-sm text-error-fg">
+        {t(mensagem)}
+      </p>
+    ) : null;
+  };
+  // Os arquivos têm a aba deles.
+  const camposDoFunil = fieldDefs.filter((c) => c.type !== "file");
+
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-        {/* Protótipo ("Dados do lead"): uma grade de duas colunas — Título |
-            Valor previsto, Fechamento | Recorrente, Duração. A descrição vem
-            depois da grade. */}
-        <div className="grid gap-3 md:grid-cols-2">
-        <div className="space-y-2">
-          <Label htmlFor="title">{t("Título")}</Label>
-          <Input
-            id="title"
-            {...form.register("title", { required: true, minLength: 2 })}
-          />
-        </div>
-
-          {/* Com venda, o campo some: o valor é a soma, no bloco Vendas, e o
-              "Registrar venda" de lá é a única porta de "quanto vendeu" (#5124). */}
+    <div className="grid gap-[18px]">
+      <form id={`dados-${lead.id}`} onSubmit={form.handleSubmit(onSubmit)} className="grid gap-[18px]">
+        <SecaoDaTela titulo={t("Negócio")} frase={t("Aparece no quadro e nos relatórios.")}>
+          <Campo nome={t("Título")} para="title">
+            <input id="title" className={CAMPO} {...form.register("title", { required: t("Dê um título ao negócio."), minLength: 2 })} />
+            {erro("title")}
+          </Campo>
+          {/* Com venda registrada o valor é a soma delas, na aba Vendas. */}
           {!valorPelasVendas && (
-            <div className="space-y-2">
-              {/* O rótulo segue a moeda do NEGÓCIO (a organização é a reserva):
-                    `R$` em duro mentia para quem opera em euro. */}
-              <Label htmlFor="valueReais">{t("Valor previsto")} ({simboloDaMoeda(moedaDoValor)})</Label>
-              <Input id="valueReais" inputMode="decimal" placeholder="0,00" {...form.register("valueReais")} />
+            <Campo nome={`${t("Valor")} (${simboloDaMoeda(moedaDoValor)})`} para="valueReais">
+              <input id="valueReais" inputMode="decimal" placeholder="0,00" className={CAMPO} {...form.register("valueReais")} />
               <EcoDoValor control={form.control} moeda={moedaDoValor} />
-              {form.formState.errors.valueReais && (
-                <p className="text-xs text-error-fg">
-                  {t(form.formState.errors.valueReais.message ?? "")}
-                </p>
-              )}
-            </div>
+              {erro("valueReais")}
+            </Campo>
           )}
-          <div className="space-y-2">
-            <Label htmlFor="expected_close_date">{t("Fechamento previsto")}</Label>
-            <Input
-              id="expected_close_date"
-              type="date"
-              {...form.register("expected_close_date")}
-            />
-          </div>
-
-        {/* A MENSALIDADE (fatia 1 da #3602) no dossiê: o mesmo par de campos do
-            diálogo do funil, com a mesma leitura — quem edita o negócio da
-            conversa não deveria precisar abrir o quadro para corrigir o
-            contrato. */}
-          <div className="space-y-2">
-            <Label htmlFor="valorRecorrenteReais">
-              {t("Valor recorrente (mensal)")} ({simboloDaMoeda(moedaDoValor)})
-            </Label>
-            <Input
-              id="valorRecorrenteReais"
-              inputMode="decimal"
-              placeholder="0,00"
-              {...form.register("valorRecorrenteReais")}
-            />
-            <EcoDoValor
-              control={form.control}
-              moeda={moedaDoValor}
-              campo="valorRecorrenteReais"
-            />
-            {form.formState.errors.valorRecorrenteReais && (
-              <p className="text-xs text-error-fg">
-                {form.formState.errors.valorRecorrenteReais.message}
-              </p>
-            )}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="recorrenciaMeses">{t("Duração (meses)")}</Label>
-            <Input
-              id="recorrenciaMeses"
-              inputMode="numeric"
-              placeholder={t("sem prazo")}
-              {...form.register("recorrenciaMeses")}
-            />
-            {form.formState.errors.recorrenciaMeses && (
-              <p className="text-xs text-error-fg">
-                {form.formState.errors.recorrenciaMeses.message}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="description">{t("Descrição")}</Label>
-          <Textarea id="description" rows={descricaoAlta ? 4 : 3} {...form.register("description")} />
-        </div>
-
-        <div className="space-y-2">
-          {/* A etiqueta do NEGÓCIO (#2979): o MESMO editor do Inbox, gravando
-              na OUTRA caixa — `crm_leads.tags` por `PATCH /api/v1/leads/{id}`,
-              nunca o perfil do contato. Ele grava na hora; por isso o dossiê
-              não carrega mais o campo de texto livre que substituía a lista. */}
-          <p className="text-sm font-medium">{t("Tags do negócio")}</p>
-          <ContactTagsEditor
-            entityType="lead"
-            entityId={lead.id}
-            pipelineId={pipelineId}
-            orgId={org?.orgId ?? ""}
-            tags={lead.tags ?? []}
-          />
-        </div>
-
-        {fieldDefs.length > 0 && (
-          <div className="space-y-2 border-t border-border pt-4">
-            <p className="text-sm font-medium">{t("Campos do funil")}</p>
+          <Campo nome={t("Fechamento previsto")} para="expected_close_date">
+            <input id="expected_close_date" type="date" className={CAMPO} {...form.register("expected_close_date")} />
+          </Campo>
+          <Campo nome={`${t("Valor por mês, se for recorrente")} (${simboloDaMoeda(moedaDoValor)})`} para="valorRecorrenteReais">
+            <input id="valorRecorrenteReais" inputMode="decimal" placeholder="0,00" className={CAMPO} {...form.register("valorRecorrenteReais")} />
+            <EcoDoValor control={form.control} moeda={moedaDoValor} campo="valorRecorrenteReais" />
+            {erro("valorRecorrenteReais")}
+          </Campo>
+          <MaisOpcoes aberto={Boolean(lead.description || lead.recurring_months || lead.tags?.length || form.formState.errors.recorrenciaMeses)}>
+            <Campo nome={t("Duração em meses")} para="recorrenciaMeses" opcional>
+              <input id="recorrenciaMeses" inputMode="numeric" placeholder={t("Sem prazo")} className={CAMPO} {...form.register("recorrenciaMeses")} />
+              {erro("recorrenciaMeses")}
+            </Campo>
+            <Campo nome={t("Descrição")} para="description" opcional>
+              <textarea id="description" rows={4} className={`${CAMPO} block resize-y`} {...form.register("description")} />
+            </Campo>
+            {/* As etiquetas gravam na hora, fora do Salvar: reenviar a lista aqui desfaria a que acabou de entrar. */}
+            <div>
+              <p className={NOME_DO_CAMPO}>{t("Etiquetas do negócio")}</p>
+              <ContactTagsEditor
+                entityType="lead"
+                entityId={lead.id}
+                pipelineId={pipelineId}
+                orgId={org?.orgId ?? ""}
+                tags={lead.tags ?? []}
+              />
+            </div>
+          </MaisOpcoes>
+        </SecaoDaTela>
+        {camposDoFunil.length > 0 && (
+          <SecaoDaTela titulo={t("Campos deste funil")} frase={t("Definidos em Etapas do funil.")}>
             <CustomFieldsEditor
-              fields={fieldDefs}
+              fields={camposDoFunil}
               value={customFields}
               onChange={setCustomFields}
               mode="lead"
               leadId={lead.id}
+              className="md:grid-cols-1"
             />
-          </div>
+          </SecaoDaTela>
         )}
-
-      <div className="flex justify-end gap-2">
-        {onCancel && (
-          <Button type="button" variant="ghost" onClick={onCancel} disabled={edit.isPending}>
-            {t("Cancelar")}
+      </form>
+      {/* Fora do <form>: o que vem aqui tem formulários próprios. */}
+      {depois}
+      {podeSalvar && (
+        <div className="flex flex-wrap gap-2.5">
+          <Button type="submit" form={`dados-${lead.id}`} disabled={edit.isPending}>
+            {edit.isPending ? t("Salvando…") : t("Salvar alterações")}
           </Button>
-        )}
-        <Button type="submit" disabled={edit.isPending}>
-          {edit.isPending ? t("Salvando…") : t("Salvar")}
-        </Button>
-      </div>
-    </form>
+        </div>
+      )}
+    </div>
   );
 }

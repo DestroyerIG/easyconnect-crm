@@ -2,10 +2,9 @@
 
 import { useState, type FormEvent } from "react";
 
-import { CamposDoVinculo, VINCULO_VAZIO, type Vinculo } from "@/components/crm-b2b/CamposDoVinculo";
+import { CamposDoVinculo, corpoDoVinculo, VINCULO_VAZIO, type Vinculo } from "@/components/crm-b2b/CamposDoVinculo";
+import { CAMPO, Campo } from "@/components/tela/Campo";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useActiveOrg } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
 import { perfilDoPais } from "@/lib/legal/perfil-do-pais";
@@ -60,8 +59,7 @@ export function FormPessoaComContato({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           full_name: nome.trim(),
-          job_title: vinculo.job_title.trim() || null,
-          is_decision_maker: vinculo.is_decision_maker,
+          ...corpoDoVinculo(vinculo),
           phone_number: telefone.trim() || undefined,
           email: email.trim() || undefined,
         }),
@@ -88,42 +86,43 @@ export function FormPessoaComContato({
   }
 
   return (
-    <form onSubmit={(e) => void salvar(e)} className="grid gap-3">
-      <div className="grid gap-1.5">
-        <Label htmlFor="pc-nome">{t("Nome")}</Label>
-        <Input
+    <form onSubmit={(e) => void salvar(e)} className="grid gap-4">
+      <Campo nome={t("Nome")} para="pc-nome">
+        <input
           id="pc-nome"
+          className={CAMPO}
           autoFocus
           value={nome}
           maxLength={200}
           onChange={(e) => setNome(e.target.value)}
         />
-      </div>
+      </Campo>
       <CamposDoVinculo valor={vinculo} onChange={setVinculo} />
-      <div className="grid gap-1.5">
-        <Label htmlFor="pc-telefone">{t("Telefone / WhatsApp")}</Label>
-        <Input
+      <Campo nome={t("Telefone ou WhatsApp")} para="pc-telefone">
+        <input
           id="pc-telefone"
+          className={CAMPO}
           inputMode="tel"
           placeholder={perfil.telefoneExemplo}
           value={telefone}
           onChange={(e) => setTelefone(e.target.value)}
         />
-      </div>
-      <div className="grid gap-1.5">
-        <Label htmlFor="pc-email">{t("E-mail")}</Label>
-        <Input
+      </Campo>
+      <Campo
+        nome={t("E-mail")}
+        para="pc-email"
+        ajuda={t("Sem telefone nem e-mail, só a pessoa é cadastrada, ligada à empresa.")}
+      >
+        <input
           id="pc-email"
+          className={CAMPO}
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
-      </div>
-      <p className="text-xs text-muted-foreground">
-        {t("Sem telefone nem e-mail, só a pessoa é cadastrada, ligada à empresa.")}
-      </p>
+      </Campo>
       {erro ? (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="text-error-fg" role="alert">
           {erro}
         </p>
       ) : null}

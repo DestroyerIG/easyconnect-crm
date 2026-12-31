@@ -73,7 +73,7 @@ function listaFalsa() {
 afterEach(cleanup);
 
 describe("a reserva do botão flutuante está na área que rola (#5583)", () => {
-  it("o div com overflow-y-auto também carrega flex-1 e a reserva do FAB", () => {
+  it("o div com overflow-y-auto também carrega flex-1, sem reserva: o botão flutuante saiu", () => {
     const { container } = render(
       <ConversationList
         listQuery={listaFalsa()}
@@ -88,10 +88,7 @@ describe("a reserva do botão flutuante está na área que rola (#5583)", () => 
 
     const classes = rolagem!.className.split(/\s+/);
     expect(classes, "o div que rola perdeu o flex-1").toContain("flex-1");
-    expect(
-      classes,
-      "a reserva do botão 'Nova conversa' saiu da área que rola: a faixa fixa do #5583 volta",
-    ).toContain("max-md:pb-[calc(4rem_+_env(safe-area-inset-bottom,0px))]");
+    expect(classes.filter((c) => c.startsWith("max-md:pb-[calc(4rem"))).toEqual([]);
   });
 
   it("o contêiner de fora da lista NÃO recebe a reserva (senão ela volta a ser faixa fixa)", () => {

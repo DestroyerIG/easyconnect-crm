@@ -59,7 +59,7 @@ vi.mock("@/hooks/auth/AuthProvider", () => ({
   usePermission: () => true,
 }));
 
-import { InboxFilters, OpcaoDaFila, type InboxFiltersValue } from "@/components/inbox/InboxFilters";
+import { InboxFilters, type InboxFiltersValue } from "@/components/inbox/InboxFilters";
 import { filtrosAuxiliaresDaContagem } from "@/app/api/v1/conversations/counts/route";
 import { listConversationsQuerySchema } from "@/lib/schemas";
 
@@ -130,19 +130,7 @@ describe("#3876 — a contagem por fila", () => {
 });
 
 describe("#3876 — o seletor mostra a fila com a cor dela", () => {
-  it("a opção desenha cor, nome e quantas esperam", () => {
-    render(<OpcaoDaFila fila={h.filas[0]!} esperando={3} />);
-    const ponto = document.querySelector('[data-cor-da-fila="11111111-1111-4111-8111-111111111111"]') as HTMLElement;
-    expect(ponto.style.backgroundColor).toBe("rgb(34, 119, 255)");
-    expect(screen.getByText("Comercial")).toBeTruthy();
-    expect(screen.getByText("3")).toBeTruthy();
-  });
 
-  it("fila sem cor não desenha ponto, e fila vazia não desenha zero", () => {
-    render(<OpcaoDaFila fila={h.filas[1]!} esperando={0} />);
-    expect(document.querySelector("[data-cor-da-fila]")).toBeNull();
-    expect(screen.queryByText("0")).toBeNull();
-  });
 
   it("o seletor existe quando a organização tem filas", async () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -157,9 +145,8 @@ describe("#3876 — o seletor mostra a fila com a cor dela", () => {
     );
     // O seletor mora na gaveta "Filtros" (desenho aprovado do protótipo).
     fireEvent.click(await screen.findByTestId("abrir-filtros"));
-    const gatilho = await screen.findByTestId("filtro-de-fila");
-    expect(gatilho.getAttribute("aria-label")).toBe("Filtrar por fila");
-    expect(gatilho.textContent).toContain("Todas as filas");
+    const gatilho = await screen.findByRole("button", { name: /Comercial/ });
+    expect(gatilho.getAttribute("aria-pressed")).toBe("false");
   });
 
   it("organização sem filas NÃO desenha o seletor (módulo Setores desligado ou sem fila)", async () => {
@@ -176,8 +163,8 @@ describe("#3876 — o seletor mostra a fila com a cor dela", () => {
     await screen.findByLabelText("Buscar conversas");
     // Procura-se DENTRO da gaveta aberta — fechada, o "não está" seria de graça.
     fireEvent.click(screen.getByTestId("abrir-filtros"));
-    await screen.findByTestId("gaveta-de-filtros");
-    expect(screen.queryByTestId("filtro-de-fila")).toBeNull();
+    await screen.findByTestId("situacao-all");
+    expect(screen.queryByRole("button", { name: /Comercial/ })).toBeNull();
   });
 
   it("o valor escolhido vira `sector_id` no estado do filtro", () => {

@@ -1,6 +1,6 @@
 /**
  * QUAL TELA DO CATÁLOGO cada página de `/app` e cada rota de `/api/v1` serve
- * (ArvisX, telas do plano — migration 9802). Puro: roda no `proxy.ts`, nas
+ * (EasyConnect, telas do plano — migration 9802). Puro: roda no `proxy.ts`, nas
  * rotas e nos testes, sem banco.
  *
  * Duas cercas reprovam o build quando algo nasce sem classificação:
@@ -45,6 +45,7 @@ export const PAGINAS_LIVRES: Readonly<Record<string, string>> = {
   "/app/settings/canal-oficial": "rota antiga: só redireciona para Conexões, que o plano decide",
   "/app/settings/templates": "rota antiga: só redireciona para Conexões, que o plano decide",
   "/app/ai/vix": "a página do Vix: quem decide se o assistente vale para a empresa é a trava dele (estadoDoVix), como no 'Perguntar ao Vix' do menu",
+  "/app/hoje": "tela de entrada: cada quadro só aparece para quem tem a tela dele no plano (page.tsx)",
   "/app/mais": "tela 'Mais' do celular: só lista as portas do menu, cada uma com a trava da própria tela",
   "/app/integrations/feegow":
     "integração Feegow: entra em todo plano (decisão do dono, 27/12/2026); quem decide é o módulo opcional `feegow`, desligado por padrão",

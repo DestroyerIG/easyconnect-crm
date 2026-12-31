@@ -439,7 +439,7 @@ describe("⭐ no catálogo: quem alcança e por qual pacote aparece", () => {
     expect(() => ensureRole("viewer", exigido.requiresRole)).toThrow();
   });
 
-  // Atualização 1.145 (ArvisX): saiu do `reter` (estourou o teto de 31 no merge) para o `vender`,
+  // Atualização 1.145 (EasyConnect): saiu do `reter` (estourou o teto de 31 no merge) para o `vender`,
   // de marcação manual: aparece na jornada de vendas e só entra marcada uma a uma.
   it("mora no pacote `vender`, de marcação manual: nenhum pacote a liga sozinho", () => {
     expect(catalogEntry(NOME)!.pacotes).toEqual(["vender"]);

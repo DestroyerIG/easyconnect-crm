@@ -196,7 +196,7 @@ export function motivoDoVeto(codigo: string | null | undefined): MotivoDaFalha |
         causa: "a conversa estava com a equipe, com o atendimento automático pausado",
         acionavel: true,
         texto:
-          "A conversa está com a equipe: o atendimento automático está pausado. Use “Devolver ao automático” para a IA voltar a responder.",
+          "A conversa está com a equipe: o atendimento automático está pausado. Use “Devolver para a IA” para a IA voltar a responder.",
       };
     case "lgpd_anonymized":
       return {

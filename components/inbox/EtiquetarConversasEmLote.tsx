@@ -18,7 +18,7 @@ import { useBulkContacts } from "@/hooks/contacts/useBulkContacts";
 import { useContactTagVocabulary } from "@/hooks/contacts/useContactTagVocabulary";
 import { useT } from "@/hooks/i18n/useT";
 import { etiquetaParaGravar, sugestoesDeEtiqueta } from "@/lib/contacts/etiquetas";
-import { Check, Tag } from "@/lib/ui/icons";
+import { Check } from "@/lib/ui/icons";
 
 interface Props {
   /** Os contatos das conversas marcadas, sem repetição. */
@@ -79,13 +79,11 @@ export function EtiquetarConversasEmLote({ contatos, orgId, pendente, onFeito }:
   return (
     <>
       <Button
-        size="sm"
         variant="outline"
         disabled={pendente || lote.isPending || contatos.length === 0}
         onClick={() => setAberto(true)}
         data-testid="lote-etiquetar"
       >
-        <Tag size={14} className="mr-1.5" aria-hidden />
         {t("Etiquetar")}
       </Button>
       <Dialog open={aberto} onOpenChange={(v) => !v && fechar()}>
@@ -93,7 +91,7 @@ export function EtiquetarConversasEmLote({ contatos, orgId, pendente, onFeito }:
           <DialogHeader>
             <DialogTitle>{t("Etiquetar conversas")}</DialogTitle>
             <DialogDescription>
-              {`${t("A etiqueta vale para os contatos das conversas selecionadas")}: ${contatos.length}.`}
+              {t("A etiqueta vai para {n} contatos.").replace("{n}", String(contatos.length))}
             </DialogDescription>
           </DialogHeader>
           <div className="flex gap-1.5" role="group" aria-label={t("Pôr ou tirar")}>
@@ -106,7 +104,7 @@ export function EtiquetarConversasEmLote({ contatos, orgId, pendente, onFeito }:
                 onClick={() => setOp(o)}
                 data-testid={`lote-etiqueta-${o}`}
               >
-                {o === "add" ? t("Adicionar etiqueta") : t("Remover etiqueta")}
+                {o === "add" ? t("Adicionar") : t("Tirar")}
               </Button>
             ))}
           </div>
@@ -149,7 +147,7 @@ export function EtiquetarConversasEmLote({ contatos, orgId, pendente, onFeito }:
             </Button>
             <Button onClick={() => aplicar(digitado)} disabled={!busca} data-testid="lote-etiqueta-confirmar">
               <Check size={14} className="mr-1.5" aria-hidden />
-              {op === "add" ? t("Adicionar") : t("Remover")}
+              {op === "add" ? t("Adicionar") : t("Tirar")}
             </Button>
           </DialogFooter>
         </DialogContent>

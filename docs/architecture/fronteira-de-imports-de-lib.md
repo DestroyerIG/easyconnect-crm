@@ -85,7 +85,7 @@ O núcleo conhece o contrato/porta do módulo para chamá-lo quando o módulo es
 | `lib/leads/encerramento.ts` | `financeiro` | o fecho do negócio move a recorrência (`financeiro/recorrencia-do-fecho`) |
 | `lib/lgpd/export-collector.ts` | `hotelaria` | a exportação LGPD inclui a amostra de hotelaria do titular (`hotelaria/amostra-do-titular`, `hotelaria/mapeamento`) |
 | `lib/modulos/desvios-da-entrada.ts` | `ouvidoria` | o roteador de desvios da entrada chama a porta de ouvidoria (`ouvidoria/whatsapp`) |
-| `lib/relatorio-mensal/enviar.ts` | `cobranca` | o relatório mensal ao cliente (ArvisX, migration 9856) vai aos e-mails dos administradores da empresa (`cobranca/emails`) |
+| `lib/relatorio-mensal/enviar.ts` | `cobranca` | o relatório mensal ao cliente (EasyConnect, migration 9856) vai aos e-mails dos administradores da empresa (`cobranca/emails`) |
 | `lib/schemas/cobranca-plano.ts` | `cobranca` | o schema de plano usa o vocabulário de assinatura (`cobranca/vocabulario`) |
 | `lib/schemas/tenant-creation.ts` | `agencias` | o schema de criação de empresa valida a configuração de agência (`agencias/configuracao`) |
 | `lib/schemas/webhooks.ts` | `hotelaria` | o schema de webhooks aceita os gatilhos de hotelaria (`hotelaria/gatilhos`) |
@@ -116,10 +116,10 @@ módulo importa o contrato/serviço do módulo que expõe.
 | `lib/mcp/tools/hotelaria.ts` | `hotelaria` | tool do módulo Hotelaria (`hotelaria/adaptadores`, `modulo`, `propriedade`) |
 | `lib/mcp/tools/propostas.ts` | `propostas` | tool do módulo Propostas (serviço, modelos, itens e helpers do módulo) |
 
-### ArvisX: trava do plano, Equipe de IA pronta e tools próprias
+### EasyConnect: trava do plano, Equipe de IA pronta e tools próprias
 
-No ArvisX CRM a cobrança por plano é do produto (todo cliente tem plano), e o núcleo confere o
-plano antes de liberar tela, IA, cron e canal. Estas relações vieram do ArvisX, não do upstream,
+No EasyConnect CRM a cobrança por plano é do produto (todo cliente tem plano), e o núcleo confere o
+plano antes de liberar tela, IA, cron e canal. Estas relações vieram do EasyConnect, não do upstream,
 e foram declaradas no merge do DeskcommCRM 1.160.1 (26/12/2026).
 
 | arquivo | pasta | motivo |

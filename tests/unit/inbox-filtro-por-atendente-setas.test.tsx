@@ -15,6 +15,7 @@ const ATENDENTE = "bf49a9c8-9fbd-448c-8a94-4db4b14b7219";
 const activeOrgRef: { current: ActiveOrg | null } = { current: null };
 
 vi.mock("@/hooks/auth/AuthProvider", () => ({
+  usePermission: () => true,
   useAuth: () => ({ activeOrg: activeOrgRef.current }),
 }));
 vi.mock("@/hooks/channels/useChannelSessions", () => ({
@@ -47,18 +48,18 @@ afterEach(() => {
 
 const COM_ATENDENTE: InboxFiltersValue = { tab: "unassigned", search: "", onlyUnread: false, assigned_to: ATENDENTE };
 
-describe("filtro por atendente — as setas de aba", () => {
-  it("'Próxima aba' para Minhas limpa o atendente escolhido", () => {
+describe("filtro por atendente — os pedaços da fita", () => {
+  it("escolher Minhas na fita limpa o atendente escolhido", () => {
     const onChange = vi.fn();
     render(<InboxFilters value={COM_ATENDENTE} onChange={onChange} />);
-    fireEvent.click(screen.getByRole("button", { name: "Próxima aba" }));
+    fireEvent.click(screen.getByRole("button", { name: /Minhas$/ }));
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ tab: "mine", assigned_to: undefined }));
   });
 
-  it("CONTROLE: seta para uma aba que não é Minhas mantém a escolha", () => {
+  it("CONTROLE: escolher outro pedaço mantém a escolha", () => {
     const onChange = vi.fn();
     render(<InboxFilters value={{ ...COM_ATENDENTE, tab: "all" }} onChange={onChange} />);
-    fireEvent.click(screen.getByRole("button", { name: "Próxima aba" }));
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ tab: "closed", assigned_to: ATENDENTE }));
+    fireEvent.click(screen.getByRole("button", { name: /IA$/ }));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ tab: "ai", assigned_to: ATENDENTE }));
   });
 });

@@ -327,7 +327,7 @@ async function devolverAoEncerramentoDepoisDaNota(
     const ids = ((doEpisodio ?? []) as Array<{ id: string }>).map((m) => m.id);
     if (ids.length !== 1 || ids[0] !== entrada.messageId) return false;
 
-    // Pelo módulo único da `fn_service_status` (ArvisX). Origem `pessoa`: é o
+    // Pelo módulo único da `fn_service_status` (EasyConnect). Origem `pessoa`: é o
     // sistema desfazendo a reabertura que a própria nota causou, a mesma
     // chamada de antes (sem `p_ator`).
     const reencerrada = await mudarEstadoDoAtendimento({

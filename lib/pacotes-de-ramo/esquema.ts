@@ -1,7 +1,7 @@
 /**
  * PACOTES DE RAMO — o formato do manifesto (na tela: "Modelos prontos").
  *
- * Plano: `docs/arvisx/nichos/PLANO-INSTALADOR.md` §2. Nomes internos ficam
+ * Plano: `docs/easyconnect/nichos/PLANO-INSTALADOR.md` §2. Nomes internos ficam
  * "pacote"/"ramo" porque "modelo" já tem dono no código (modelos de proposta,
  * modelos do WhatsApp, modelo de IA). Na tela é "modelo" e "segmento": os
  * textos visíveis moram em `./rotulos.ts`, e um teste confere que nenhum diz

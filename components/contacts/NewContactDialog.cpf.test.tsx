@@ -83,7 +83,7 @@ describe("CPF no campo: a matriz de aceite da #3496", () => {
     const usuario = userEvent.setup();
     api.post.mockResolvedValue({ data: { contact: { id: "contato-teste" } } });
     render(<NewContactDialog open onOpenChange={() => {}} />);
-    await usuario.type(screen.getByLabelText(/^Email$/), "contato@example.test");
+    await usuario.type(screen.getByLabelText(/^E-mail$/), "contato@example.test");
 
     const campo = screen.getByLabelText(/CPF/i);
     await usuario.type(campo, "123.456.789-00");
@@ -141,7 +141,7 @@ describe("CPF no campo: a matriz de aceite da #3496", () => {
     api.post.mockResolvedValue({ data: { contact: { id: "contato-teste" } } });
     render(<NewContactDialog open onOpenChange={() => {}} />);
 
-    await usuario.type(screen.getByLabelText(/^Email$/), "contato@example.test");
+    await usuario.type(screen.getByLabelText(/^E-mail$/), "contato@example.test");
     await usuario.type(screen.getByLabelText(/CPF/i), " 529.982.247-25 ");
     await usuario.tab();
     await usuario.click(criarContato());

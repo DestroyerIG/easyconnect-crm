@@ -192,7 +192,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // A TRAVA DAS TELAS DO PLANO, nas páginas (ArvisX, migration 9802). Aqui, e
+  // A TRAVA DAS TELAS DO PLANO, nas páginas (EasyConnect, migration 9802). Aqui, e
   // não no `app/app/layout.tsx`: o layout NÃO roda de novo na navegação pelo
   // cliente (o App Router só renderiza o segmento que mudou), e uma trava que só
   // vale no F5 não é trava. O proxy roda em TODA requisição de página, inclusive

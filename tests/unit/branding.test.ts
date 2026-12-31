@@ -12,7 +12,7 @@ describe("resolveBranding", () => {
     expect(resolveBranding(undefined, undefined)).toEqual({
       name: DEFAULT_APP_NAME,
       logoUrl: null,
-      initial: "A",
+      initial: "E",
     });
   });
 
@@ -131,7 +131,7 @@ describe("nome do arquivo de códigos de recuperação", () => {
   it("deriva o prefixo da marca, sem acento e sem espaço", () => {
     expect(prefixoDoArquivo("Vendas Turbo")).toBe("vendas-turbo");
     expect(prefixoDoArquivo("Ótima Gestão")).toBe("otima-gestao");
-    expect(prefixoDoArquivo(DEFAULT_APP_NAME)).toBe("arvisx-crm");
+    expect(prefixoDoArquivo(DEFAULT_APP_NAME)).toBe("easyconnect-crm");
   });
 
   it("não devolve hífen pendurado nem repetido", () => {
@@ -212,7 +212,7 @@ const MARCA_CONGELADA: Record<string, EntradaDeMarca> = {
   "lib/webhooks/assinatura.ts": {
     categoria: "PROTOCOLO",
     motivo:
-      "o nome LEGADO do header que o webhook de ENTRADA confere (`HEADER_ASSINATURA_DE_ENTRADA_LEGADO`). O nome ensinado agora é `x-arvisx-signature`, e a rota aceita os dois (o novo tem precedência): apagar o legado invalidaria a assinatura de todo integrador já configurado, e o sintoma para ele é 401 sem explicação. A rota e a tela importam as constantes — o literal não se repete em nenhuma das duas",
+      "o nome LEGADO do header que o webhook de ENTRADA confere (`HEADER_ASSINATURA_DE_ENTRADA_LEGADO`). O nome ensinado agora é `x-easyconnect-signature`, e a rota aceita os dois (o novo tem precedência): apagar o legado invalidaria a assinatura de todo integrador já configurado, e o sintoma para ele é 401 sem explicação. A rota e a tela importam as constantes — o literal não se repete em nenhuma das duas",
     marcas: ["x-deskcomm-signature"],
   },
   "lib/hotelaria/cabecalho.ts": {
@@ -236,13 +236,13 @@ const MARCA_CONGELADA: Record<string, EntradaDeMarca> = {
   "lib/mcp/servidor-externo/chamada.ts": {
     categoria: "PROTOCOLO",
     motivo:
-      "os nomes LEGADOS dos cabeçalhos de identidade do contato (`CABECALHOS_DO_CONTATO_LEGADOS`, #2147), que saem SEMPRE ao lado dos novos `X-Arvisx-*` com os mesmos valores: o servidor externo FILTRA os dados do cliente da conversa por esses nomes exatos; tirá-los faz o servidor que já integrou deixar de achar a identidade e, conforme a implementação dele, responder sem filtro",
+      "os nomes LEGADOS dos cabeçalhos de identidade do contato (`CABECALHOS_DO_CONTATO_LEGADOS`, #2147), que saem SEMPRE ao lado dos novos `X-EasyConnect-*` com os mesmos valores: o servidor externo FILTRA os dados do cliente da conversa por esses nomes exatos; tirá-los faz o servidor que já integrou deixar de achar a identidade e, conforme a implementação dele, responder sem filtro",
     marcas: ["x-deskcomm-canal", "x-deskcomm-contato-id", "x-deskcomm-contato-telefone"],
   },
   "lib/mcp/servidor-externo/externo.test.ts": {
     categoria: "PROTOCOLO",
     motivo:
-      "é a guarda do contrato acima (#2147): o teste de não-forjamento tenta passar os nomes `X-Deskcomm-*` (e os novos `X-Arvisx-*`) por argumento de ferramenta, em caixas diferentes, e confere o que chega no fio. Trocar a string aqui desarmaria a prova de que o argumento não alcança o cabeçalho legado",
+      "é a guarda do contrato acima (#2147): o teste de não-forjamento tenta passar os nomes `X-Deskcomm-*` (e os novos `X-EasyConnect-*`) por argumento de ferramenta, em caixas diferentes, e confere o que chega no fio. Trocar a string aqui desarmaria a prova de que o argumento não alcança o cabeçalho legado",
     marcas: [
       "x-deskcomm-canal",
       "x-deskcomm-contato-id",
@@ -337,7 +337,7 @@ const MARCA_CONGELADA: Record<string, EntradaDeMarca> = {
     marcas: ["deskcommcrm", "deskcommcrm", "deskcommcrm"],
   },
 
-  // ArvisX: `lib/branding.ts` saiu desta lista. O endereço do repositório de origem
+  // EasyConnect: `lib/branding.ts` saiu desta lista. O endereço do repositório de origem
   // (ENDERECO_DO_PROJETO, do pedido de estrela) foi removido: o pedido fica
   // desligado pela regra d5b7391e84 ("instalação sem upstream por padrão").
   // `lib/video/jitsi.ts` ficou DE FORA por decisão do review do #2441: ele
@@ -698,7 +698,7 @@ describe("catraca de marca no que o GoTrue renderiza", () => {
     "supabase/config.toml": {
       categoria: "DEV",
       motivo:
-        "config do Supabase LOCAL (o `supabase start` de dev e do CI). NÃO embarca na imagem e NÃO alcança clone nenhum. Sobrou só o `project_id`, que nomeia os contêineres locais (supabase_auth_deskcomm-crm) — e que fixtures como app/actions/settings/smtp.test.ts citam; os assuntos já dizem ArvisX CRM",
+        "config do Supabase LOCAL (o `supabase start` de dev e do CI). NÃO embarca na imagem e NÃO alcança clone nenhum. Sobrou só o `project_id`, que nomeia os contêineres locais (supabase_auth_deskcomm-crm) — e que fixtures como app/actions/settings/smtp.test.ts citam; os assuntos já dizem EasyConnect CRM",
       marcas: ["deskcomm-crm"],
     },
   };
@@ -844,18 +844,18 @@ type CategoriaDeHost =
 type EntradaDeHost = { categoria: CategoriaDeHost; motivo: string };
 
 const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
-  // ── a vitrine deste fork: crm.arvisx.com.br é o endereço do PRODUTO ──
-  "arvisx.com.br": {
+  // ── a vitrine deste fork: crm.easyconnectcg.com.br é o endereço do PRODUTO ──
+  "easyconnectcg.com.br": {
     categoria: "PLATAFORMA",
     motivo:
       "site e e-mail de suporte do PRODUTO (`SITE_DO_PRODUTO`/`SUPORTE_DO_PRODUTO` em `lib/branding.ts`), no rodapé dos e-mails só quando a marca em vigor é a do produto (`marcaEhADoProduto`). Marca de revendedor nunca o recebe. O código não chama o host.",
   },
-  "crm.arvisx.com.br": {
+  "crm.easyconnectcg.com.br": {
     categoria: "PLATAFORMA",
     motivo:
-      "endereço da própria página inicial pública (`app/page.tsx`): canonical e Open Graph apontam para ela mesma, como qualquer vitrine. Neste fork o produto é o Arvisx CRM e este é o domínio dele — não é domínio de cliente nem de contribuidor. O código não chama o host.",
+      "endereço da própria página inicial pública (`app/page.tsx`): canonical e Open Graph apontam para ela mesma, como qualquer vitrine. Neste fork o produto é o EasyConnect CRM e este é o domínio dele — não é domínio de cliente nem de contribuidor. O código não chama o host.",
   },
-  // ArvisX: `github.com` (categoria PRODUTO, o pedido de estrela do upstream)
+  // EasyConnect: `github.com` (categoria PRODUTO, o pedido de estrela do upstream)
   // saiu: o pedido fica desligado e nenhum código que embarca cita o host.
   // ── amostra de FORMATO: chega à tela como prévia, não é destino de chamada ──
   "loja.exemplo": {
@@ -904,12 +904,6 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     categoria: "FORNECEDOR",
     motivo:
       "endpoint oficial da Google Meet REST API (`POST /v2/spaces`, em `lib/agenda/google/transport.ts`): é o DESTINO do request que cria a sala de reunião com acesso aberto (#2063), com o token da própria organização. Diferente de `meet.google.com` — que é o LINK de convite, e por isso entra como PLATAFORMA em CONFERÊNCIA —, este é host que o produto BUSCA: trocar pelo domínio do revendedor faria a chamada não chegar a lugar nenhum, e a sala nunca seria criada.",
-  },
-  // ── a vitrine deste fork: a agenda do time Arvisx incorporada em /agendar ──
-  "calendar.google.com": {
-    categoria: "FORNECEDOR",
-    motivo:
-      "página de agendamento do Google Agenda incorporada por <iframe> em `/agendar` (`AGENDA_EMBED` em `lib/landing/links.ts`): é o DESTINO que o navegador do visitante carrega para escolher o horário da reunião com o time Arvisx. O servidor não chama o host; trocar pelo domínio do revendedor faria a agenda não abrir.",
   },
   // ── localização compartilhada: o link que abre o pino do cliente ──
   "maps.google.com": {
@@ -1527,7 +1521,6 @@ describe("catraca de host de terceiro no código que embarca", () => {
       "app.requesty.ai",
       // Decisão escrita (e-mails deste fork, 2026-11-06): site e suporte do
       // produto no rodapé, só com a marca do produto — nunca chamado.
-      "arvisx.com.br",
       // Decisão escrita (spec 24, auditoria de site): assinatura de construtor
       // detectada na amostra real da VPS — nunca chamada, nunca exibida.
       "automatizo.dev.br",
@@ -1554,8 +1547,9 @@ describe("catraca de host de terceiro no código que embarca", () => {
       "console.typesafe.ai",
       // Decisão escrita (vitrine deste fork): endereço da própria página inicial
       // (canonical e Open Graph apontam para ela mesma) — nunca chamado.
-      "crm.arvisx.com.br",
+      "crm.easyconnectcg.com.br",
       "deskcomm.app",
+      "easyconnectcg.com.br",
       // Decisão escrita: painel de chaves do ElevenLabs, o mesmo caso dos outros
       // CONSOLE — o link "Onde pegar a chave" da tela de Credenciais.
       "elevenlabs.io",
@@ -1667,7 +1661,7 @@ describe("catraca de host de terceiro no código que embarca", () => {
     ]);
   });
 
-  // ArvisX: o pedido de estrela do upstream está desligado (regra d5b7391e84).
+  // EasyConnect: o pedido de estrela do upstream está desligado (regra d5b7391e84).
   // A categoria PRODUTO fica vazia e o endereço do repositório de origem não
   // aparece em nenhum código que embarca.
   it("PRODUTO não tem host, e o endereço do upstream não está em código que embarca", () => {

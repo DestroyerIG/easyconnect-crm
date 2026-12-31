@@ -176,7 +176,7 @@ describe("Planos da instalação", () => {
     render(<PlanosDaInstalacao planos={[]} />);
     await u.selectOptions(screen.getByLabelText("Moeda"), "USD");
     await u.type(screen.getByLabelText("Nome do plano"), "Pro");
-    // O rótulo do preço leva o SÍMBOLO da moeda (`simboloDaMoeda`, ArvisX), não o código.
+    // O rótulo do preço leva o SÍMBOLO da moeda (`simboloDaMoeda`, EasyConnect), não o código.
     await u.type(screen.getByLabelText(/^Preço \((US)?\$\)$/), "500");
     await u.click(screen.getByRole("button", { name: "Salvar plano" }));
     await waitFor(() => expect(h.post).toHaveBeenCalledTimes(1));

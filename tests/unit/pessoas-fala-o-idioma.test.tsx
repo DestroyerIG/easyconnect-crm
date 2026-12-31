@@ -1,9 +1,8 @@
 /**
- * PESSOAS: A COLUNA "E-MAIL" SEGUE O IDIOMA (#4991).
+ * PESSOAS: OS CABEÇALHOS DA LISTA SEGUEM O IDIOMA (#4991).
  *
- * O cabeçalho "E-mail" da lista estava escrito direto no JSX, enquanto "Nome"
- * e "Atualizado" já passavam por `t()`. O caso monta a tela em espanhol e em
- * português e confere o cabeçalho pelo papel de coluna. A lista vem com uma
+ * Um cabeçalho já esteve escrito direto no JSX, fora do `t()`. O caso monta a tela
+ * em espanhol e em português e confere a coluna pelo papel. A lista vem com uma
  * pessoa: vazia, a tela mostra o estado vazio do protótipo no lugar da tabela
  * (fidelidade 22/12/2026), e o que se mede é só o cabeçalho.
  */
@@ -11,6 +10,11 @@ import { createElement } from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/hooks/auth/AuthProvider", () => ({
+  useAuth: () => ({ user: { id: "u-1", is_platform_admin: false }, activeOrg: { id: "o-1", role: "agent" } }),
+}));
 
 import { PeopleListClient } from "@/app/app/people/_client";
 import { IdiomaProvider } from "@/lib/i18n/IdiomaProvider";
@@ -33,15 +37,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("Pessoas › cabeçalho da coluna de e-mail", () => {
-  it("em espanhol, a coluna aparece como Correo", async () => {
+describe("Pessoas › cabeçalho das colunas", () => {
+  it("em espanhol, a coluna aparece como Teléfonos", async () => {
     noIdioma("es");
-    expect(await screen.findByRole("columnheader", { name: "Correo" })).toBeInTheDocument();
-    expect(screen.queryByRole("columnheader", { name: "E-mail" })).toBeNull();
+    expect(await screen.findByRole("columnheader", { name: "Teléfonos" })).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Telefones" })).toBeNull();
   });
 
-  it("em português, a coluna continua E-mail", async () => {
+  it("em português, a coluna continua Telefones", async () => {
     noIdioma("pt-BR");
-    expect(await screen.findByRole("columnheader", { name: "E-mail" })).toBeInTheDocument();
+    expect(await screen.findByRole("columnheader", { name: "Telefones" })).toBeInTheDocument();
   });
 });

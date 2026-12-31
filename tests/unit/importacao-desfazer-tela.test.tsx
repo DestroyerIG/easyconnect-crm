@@ -94,7 +94,8 @@ describe("Desfazer importação na tela", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Desfazer importação" }));
     expect(await screen.findByText(/3 contatos/)).toBeInTheDocument();
     // Singular com 1: "1 empresa", nunca "1 empresas".
-    expect(screen.getByText(/2 pessoas · 1 empresa$/)).toBeInTheDocument();
+    expect(screen.getByText("2 pessoas")).toBeInTheDocument();
+    expect(screen.getByText("1 empresa")).toBeInTheDocument();
     expect(screen.getByText(/já existia antes desta importação/)).toBeInTheDocument();
     expect(chamadas.filter((c) => c.url.includes("/undo")).map((c) => c.metodo)).toEqual(["GET"]);
 
@@ -127,7 +128,7 @@ describe("Desfazer importação na tela", () => {
   it("lote já desfeito mostra o aviso e não oferece o botão", async () => {
     lote.undone_at = "2026-12-19T12:00:00.000Z";
     montar();
-    expect(await screen.findByText("Importação desfeita")).toBeInTheDocument();
+    expect(await screen.findByText(/^Importação desfeita\./)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Desfazer importação" })).toBeNull();
   });
 });

@@ -149,7 +149,7 @@ describe("rodadaDaCobranca", () => {
     expect(avisos.map((a) => a.args.p_org)).toEqual(["A"]);
     const corpo = String(avisos[0]?.args.p_corpo);
     expect(corpo).toContain("já usou 240 de 300 conversas com IA incluídas no plano");
-    expect(corpo).toContain("fale com a ArvisX para contratar um pacote extra");
+    expect(corpo).toContain("fale com a EasyConnect para contratar um pacote extra");
     expect(corpo).toContain("cadastre uma chave de IA própria em IA › Credenciais");
     expect(r.avisosDeIa).toBe(1);
   });

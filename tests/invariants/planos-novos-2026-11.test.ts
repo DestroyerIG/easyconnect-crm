@@ -16,7 +16,7 @@ import {
 
 /**
  * OS TRÊS PLANOS NOVOS (Tarefa 8, parte 2) — o script que o Lucas roda à mão,
- * `docs/arvisx/ci/PLANOS-NOVOS-2026-11.sql`, medido num Postgres de verdade.
+ * `docs/upstream/arvisx/ci/PLANOS-NOVOS-2026-11.sql`, medido num Postgres de verdade.
  *
  * O teste executa O ARQUIVO, e não uma cópia dos valores: se o script mudar um
  * limite, é este teste que diz. Prova quatro coisas:
@@ -29,7 +29,7 @@ import {
  *      a mensagem que `lib/cobranca/limites.ts` transforma na frase da tela.
  */
 
-const SCRIPT = readFileSync(resolve(process.cwd(), "docs/arvisx/ci/PLANOS-NOVOS-2026-11.sql"), "utf8");
+const SCRIPT = readFileSync(resolve(process.cwd(), "docs/upstream/arvisx/ci/PLANOS-NOVOS-2026-11.sql"), "utf8");
 
 const PLANO_1 = "a7150008-0000-4000-8000-000000000001";
 const PLANO_2 = "a7150008-0000-4000-8000-000000000002";
@@ -62,7 +62,7 @@ beforeAll(() => {
   sql(SCRIPT);
 });
 
-describe("planos novos — o script de docs/arvisx/ci", () => {
+describe("planos novos — o script de docs/upstream/arvisx/ci", () => {
   it("⭐ cria os três planos com preço em euro, canais, usuários e teto de IA da tabela", () => {
     const linhas = sql(
       `select nome || '|' || preco_cents || '|' || moeda || '|' || intervalo || '|' || max_canais || '|' ||

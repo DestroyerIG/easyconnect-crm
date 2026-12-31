@@ -130,8 +130,8 @@ describe("os elos que somem sem barulho", () => {
     expect(fonte, "a tela está decidindo por provider").not.toMatch(/"zernio"|"meta_cloud"|"waha"/);
   });
 
-  it("a cabeçalho MONTA o selo — a regra sozinha não mostra nada", () => {
-    const fonte = readFileSync("components/inbox/ConversationHeader.tsx", "utf8");
+  it("a faixa de avisos MONTA o selo — a regra sozinha não mostra nada", () => {
+    const fonte = readFileSync("components/inbox/AvisosDaConversa.tsx", "utf8");
     // A tag no INÍCIO da linha, não em qualquer lugar dela: a primeira versão
     // deste caso aceitava `{null && <JanelaSelo` — o sabote de desmontar o selo
     // passou verde, porque a string continuava lá.

@@ -1,5 +1,5 @@
 /**
- * OS PLANOS NA PÁGINA INICIAL PÚBLICA (ArvisX, tarefa 2 dos planos).
+ * OS PLANOS NA PÁGINA INICIAL PÚBLICA (EasyConnect, tarefa 2 dos planos).
  *
  * A landing mostra os planos que o dono oferece às empresas (`cobranca_planos`
  * vivos e `oferecido_ao_cliente`), com o preço e os textos do CADASTRO do

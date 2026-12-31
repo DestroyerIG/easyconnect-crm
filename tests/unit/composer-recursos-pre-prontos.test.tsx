@@ -137,6 +137,12 @@ const texto = RECURSOS[0] as unknown as Recurso;
 const audio = RECURSOS[1] as unknown as Recurso;
 const imagem = RECURSOS[2] as unknown as Recurso;
 
+/** As respostas rápidas abrem pelo `/`, como no desenho EasyConnect. */
+function escolherResposta(nome: RegExp) {
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "/" } });
+  fireEvent.click(within(screen.getByRole("listbox")).getByRole("button", { name: nome }));
+}
+
 function renderComposer(props: Record<string, unknown> = {}) {
   const qc = new QueryClient();
   return render(
@@ -197,9 +203,9 @@ describe("Composer + recursos pré-prontos", () => {
   it("(a) recurso SÓ DE TEXTO põe o texto NO CAMPO, editável, e NÃO envia sozinho", () => {
     renderComposer();
 
-    fireEvent.click(screen.getByRole("button", { name: /boas vindas/i }));
+    escolherResposta(/boas vindas/i);
 
-    const campo = screen.getByLabelText(/mensagem/i);
+    const campo = screen.getByRole("textbox");
     expect(campo).toHaveValue("Oi Ana, tudo bem?");
     // Editável: o operador ainda decide o que sai.
     expect(campo).not.toBeDisabled();
@@ -212,7 +218,7 @@ describe("Composer + recursos pré-prontos", () => {
   it("(b) recurso de ÁUDIO põe a mídia na FILA DE ANEXOS, sem enviar no clique", async () => {
     renderComposer();
 
-    fireEvent.click(screen.getByRole("button", { name: /áudio preço/i }));
+    escolherResposta(/áudio preço/i);
 
     // A fila de anexos que já existia — com prévia — e não mais a barra de
     // "anexo-de-recurso-pendente" do caminho próprio (essa saiu).
@@ -228,7 +234,7 @@ describe("Composer + recursos pré-prontos", () => {
   it("(d) ⭐ recurso COM IMAGEM: a imagem chega à FILA com prévia e o texto vira LEGENDA", async () => {
     renderComposer();
 
-    fireEvent.click(screen.getByRole("button", { name: /tabela de preços/i }));
+    escolherResposta(/tabela de preços/i);
 
     const fila = await screen.findByRole("dialog");
     // A prévia da imagem — exatamente o que o caminho próprio PERDIA.
@@ -236,7 +242,7 @@ describe("Composer + recursos pré-prontos", () => {
     // O corpo interpolado entra como LEGENDA, não no campo: o texto não pode
     // estar nos dois lugares, senão a mensagem sairia duplicada.
     expect(within(fila).getByLabelText("Legenda")).toHaveValue("Olha a tabela, Ana");
-    expect(screen.getByLabelText(/mensagem/i)).toHaveValue("");
+    expect(screen.getByLabelText("Mensagem")).toHaveValue("");
     expect(fetchMock).toHaveBeenCalledWith(`/api/v1/message-templates/${IMAGEM_ID}/midias/0`);
     // E o clique não enviou nada.
     expect(sendMock).not.toHaveBeenCalled();
@@ -250,11 +256,11 @@ describe("Composer + recursos pré-prontos", () => {
    * vazio) e pelo próprio `/`.
    */
   it.each([
-    ["pela barra", () => fireEvent.click(screen.getByRole("button", { name: /áudio preço/i }))],
+    ["por clique", () => escolherResposta(/áudio preço/i)],
     [
       "pelo /",
       () => {
-        fireEvent.change(screen.getByLabelText(/mensagem/i), { target: { value: "/áudio" } });
+        fireEvent.change(screen.getByRole("textbox"), { target: { value: "/áudio" } });
         fireEvent.click(within(screen.getByRole("listbox")).getByText("Áudio preço"));
       },
     ],
@@ -266,7 +272,7 @@ describe("Composer + recursos pré-prontos", () => {
     fireEvent.click(within(fila).getByRole("button", { name: "Cancelar" }));
     expect(screen.queryByRole("dialog")).toBeNull();
 
-    fireEvent.change(screen.getByLabelText(/mensagem/i), { target: { value: "/boas" } });
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "/boas" } });
     expect(within(screen.getByRole("listbox")).getByText("Boas vindas")).toBeInTheDocument();
   });
 });
@@ -342,17 +348,12 @@ describe("recursosVisiveis — a contagem do recolhimento", () => {
 });
 
 describe("BarraDeRecursos — marcação e recolhimento na tela (#3282)", () => {
-  it("desmarcada some da barra e CONTINUA no atalho /", () => {
+  it("desmarcada na barra CONTINUA no atalho /", () => {
     renderComposer();
 
-    const barra = screen.getByTestId("barra-de-recursos");
-    // Some da barra...
-    expect(within(barra).queryByRole("button", { name: /só por atalho/i })).toBeNull();
-    // ...e as marcadas seguem ali.
-    expect(within(barra).getByRole("button", { name: /boas vindas/i })).toBeInTheDocument();
 
     // ...mas o `/` continua listando TODAS — inclusive a desmarcada.
-    fireEvent.change(screen.getByLabelText(/mensagem/i), { target: { value: "/" } });
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "/" } });
     const menu = screen.getByRole("listbox");
     expect(within(menu).getByText("Só por atalho")).toBeInTheDocument();
     expect(within(menu).getByText("Boas vindas")).toBeInTheDocument();
@@ -402,77 +403,6 @@ describe("BarraDeRecursos — marcação e recolhimento na tela (#3282)", () => 
  * Os casos (a), (b), (d) e (f) acima clicam na barra com o campo VAZIO — por
  * isso nenhum deles via isso.
  * ══════════════════════════════════════════════════════════════════════════════ */
-describe("Composer + recursos pré-prontos: o rascunho que já está no campo (#3354)", () => {
-  const RASCUNHO = "Oi Ana, já confirmo o horário com a equipe";
-  const DICA_DE_SEMPRE = "Prepara no compositor — você revisa e envia";
-
-  function escrever(valor: string) {
-    const campo = screen.getByLabelText(/mensagem/i);
-    fireEvent.change(campo, { target: { value: valor } });
-    return campo;
-  }
-
-  it("(g) recurso de TEXTO com rascunho: o rascunho fica, e o botão diz por que está desligado", () => {
-    renderComposer();
-    const campo = escrever(RASCUNHO);
-
-    const botao = screen.getByRole("button", { name: /boas vindas/i });
-    fireEvent.click(botao);
-
-    // O que importa a quem atende: a frase escrita continua ali.
-    expect(campo).toHaveValue(RASCUNHO);
-    expect(botao).toBeDisabled();
-    expect(botao).toHaveAttribute("title", expect.stringContaining("substitui o texto do campo"));
-
-    // Enviou ou apagou o rascunho: a barra volta a valer.
-    escrever("");
-    expect(botao).toBeEnabled();
-  });
-
-  it.each([
-    ["IMAGEM", /tabela de preços/i],
-    ["ÁUDIO", /áudio preço/i],
-  ])(
-    "(h) recurso de %s com rascunho: o campo não é zerado e nada entra na fila",
-    async (_, nome) => {
-      renderComposer();
-      const campo = escrever(RASCUNHO);
-
-      fireEvent.click(screen.getByRole("button", { name: nome }));
-      // A mídia chega depois do `fetch` dos bytes: dá a vez a ele antes de olhar.
-      await act(async () => {
-        await new Promise((resolver) => setTimeout(resolver, 0));
-      });
-
-      expect(campo).toHaveValue(RASCUNHO);
-      expect(screen.queryByRole("dialog")).toBeNull();
-      expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/midias/"));
-    },
-  );
-
-  it("(i) campo vazio ou só com o `/` em curso: a barra segue ligada e troca o comando, como o menu", () => {
-    renderComposer();
-    const botao = screen.getByRole("button", { name: /boas vindas/i });
-    expect(botao).toBeEnabled();
-
-    escrever("/boa");
-    expect(botao).toBeEnabled();
-    fireEvent.click(botao);
-    expect(screen.getByLabelText(/mensagem/i)).toHaveValue("Oi Ana, tudo bem?");
-  });
-
-  it("(j) resposta barrada com texto no campo: a dica não manda apagar o que o campo travado não deixa", () => {
-    // O texto sugerido por integração (#1611) entra pelo `initialDraft`, e a
-    // janela de 24h pode estar fechada: o campo nasce travado, com texto.
-    renderComposer({ janelaFechada: "Janela de 24h fechada", initialDraft: RASCUNHO });
-
-    const botao = screen.getByRole("button", { name: /boas vindas/i });
-    expect(screen.getByLabelText(/mensagem/i)).toBeDisabled();
-    expect(botao).toBeDisabled();
-    // O motivo é a janela, não o rascunho: a dica continua a de sempre.
-    expect(botao).toHaveAttribute("title", DICA_DE_SEMPRE);
-  });
-});
 
 /* ══════════════════════════════════════════════════════════════════════════════
  * O CLIQUE INJETA — E O QUE ACONTECE DEPOIS DO CLIQUE (#2833).
@@ -494,13 +424,13 @@ describe("Composer + recursos pré-prontos: o rascunho que já está no campo (#
  * ══════════════════════════════════════════════════════════════════════════════ */
 describe("Composer + recursos: o clique injeta, e o operador decide o resto (#2833)", () => {
   function campo() {
-    return screen.getByLabelText(/mensagem/i) as HTMLTextAreaElement;
+    return screen.getByRole("textbox") as HTMLTextAreaElement;
   }
 
   it("(e) digitar por cima do texto injetado: o Enviar leva o texto EDITADO, e nada sai antes", () => {
     renderComposer();
 
-    fireEvent.click(screen.getByRole("button", { name: /boas vindas/i }));
+    escolherResposta(/boas vindas/i);
     expect(campo().value).toBe("Oi Ana, tudo bem?");
 
     // O atendente completa a frase como faria escrevendo do zero.
@@ -520,7 +450,7 @@ describe("Composer + recursos: o clique injeta, e o operador decide o resto (#28
   it("(k) áudio: cancelar a prévia não envia, não sobe byte e libera a próxima escolha", async () => {
     renderComposer();
 
-    fireEvent.click(screen.getByRole("button", { name: /áudio preço/i }));
+    escolherResposta(/áudio preço/i);
     const fila = await screen.findByRole("dialog");
     fireEvent.click(within(fila).getByRole("button", { name: "Cancelar" }));
 
@@ -530,29 +460,11 @@ describe("Composer + recursos: o clique injeta, e o operador decide o resto (#28
     expect(postMock).not.toHaveBeenCalled();
 
     // E a fila não ficou presa: o mesmo recurso abre de novo.
-    fireEvent.click(screen.getByRole("button", { name: /áudio preço/i }));
+    escolherResposta(/áudio preço/i);
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     expect(sendMock).not.toHaveBeenCalled();
   });
 
-  it("(l) ⭐ controle: o `/` e a barra entregam o MESMO texto para o mesmo contato", () => {
-    renderComposer();
-
-    fireEvent.click(screen.getByRole("button", { name: /boas vindas/i }));
-    const pelaBarra = campo().value;
-
-    // Mesmo recurso pelo atalho `/`, com o campo limpo antes.
-    fireEvent.change(campo(), { target: { value: "" } });
-    fireEvent.change(campo(), { target: { value: "/boas" } });
-    fireEvent.click(within(screen.getByRole("listbox")).getByText("Boas vindas"));
-    const peloMenu = campo().value;
-
-    // Um caminho só de interpolação: `{{primeiro_nome}}` virou "Ana" nos dois,
-    // e a barra não tem regra própria que possa divergir do `/`.
-    expect(pelaBarra).toBe("Oi Ana, tudo bem?");
-    expect(peloMenu).toBe(pelaBarra);
-    expect(sendMock).not.toHaveBeenCalled();
-  });
 
   it("(m) ContactPickerDialog em espanhol mostra o placeholder de busca traduzido (#4754)", () => {
     const qc = new QueryClient();
@@ -564,6 +476,6 @@ describe("Composer + recursos: o clique injeta, e o operador decide o resto (#28
       </QueryClientProvider>,
     );
 
-    expect(screen.getByPlaceholderText("Buscar por nombre o teléfono…")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Nombre o teléfono")).toBeInTheDocument();
   });
 });

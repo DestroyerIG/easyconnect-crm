@@ -407,6 +407,19 @@ export async function listConversationsHandler(
     }
   } else if (q.assigned_to === "unassigned") {
     query = query.is("assigned_to_user_id", null);
+  } else if (q.assigned_to === "colegas") {
+    if (ctx.actor.type !== "user") {
+      throw new ApiError(
+        400,
+        "invalid_request",
+        undefined,
+        ctx.requestId,
+        '"assigned_to=colegas" requer ator humano.',
+      );
+    }
+    query = query
+      .not("assigned_to_user_id", "is", null)
+      .neq("assigned_to_user_id", ctx.actor.id);
   } else if (q.assigned_to) {
     query = query.eq("assigned_to_user_id", q.assigned_to);
   }

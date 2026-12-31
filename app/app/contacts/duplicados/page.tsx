@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { ContatosDuplicados } from "@/components/contacts/ContatosDuplicados";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Contatos duplicados" };
+export const metadata: Metadata = { title: "Contatos repetidos" };
 
 /**
- * Contatos duplicados (`#/contatos/duplicados` do protótipo): página própria,
- * aberta pelo botão "Duplicados (N)" de Contatos.
+ * Contatos repetidos: página própria,
+ * aberta por "Há N contatos repetidos. Revisar", em Contatos.
  */
 export default function ContatosDuplicadosPage() {
   return <ContatosDuplicados />;

@@ -23,7 +23,7 @@ describe("cadastro registra somente intenção autêntica validada", () => {
     expect(await signUp(entrada())).toEqual({ ok: true, sessao_ativa: false });
     expect(verificarIntencaoDeContratacao(intencao(), U, h.plano)).not.toBeNull();
     const data = h.signup.mock.calls[0]?.[0]?.options?.data;
-    // ArvisX: o aceite dos Termos vai carimbado pelo servidor junto da metadata.
+    // EasyConnect: o aceite dos Termos vai carimbado pelo servidor junto da metadata.
     expect(data).toEqual({ org_name: "Empresa fictícia", cobranca_plan_id: h.plano, terms_accepted_at: expect.any(String) });
   });
   it("sessão imediata preserva intenção, sem inventar e-mail a confirmar", async () => {

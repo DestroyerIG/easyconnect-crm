@@ -20,7 +20,7 @@ import { CRMSidePanel } from "@/components/inbox/CRMSidePanel";
  * permissão de editar o card (`agent`+, o piso que a rota de escrita exige).
  *
  * Os casos, um a um:
- *  1) o campo aparece ACIMA do "Mover para" (protótipo), aceita «1.234,56» e grava
+ *  1) o campo aceita «1.234,56» e grava
  *     `value_cents: 123456` — inteiro de centavos, não float;
  *  2) quem está abaixo do piso (viewer) VÊ o valor e NÃO recebe input;
  *  3) campo vazio não apaga o valor existente em silêncio: nada é enviado;
@@ -63,6 +63,10 @@ vi.mock("@/hooks/contacts/useUpdateContact", () => ({
 }));
 // A seção de tarefas do painel (#4630) aparece em toda conversa com contato e tem
 // testes próprios (tarefa-da-demanda-no-inbox, tarefas-da-demanda-no-painel).
+vi.mock("@/components/inbox/MensagensAgendadas", () => ({
+  ContagemDeAgendadas: () => null,
+  MensagensAgendadasBotao: () => null,
+}));
 vi.mock("@/components/inbox/TarefasDaDemanda", () => ({ TarefasDaDemanda: () => null }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
   useAuth: () => ({
@@ -161,9 +165,9 @@ describe("painel do inbox — quem pode apagar venda (#5087)", () => {
 describe("painel do inbox — valor do negócio editável", () => {
   it("nome do contato longo trunca com reticências e guarda o nome inteiro no title (#6269)", async () => {
     renderPainel();
-    // No ArvisX o nome mora no topo do painel (o `h2` do protótipo, pelo
+    // No EasyConnect o nome mora no topo do painel (o `h2` do protótipo, pelo
     // `NomeDoContatoEditavel`), não no cartão "Contato".
-    const titulo = await screen.findByRole("heading", { level: 2, name: /Fulana/ });
+    const titulo = await screen.findByRole("heading", { level: 2, name: /Fulana/, hidden: true });
     const nome = titulo.querySelector<HTMLElement>(".truncate") ?? titulo;
     const classes = (nome.getAttribute("class") ?? "").split(/\s+/).filter(Boolean);
     // O aside não rola mais para o lado (`overflow-x-hidden`): sem `truncate` +
@@ -178,23 +182,15 @@ describe("painel do inbox — valor do negócio editável", () => {
     const campo = await screen.findByTestId("inbox-valor-input");
     const classes = (campo.getAttribute("class") ?? "").split(/\s+/).filter(Boolean);
     expect(classes).toContain("text-base");
-    // No ArvisX o campo do protótipo é 14px a partir do `md` (era `md:text-xs`).
+    // No EasyConnect o campo do protótipo é 14px a partir do `md` (era `md:text-xs`).
     expect(classes).toContain("md:text-sm");
   });
 
-  it("1. o campo aparece acima do 'Mover para' (protótipo) e grava «1.234,56» como 123456 centavos", async () => {
+  it("1. grava «1.234,56» como 123456 centavos", async () => {
     renderPainel();
     const user = userEvent.setup();
 
-    const etapa = await screen.findByTestId("inbox-etapa-do-negocio");
-    const bloco = await screen.findByTestId("inbox-valor-do-negocio");
-    // A ordem do protótipo aprovado: "Valor previsto" e "Dias na etapa" na
-    // mesma linha, ANTES da faixa da etapa e do seletor "Mover para".
-    expect(
-      bloco.compareDocumentPosition(etapa) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-
-    const campo = screen.getByTestId("inbox-valor-input") as HTMLInputElement;
+    const campo = (await screen.findByTestId("inbox-valor-input")) as HTMLInputElement;
     await user.clear(campo);
     await user.type(campo, "1.234,56");
     await user.click(screen.getByTestId("inbox-valor-salvar"));

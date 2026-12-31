@@ -315,7 +315,7 @@ describe("urlDoHermesValida", () => {
     ["  https://h.exemplo.test/p/vix-crm  ", "https://h.exemplo.test/p/vix-crm"],
     ["http://localhost:8642/p/vix-crm", "http://localhost:8642/p/vix-crm"],
     ["http://127.0.0.1:8642/p/vix-crm", "http://127.0.0.1:8642/p/vix-crm"],
-    ["http://arvisx_hermes-agent:8643/p/vix-crm", "http://arvisx_hermes-agent:8643/p/vix-crm"],
+    ["http://easyconnect_hermes-agent:8643/p/vix-crm", "http://easyconnect_hermes-agent:8643/p/vix-crm"],
   ])("aceita %s", (entrada, esperado) => expect(urlDoHermesValida(entrada)).toBe(esperado));
 
   it.each([

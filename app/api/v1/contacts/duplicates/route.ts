@@ -13,7 +13,7 @@
  * em TypeScript testável em vez de virar SQL que ninguém relê.
  *
  * A tela e o agente (`crm_find_duplicate_contacts`) usam a MESMA varredura,
- * `lib/contacts/varredura-de-duplicados.ts` (ArvisX), que também lê o CPF e a
+ * `lib/contacts/varredura-de-duplicados.ts` (EasyConnect), que também lê o CPF e a
  * opção da empresa de sugestão por nome (#4138).
  *
  * Há um segundo motivo, que NÃO é igualdade: `nome_parecido` (Spec 31). Ele vem
@@ -88,7 +88,7 @@ async function responderDuplicates(
 ): Promise<Response> {
   // A varredura (páginas, teto, CPF, opção da empresa por nome, dispensas e
   // detecção) mora em `lib/contacts/varredura-de-duplicados.ts`, a MESMA que o
-  // agente usa (ArvisX). Os contatos são lidos com o cliente recebido (sessão:
+  // agente usa (EasyConnect). Os contatos são lidos com o cliente recebido (sessão:
   // a RLS vale; token: service role filtrado pela organização), e o CPF, a
   // opção e as dispensas com o cliente administrador, filtrado pela
   // organização de quem chama.

@@ -21,6 +21,7 @@ const activeOrgRef: { current: ActiveOrg | null } = {
 };
 
 vi.mock("@/hooks/auth/AuthProvider", () => ({
+  usePermission: () => true,
   useAuth: () => ({ activeOrg: activeOrgRef.current }),
 }));
 vi.mock("@/hooks/channels/useChannelSessions", () => ({

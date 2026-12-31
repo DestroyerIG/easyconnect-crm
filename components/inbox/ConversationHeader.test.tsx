@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ConversationHeader } from "./ConversationHeader";
 import type { ConversationWithContact } from "@/hooks/inbox/useConversationsRealtime";
@@ -77,7 +77,7 @@ vi.mock("@/hooks/inbox/useEnderecoDaResposta", () => ({
 // a barra de ações, não a carteira (que tem arquivo próprio).
 vi.mock("@/components/inbox/FaixaDaCarteira", () => ({ FaixaDaCarteira: () => null }));
 vi.mock("@/components/inbox/ReassignDialog", () => ({ ReassignDialog: () => null }));
-vi.mock("@/components/inbox/SnoozeButton", () => ({ SnoozeButton: () => null }));
+vi.mock("@/components/inbox/SnoozeButton", () => ({ ItemLembrar: () => null, DialogoLembrar: () => null }));
 vi.mock("@/components/inbox/JanelaSelo", () => ({ JanelaSelo: () => null }));
 // O atendimento conjunto (#2542) tem arquivo de teste próprio; este arquivo mede
 // a barra de ações, e o componente novo lê react-query (exigiria provider).
@@ -217,64 +217,25 @@ describe("ConversationHeader — 'IA com o dono' (#3967)", () => {
  * conversa já assumida por outra pessoa (onde ele é o gesto de reatribuir).
  */
 describe("ConversationHeader — 'Assumir' é a saída da trava (#3012)", () => {
-  it("aparece e assume numa conversa SEM dono", async () => {
+  it("é o botão principal e assume numa conversa SEM dono", async () => {
     const user = userEvent.setup();
     render(<ConversationHeader conversation={conversa("open")} />);
-
-    // Desde o protótipo "Órbita" o Assumir mora no ⋯ (e na faixa de estado
-    // quando o automático conduz) — continua existindo, e é o mesmo gesto.
-    const menu = await abrirOMenu();
-    const item = within(menu).getByRole("menuitem", { name: "Assumir conversa" });
-    expect(item).toHaveAttribute("data-testid", "acao-assumir");
-    await user.click(item);
-
-    expect(claimMutate).toHaveBeenCalledWith({
-      conversation_id: "conv-1",
-      expected_assignee: null,
-    });
-  });
-
-  it("continua alcançável com a conversa já assumida por OUTRO atendente", async () => {
-    const atual = conversa("open");
-    atual.assigned_to_user_id = "u2";
-    render(<ConversationHeader conversation={atual} />);
-
-    const menu = await abrirOMenu();
-    expect(within(menu).getByRole("menuitem", { name: "Assumir conversa" })).toBeInTheDocument();
-  });
-});
-
-describe("ConversationHeader — a faixa de estado leva a ação principal (protótipo Órbita)", () => {
-  afterEach(() => {
-    automatico.noAr = false;
-  });
-
-  it("o automático conduzindo: a faixa diz quem responde e o 'Assumir conversa' assume", async () => {
-    automatico.noAr = true;
-    const user = userEvent.setup();
-    render(<ConversationHeader conversation={conversa("open")} />);
-
-    const faixa = screen.getByTestId("faixa-de-estado");
-    expect(faixa).toHaveAttribute("data-estado", "automatico");
-    expect(faixa).toHaveTextContent("O atendimento automático está respondendo");
-    await user.click(within(faixa).getByRole("button", { name: "Assumir conversa" }));
+    await user.click(screen.getByRole("button", { name: "Assumir" }));
     expect(claimMutate).toHaveBeenCalledWith({ conversation_id: "conv-1", expected_assignee: null });
   });
 
-  it("sem automático e sem dono: a faixa é de espera e não promete o automático", () => {
-    render(<ConversationHeader conversation={conversa("open")} />);
-    const faixa = screen.getByTestId("faixa-de-estado");
-    expect(faixa).toHaveAttribute("data-estado", "esperando");
-    expect(faixa).toHaveTextContent(/Esperando alguém da equipe/);
-    expect(within(faixa).queryByText(/automático está respondendo/)).toBeNull();
+  it("continua alcançável com a conversa já assumida por OUTRO atendente", () => {
+    const atual = conversa("open");
+    atual.assigned_to_user_id = "u2";
+    render(<ConversationHeader conversation={atual} />);
+    expect(screen.getByRole("button", { name: "Assumir" })).toBeInTheDocument();
   });
 
-  it("encerrada: a faixa oferece 'Reabrir conversa', que reabre", async () => {
+  it("encerrada: o botão principal vira Reabrir, que reabre", async () => {
     const user = userEvent.setup();
     render(<ConversationHeader conversation={conversa("closed")} />);
-    const faixa = screen.getByTestId("faixa-de-estado");
-    expect(faixa).toHaveAttribute("data-estado", "encerrada");
-    await user.click(within(faixa).getByRole("button", { name: "Reabrir conversa" }));
+    expect(screen.queryByRole("button", { name: "Assumir" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Reabrir" }));
     expect(reabrirMutate).toHaveBeenCalled();
   });
 });
@@ -295,8 +256,7 @@ describe("ConversationHeader — chamada de voz na Inbox", () => {
     };
     render(<ConversationHeader conversation={atual} />);
 
-    await abrirOMenu();
-    await user.click(screen.getByTestId("acao-chamar"));
+    await user.click(screen.getByTestId("acao-ligar"));
     expect(startCall).toHaveBeenCalledWith("contato-1");
   });
 
@@ -316,7 +276,8 @@ describe("ConversationHeader — chamada de voz na Inbox", () => {
     render(<ConversationHeader conversation={atual} />);
     // No menu, e não na barra: o guarda de grupo continua sendo do `DialButton`.
     const menu = await abrirOMenu();
-    expect(within(menu).queryByTestId("acao-chamar")).toBeNull();
+    expect(within(menu).queryByTestId("acao-ligar-menu")).toBeNull();
+    expect(screen.queryByTestId("acao-ligar")).toBeNull();
   });
 });
 
@@ -326,7 +287,7 @@ describe("ConversationHeader — Fechar e Arquivar por AlertDialog", () => {
     render(<ConversationHeader conversation={conversa("open")} />);
 
     await abrirOMenu();
-    fireEvent.click(screen.getByTestId("acao-fechar"));
+    fireEvent.click(screen.getByTestId("acao-fechar-menu"));
 
     const dialogo = await screen.findByRole("alertdialog");
     expect(within(dialogo).getByText("Fechar esta conversa?")).toBeTruthy();
@@ -337,9 +298,9 @@ describe("ConversationHeader — Fechar e Arquivar por AlertDialog", () => {
     expect(closeMutate).not.toHaveBeenCalled();
 
     await abrirOMenu();
-    fireEvent.click(screen.getByTestId("acao-fechar"));
+    fireEvent.click(screen.getByTestId("acao-fechar-menu"));
     const dialogo2 = await screen.findByRole("alertdialog");
-    await user.click(within(dialogo2).getByRole("button", { name: "Fechar" }));
+    await user.click(within(dialogo2).getByRole("button", { name: "Fechar conversa" }));
 
     await waitFor(() => expect(closeMutate).toHaveBeenCalledTimes(1));
     expect(closeMutate).toHaveBeenCalledWith({
@@ -359,7 +320,7 @@ describe("ConversationHeader — Fechar e Arquivar por AlertDialog", () => {
     expect(within(dialogo).getByText("Arquivar esta conversa?")).toBeTruthy();
     expect(
       within(dialogo).getByText(
-        "Arquivar encerra este atendimento e guarda a conversa no histórico. Se o cliente escrever de novo, ela volta.",
+        "O atendimento é encerrado e a conversa vai para Arquivadas. Nada é apagado.",
       ),
     ).toBeTruthy();
     expect(arquivarMutate).not.toHaveBeenCalled();
@@ -383,7 +344,7 @@ describe("ConversationHeader — Fechar e Arquivar por AlertDialog", () => {
     expect(within(dialogo).getByText("Arquivar esta conversa?")).toBeTruthy();
     expect(
       screen.queryByText(
-        "Arquivar encerra este atendimento e guarda a conversa no histórico. Se o cliente escrever de novo, ela volta.",
+        "O atendimento é encerrado e a conversa vai para Arquivadas. Nada é apagado.",
       ),
     ).toBeNull();
   });
@@ -418,7 +379,7 @@ describe("ConversationHeader — busca dentro da conversa (#1793)", () => {
  * A trava de humano mora no CONTATO (`contacts.force_human`), não na conversa:
  * fechar não a soltava, e a próxima mensagem daquele cliente, dias depois, era
  * pulada pela IA sem ninguém perceber. O diálogo de fechamento passa a
- * perguntar, com «Devolver ao automático ao fechar» MARCADO por padrão.
+ * perguntar, com «Devolver para a IA ao fechar» MARCADO por padrão.
  *
  * ─── SABOTAGEM ──────────────────────────────────────────────────────────────
  *   - pôr a pergunta em toda conversa: o caso "sem a trava" acusa (a escolha
@@ -444,19 +405,18 @@ describe("ConversationHeader — fechar conversa de contato com a equipe (#3313)
     return atual;
   }
 
-  it("contato travado: o diálogo pergunta e «Devolver ao automático» vem MARCADO", async () => {
+  it("contato travado: o diálogo pergunta e «Devolver para a IA» vem MARCADO", async () => {
     const user = userEvent.setup();
     render(<ConversationHeader conversation={comTrava(true)} />);
 
     await abrirOMenu();
-    fireEvent.click(screen.getByTestId("acao-fechar"));
+    fireEvent.click(screen.getByTestId("acao-fechar-menu"));
     const dialogo = await screen.findByRole("alertdialog");
 
     expect(within(dialogo).getByTestId("escolha-ao-fechar")).toBeTruthy();
     expect(within(dialogo).getByTestId("fechar-devolver-ao-automatico")).toBeChecked();
-    expect(within(dialogo).getByTestId("fechar-manter-com-a-equipe")).not.toBeChecked();
 
-    await user.click(within(dialogo).getByRole("button", { name: "Fechar" }));
+    await user.click(within(dialogo).getByRole("button", { name: "Fechar conversa" }));
     await waitFor(() => expect(closeMutate).toHaveBeenCalledTimes(1));
     expect(closeMutate).toHaveBeenCalledWith({
       conversation_id: "conv-1",
@@ -465,19 +425,18 @@ describe("ConversationHeader — fechar conversa de contato com a equipe (#3313)
     });
   });
 
-  it("«Manter com a equipe»: fecha e manda NÃO devolver — a trava continua", async () => {
+  it("desligar «Deixar a IA atender»: fecha e manda NÃO devolver — a trava continua", async () => {
     const user = userEvent.setup();
     render(<ConversationHeader conversation={comTrava(true)} />);
 
     await abrirOMenu();
-    fireEvent.click(screen.getByTestId("acao-fechar"));
+    fireEvent.click(screen.getByTestId("acao-fechar-menu"));
     const dialogo = await screen.findByRole("alertdialog");
 
-    await user.click(within(dialogo).getByTestId("fechar-manter-com-a-equipe"));
-    expect(within(dialogo).getByTestId("fechar-manter-com-a-equipe")).toBeChecked();
+    await user.click(within(dialogo).getByTestId("fechar-devolver-ao-automatico"));
     expect(within(dialogo).getByTestId("fechar-devolver-ao-automatico")).not.toBeChecked();
 
-    await user.click(within(dialogo).getByRole("button", { name: "Fechar" }));
+    await user.click(within(dialogo).getByRole("button", { name: "Fechar conversa" }));
     await waitFor(() => expect(closeMutate).toHaveBeenCalledTimes(1));
     expect(closeMutate).toHaveBeenCalledWith({
       conversation_id: "conv-1",
@@ -491,14 +450,14 @@ describe("ConversationHeader — fechar conversa de contato com a equipe (#3313)
     render(<ConversationHeader conversation={comTrava(true)} />);
 
     await abrirOMenu();
-    fireEvent.click(screen.getByTestId("acao-fechar"));
+    fireEvent.click(screen.getByTestId("acao-fechar-menu"));
     const dialogo = await screen.findByRole("alertdialog");
-    await user.click(within(dialogo).getByTestId("fechar-manter-com-a-equipe"));
+    await user.click(within(dialogo).getByTestId("fechar-devolver-ao-automatico"));
     await user.click(within(dialogo).getByRole("button", { name: "Cancelar" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
 
     await abrirOMenu();
-    fireEvent.click(screen.getByTestId("acao-fechar"));
+    fireEvent.click(screen.getByTestId("acao-fechar-menu"));
     const dialogo2 = await screen.findByRole("alertdialog");
     expect(within(dialogo2).getByTestId("fechar-devolver-ao-automatico")).toBeChecked();
     expect(closeMutate).not.toHaveBeenCalled();
@@ -509,12 +468,12 @@ describe("ConversationHeader — fechar conversa de contato com a equipe (#3313)
     render(<ConversationHeader conversation={comTrava(false)} />);
 
     await abrirOMenu();
-    fireEvent.click(screen.getByTestId("acao-fechar"));
+    fireEvent.click(screen.getByTestId("acao-fechar-menu"));
     const dialogo = await screen.findByRole("alertdialog");
 
     expect(within(dialogo).queryByTestId("escolha-ao-fechar")).toBeNull();
 
-    await user.click(within(dialogo).getByRole("button", { name: "Fechar" }));
+    await user.click(within(dialogo).getByRole("button", { name: "Fechar conversa" }));
     await waitFor(() => expect(closeMutate).toHaveBeenCalledTimes(1));
     expect(closeMutate).toHaveBeenCalledWith({
       conversation_id: "conv-1",
@@ -522,65 +481,4 @@ describe("ConversationHeader — fechar conversa de contato com a equipe (#3313)
     });
   });
 });
-
-/**
- * A linha só existe com as três condições juntas: a ficha tem telefone extra, o
- * canal responde pela última mensagem recebida e a rota devolveu um número.
- * Fora disso a resposta sai pelo principal, que o cabeçalho já mostra.
- */
-describe("ConversationHeader — por qual número a resposta sai (Spec 31, B2)", () => {
-  function comTelefone(): ConversationWithContact {
-    const atual = conversa("open");
-    atual.contacts = {
-      id: "contato-1",
-      display_name: "Raphael",
-      name: "Raphael",
-      phone_number: "+5511999990001",
-      tags: [],
-    } as unknown as ConversationWithContact["contacts"];
-    return atual;
-  }
-  const doExtra: EnderecoDaResposta = {
-    phone_number: "+5511999990002",
-    via: "ultima_recebida",
-    has_extras: true,
-    follows_last_inbound: true,
-  };
-
-  it("com extra, no canal que segue a última recebida: mostra o número do extra", () => {
-    resposta.endereco = doExtra;
-    render(<ConversationHeader conversation={comTelefone()} />);
-
-    expect(screen.getByTestId("resposta-sai-por")).toHaveTextContent(
-      "A resposta sai por: +5511999990002",
-    );
-  });
-
-  it("a linha tem o número inteiro no title, para o truncate de 768 px não escondê-lo (#4242, item 3)", () => {
-    resposta.endereco = doExtra;
-    render(<ConversationHeader conversation={comTelefone()} />);
-
-    const linha = screen.getByTestId("resposta-sai-por");
-    const titulo = linha.getAttribute("title") ?? "";
-    // Sabotagem: tirar o `title` faz este caso cair — sobra só o texto cortado.
-    expect(titulo).toBe(linha.textContent);
-    expect(titulo.replace(/\D/g, "")).toContain((doExtra.phone_number ?? "").replace(/\D/g, ""));
-  });
-
-  it.each<[string, Partial<EnderecoDaResposta>]>([
-    ["a ficha não tem extra", { has_extras: false }],
-    ["o canal responde pelo principal", { follows_last_inbound: false }],
-    ["a rota não devolveu número", { phone_number: null }],
-  ])("a linha aparece mesmo quando %s (rodada de fidelidade: o protótipo sempre a mostra)", (_, diferenca) => {
-    resposta.endereco = { ...doExtra, ...diferenca };
-    render(<ConversationHeader conversation={comTelefone()} />);
-
-    // Sempre há um número para onde a resposta sai: o da rota, ou o da ficha.
-    expect(screen.getByTestId("resposta-sai-por")).toHaveTextContent("A resposta sai por:");
-  });
-});
-
-
-// ArvisX: o bloco "celular deitado" do upstream saiu. No cabeçalho Órbita as ações
-// (Transferir, Fechar, busca) já moram no menu "⋯" em qualquer altura de tela.
 

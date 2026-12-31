@@ -1,12 +1,14 @@
 "use client";
 
 import { DragDropContext, Draggable, Droppable, type DropResult } from "@hello-pangea/dnd";
-import Link from "next/link";
 import { useState } from "react";
 
+import { FotoDoContato } from "@/components/kanban/FotoDoContato";
+import { QuadroDaTela } from "@/components/tela/QuadroDaTela";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { useUser } from "@/hooks/auth/AuthProvider";
-import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
 import type { Sector } from "@/hooks/team/useSectors";
@@ -18,18 +20,12 @@ import {
   LIMITE_DO_QUADRO,
   type ColunaDoQuadro,
 } from "@/lib/tarefas/quadro";
-import {
-  calcularUrgenciaDoPrazo,
-  estaEncerrada,
-  type PrioridadeDaTarefa,
-  type SituacaoDaTarefa,
-  type Tarefa,
-} from "@/lib/tarefas/tipos";
-import { Kanban, UserCircle } from "@/lib/ui/icons";
+import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
+import { estaEncerrada, type SituacaoDaTarefa, type Tarefa } from "@/lib/tarefas/tipos";
 import { cn } from "@/lib/utils";
 
-import { COR_DA_PRIORIDADE, COR_DA_SITUACAO, ESTILO_DA_URGENCIA } from "./estilo-da-prioridade";
 import { SeloDeSetor } from "./SeloDeSetor";
+import { SeloDoPrazo, useDetalheDaTarefa } from "./SeloDoPrazo";
 
 const SEM_SETOR: ReadonlyMap<string, Sector> = new Map();
 
@@ -66,6 +62,7 @@ const SEM_SETOR: ReadonlyMap<string, Sector> = new Map();
 export function QuadroDeTarefas({
   podeEditar,
   filtros,
+  mostrar,
   aoEditar,
   setores = SEM_SETOR,
 }: {
@@ -80,11 +77,13 @@ export function QuadroDeTarefas({
   setores?: ReadonlyMap<string, Sector>;
   /** Os filtros da tela (responsável e funil). A situação NÃO entra: as colunas são as situações. */
   filtros: FiltrosDeTarefa;
+  /** A busca da tela, sobre o que já veio. */
+  mostrar?: (tarefa: Tarefa) => boolean;
   aoEditar: (tarefa: Tarefa) => void;
 }) {
   const t = useT();
   const usuario = useUser();
-  const tag = useTagDeIdioma();
+  const detalhe = useDetalheDaTarefa();
   const { tarefas, carregando, falhou, recarregar, editarTarefa } = useTasks({
     ...filtros,
     limite: LIMITE_DO_QUADRO,
@@ -154,90 +153,72 @@ export function QuadroDeTarefas({
     });
   }
 
-  const rotuloDaPrioridade: Record<PrioridadeDaTarefa, string> = {
-    low: t("Baixa"),
-    medium: t("Média"),
-    high: t("Alta"),
-    urgent: t("Urgente"),
-  };
-
   const rotuloDaColuna: Record<ColunaDoQuadro, string> = {
-    pending: t("Pendente"),
+    pending: t("Ainda não começou"),
     in_progress: t("Em andamento"),
-    done: t("Concluída"),
+    done: t("Feita"),
     cancelled: t("Cancelada"),
     sem_situacao: t("Sem situação"),
   };
 
   function nomeDoResponsavel(tarefa: Tarefa): string | null {
     if (!tarefa.assigned_to) return null;
-    if (tarefa.assigned_to === usuario.id) return t("Eu");
+    if (tarefa.assigned_to === usuario.id) return t("Você");
     return nomes.get(tarefa.assigned_to) ?? null;
   }
 
   if (falhou) {
     return (
-      <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center">
-        <p className="text-sm font-medium text-destructive">
+      <QuadroDaTela>
+        <p role="alert" className="mb-3 text-error-fg">
           {t("Não foi possível carregar as tarefas.")}
         </p>
-        <button
-          type="button"
-          onClick={() => void recarregar()}
-          className="mt-3 rounded-md border px-3 py-1.5 text-xs font-medium hover:bg-muted"
-        >
-          {t("Tentar novamente")}
-        </button>
-      </div>
+        <Button variant="outline" size="sm" onClick={() => void recarregar()}>
+          {t("Tentar de novo")}
+        </Button>
+      </QuadroDaTela>
     );
   }
 
   if (carregando) {
     return (
-      <div className="flex gap-3 overflow-hidden" aria-busy>
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div
-            key={i}
-            className="h-64 w-[85vw] max-w-80 shrink-0 animate-pulse rounded-lg border bg-card lg:w-80"
-          />
+      <div role="status" aria-label={t("Carregando…")} className="grid gap-3.5 md:grid-cols-4">
+        {[1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} className="quina h-64 w-full max-md:not-first:hidden" />
         ))}
       </div>
     );
   }
 
   const colunas = colunasDoQuadro(
-    tarefas.map((tarefa) => ({ ...tarefa, status: situacaoEmVigor(tarefa) })),
+    tarefas
+      .filter((tarefa) => mostrar?.(tarefa) ?? true)
+      .map((tarefa) => ({ ...tarefa, status: situacaoEmVigor(tarefa) })),
   );
 
   return (
-    <div data-testid="tarefas-quadro" className="space-y-3">
+    <div data-testid="tarefas-quadro" className="grid gap-3">
       {cargaAtingiuOLimite(tarefas) && (
-        <p
-          role="status"
-          className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300"
-        >
-          {t("Só as primeiras tarefas aparecem aqui — use os filtros para ver as demais.")}
-          <span className="ml-2 text-muted-foreground tabular-nums">
-            {tarefas.length}/{LIMITE_DO_QUADRO}
-          </span>
+        <p role="status" className="quina-p bg-warning-bg px-4 py-3 text-warning-fg">
+          {t("Aqui estão as primeiras {n} tarefas. Use os filtros para ver as demais.").replace(
+            "{n}",
+            String(LIMITE_DO_QUADRO),
+          )}
         </p>
       )}
 
       <DragDropContext onDragEnd={aoSoltar}>
-        <div className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2">
+        <div className="flex snap-x snap-mandatory items-start gap-3.5 overflow-x-auto pb-2 max-md:-mx-4 max-md:scroll-px-4 max-md:px-4">
           {colunas.map(({ coluna, tarefas: daColuna }) => (
             <section
               key={coluna}
               data-testid={`tarefas-coluna-${coluna}`}
               data-coluna={coluna}
-              className="flex w-[85vw] max-w-80 shrink-0 snap-center flex-col rounded-lg border border-border bg-muted/20 lg:w-80"
+              className="quina w-[85vw] max-w-80 shrink-0 snap-start bg-accent-50 p-2.5 md:w-auto md:max-w-none md:min-w-[230px] md:flex-1 dark:bg-accent-soft"
             >
-              <header className="flex items-center gap-2 border-b border-border px-3 py-2.5">
-                <span className={cn("h-2 w-2 rounded-full", COR_DA_SITUACAO[coluna])} aria-hidden />
-                <h2 className="flex-1 truncate text-sm font-semibold">{rotuloDaColuna[coluna]}</h2>
-                <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
-                  {daColuna.length}
-                </span>
+              <header className="flex items-baseline justify-between gap-2 px-1.5 pt-1 pb-2">
+                <h2 className="min-w-0 truncate font-display text-[19px] font-semibold">{rotuloDaColuna[coluna]}</h2>
+                <span className="font-semibold text-text-muted tabular-nums">{daColuna.length}</span>
               </header>
 
               <Droppable droppableId={coluna} isDropDisabled={!podeEditar}>
@@ -245,105 +226,69 @@ export function QuadroDeTarefas({
                   <div
                     ref={provided.innerRef}
                     {...provided.droppableProps}
-                    className={cn(
-                      "flex min-h-24 flex-1 flex-col gap-2 p-2 transition-colors",
-                      snapshot.isDraggingOver && "bg-primary/5",
-                    )}
+                    className={cn("quina-p min-h-24", snapshot.isDraggingOver && "bg-cta-leve")}
                   >
                     {daColuna.map((tarefa, indice) => {
-                      const urgencia = calcularUrgenciaDoPrazo(tarefa);
-                      const estiloUrgencia = ESTILO_DA_URGENCIA[urgencia];
+                      const contato = tarefa.lead?.contact ?? tarefa.contact;
+                      const cliente = contato ? rotuloDoContato(contato, t) : tarefa.lead?.title;
+                      const mais = [detalhe(tarefa), nomeDoResponsavel(tarefa)].filter(Boolean).join(", ");
                       return (
-                      <Draggable
-                        key={tarefa.id}
-                        draggableId={tarefa.id}
-                        index={indice}
-                        isDragDisabled={!podeEditar}
-                      >
-                        {(arraste, estado) => (
-                          <div
-                            ref={arraste.innerRef}
-                            {...arraste.draggableProps}
-                            {...arraste.dragHandleProps}
-                            data-testid={`tarefa-no-quadro-${tarefa.id}`}
-                            className={cn(
-                              "rounded-lg border p-2.5 shadow-sm transition-shadow",
-                              estiloUrgencia.bordaCartao,
-                              estiloUrgencia.fundoCartao,
-                              estado.isDragging && "shadow-md ring-2 ring-primary/40",
-                              estaEncerrada(tarefa) && "opacity-70",
-                            )}
-                          >
-                            <button
-                              type="button"
-                              onClick={() => aoEditar(tarefa)}
-                              className="block w-full text-left"
+                        <Draggable
+                          key={tarefa.id}
+                          draggableId={tarefa.id}
+                          index={indice}
+                          isDragDisabled={!podeEditar}
+                        >
+                          {(arraste, estado) => (
+                            <div
+                              ref={arraste.innerRef}
+                              {...arraste.draggableProps}
+                              {...arraste.dragHandleProps}
+                              data-testid={`tarefa-no-quadro-${tarefa.id}`}
+                              className={cn(
+                                "quina-p mb-2 border border-border bg-surface p-3 shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
+                                estado.isDragging && "shadow-lg ring-2 ring-cta",
+                              )}
                             >
-                              <span
-                                className={cn(
-                                   "block text-sm font-medium",
-                                   estaEncerrada(tarefa) && "text-muted-foreground line-through",
-                                )}
-                              >
-                                {tarefa.title}
-                              </span>
-                            </button>
-
-                            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px]">
-                              <span
-                                className={cn(
-                                  "rounded-full px-2 py-0.5 font-medium",
-                                  COR_DA_PRIORIDADE[tarefa.priority],
-                                )}
-                              >
-                                {rotuloDaPrioridade[tarefa.priority]}
-                              </span>
-                              <span
-                                className={cn(
-                                  "flex items-center gap-1",
-                                  estiloUrgencia.textoPrazo,
-                                )}
-                              >
-                                {estiloUrgencia.icone ? (
-                                  <span aria-hidden>{estiloUrgencia.icone}</span>
-                                ) : null}
-                                {tarefa.due_date
-                                  ? new Date(tarefa.due_date).toLocaleString(tag, {
-                                      day: "2-digit",
-                                      month: "2-digit",
-                                      hour: "2-digit",
-                                      minute: "2-digit",
-                                    })
-                                  : t("Sem prazo")}
-                              </span>
-                              {nomeDoResponsavel(tarefa) ? (
-                                <span className="flex items-center gap-1 text-muted-foreground">
-                                  <UserCircle size={12} aria-hidden />
-                                  {nomeDoResponsavel(tarefa)}
-                                </span>
-                              ) : null}
-                              <SeloDeSetor setor={tarefa.setor} setores={setores} />
-                              {tarefa.lead ? (
-                                <Link
-                                  href={`/app/leads/${tarefa.lead.id}`}
-                                  title={tarefa.lead.title}
-                                  className="flex max-w-[14rem] min-w-0 items-center gap-1 text-muted-foreground hover:text-foreground hover:underline"
+                              {podeEditar ? (
+                                <button
+                                  type="button"
+                                  onClick={() => aoEditar(tarefa)}
+                                  className={cn(
+                                    "block w-full rounded-sm text-left font-semibold wrap-anywhere hover:text-cta-forte focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden max-md:min-h-11",
+                                    estaEncerrada(tarefa) && "text-text-muted",
+                                  )}
                                 >
-                                  <Kanban size={12} aria-hidden className="shrink-0" />
-                                  <span className="truncate">{tarefa.lead.title}</span>
-                                </Link>
+                                  {tarefa.title}
+                                </button>
+                              ) : (
+                                <p className="font-semibold wrap-anywhere">{tarefa.title}</p>
+                              )}
+                              {cliente ? (
+                                <p className="mt-1.5 flex items-center gap-2 text-sm" title={tarefa.lead?.title}>
+                                  {contato ? (
+                                    <FotoDoContato
+                                      contactId={tarefa.lead?.contact_id ?? tarefa.contact_id}
+                                      temFoto={false}
+                                      nome={cliente}
+                                    />
+                                  ) : null}
+                                  <span className="min-w-0 wrap-anywhere">{cliente}</span>
+                                </p>
                               ) : null}
+                              <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-text-muted">
+                                {estaEncerrada(tarefa) ? null : <SeloDoPrazo tarefa={tarefa} />}
+                                {mais}
+                                <SeloDeSetor setor={tarefa.setor} setores={setores} />
+                              </div>
                             </div>
-                          </div>
-                        )}
-                      </Draggable>
-                    );
+                          )}
+                        </Draggable>
+                      );
                     })}
                     {provided.placeholder}
                     {daColuna.length === 0 && !snapshot.isDraggingOver && (
-                      <div className="flex h-16 items-center justify-center text-[11px] text-muted-foreground">
-                        {t("vazio")}
-                      </div>
+                      <p className="px-1.5 py-6 text-center text-sm text-text-muted">{t("Nada aqui")}</p>
                     )}
                   </div>
                 )}

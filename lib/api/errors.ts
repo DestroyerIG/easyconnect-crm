@@ -48,7 +48,7 @@ export const ApiErrorCodes = {
   // Conta da empresa suspensa (spec da cobrança §4): sessão, token `dsk_` e MCP.
   // Só LGPD e cobrança passam, por `requireRole({ permiteOrgSuspensa: true })`.
   org_suspended: "org_suspended",
-  // A tela (destino do catálogo) não está no plano da empresa (ArvisX, migration
+  // A tela (destino do catálogo) não está no plano da empresa (EasyConnect, migration
   // 9802). O código que sai no fio é `fora_do_plano:<destino>` — o href do
   // catálogo, ex. `fora_do_plano:/app/ai/agents` —, montado por
   // `codigoForaDoPlano`; `details` traz `destino` e `grupo`. Dado nenhum é

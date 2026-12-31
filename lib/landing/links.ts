@@ -1,8 +1,8 @@
 /**
- * Oferta e destinos da página inicial pública (crm.arvisx.com.br) e de
+ * Oferta e destinos da página inicial pública (crm.easyconnectcg.com.br) e de
  * /agendar. Edite só aqui: a landing (`app/page.tsx`) e a página de
  * agendamento (`app/agendar/`) leem estas constantes, como o protótipo
- * aprovado lia `OFERTA` e `LINKS` (docs/arvisx/prototipo/landing/).
+ * aprovado lia `OFERTA` e `LINKS` (docs/easyconnect/prototipo/landing/).
  */
 
 /**
@@ -42,7 +42,7 @@ export const LINKS = {
    * cadastro mostra a recusa: troque este destino junto.
    *
    * É o destino de "Começar o teste grátis" (topo, hero e card de preço). Em
-   * produção resolve para https://crm.arvisx.com.br/signup. Sem plano
+   * produção resolve para https://crm.easyconnectcg.com.br/signup. Sem plano
    * cadastrado no módulo de cobrança, o cadastro não mostra plano, preço nem
    * teste: os 7 dias são contados à mão e não há cobrança automática — por
    * isso a landing não promete cobrança ao fim do teste.
@@ -66,16 +66,14 @@ export const LINKS = {
    * Messenger direto), e a página de status do callback de exclusão.
    */
   exclusaoDeDados: "/exclusao-de-dados",
-  suporte: "mailto:suporte@arvisx.com.br",
-  site: "https://arvisx.com.br/",
+  suporte: "mailto:suporte@easyconnectcg.com.br",
+  site: "https://easyconnectcg.com.br/",
 } as const;
 
 /**
  * Endereço do `src` do <iframe> que o Google Agenda dá em Compartilhar >
- * Incorporação no site (página de agendamento do time Arvisx, 30 min, Google
- * Meet). É o navegador do visitante que carrega a página do Google; o app não
- * chama esse host. O corte do topo da página do Google no desktop é o
- * `--corte-google` de `app/agendar/agendar.css`.
+ * Incorporação no site (página de agendamento). Vazio = a EasyConnect ainda não
+ * publicou a agenda dela: `/agendar` oferece o e-mail de contato no lugar dos
+ * horários. Ao preencher, os horários voltam sem mexer em mais nada.
  */
-export const AGENDA_EMBED =
-  "https://calendar.google.com/calendar/appointments/schedules/AcZssZ27QMpyozSqav5a58f-5jS65xPkOEVKXCXdj746LZIpl9A4_zh0pTgYTTHf9EdtblEJY1x9gHaq?gv=true";
+export const AGENDA_EMBED: string = "";

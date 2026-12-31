@@ -36,7 +36,7 @@ const corpoSchema = z.strictObject({
   /** CPF ou CNPJ de quem paga, com ou sem máscara. Vai direto ao provedor e NÃO é guardado (spec §2.3, LGPD). */
   documento: z.string().max(32).optional(),
   /**
-   * O plano escolhido no Assinar (ArvisX, etapa 3): com nada assinado no
+   * O plano escolhido no Assinar (EasyConnect, etapa 3): com nada assinado no
    * provedor, troca o plano da empresa para ele antes do Checkout. Só plano
    * oferecido; quem confere é `lib/cobranca/checkout.ts`.
    */

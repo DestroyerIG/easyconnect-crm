@@ -81,29 +81,21 @@ describe("quem desconta as faixas", () => {
   it("a casca e a grade do Inbox leem a variável", () => {
     const casca = readFileSync("app/app/_components/AppShell.tsx", "utf8");
     const inbox = readFileSync("components/inbox/InboxLayout.tsx", "utf8");
-    // As DUAS caixas da casca: a de fora e a coluna do conteúdo.
-    // A coluna do conteúdo é a "folha" (design Folha): além das faixas, ela
-    // desconta `--folha-vao`, o recuo e o fio da folha. A grade do Inbox também.
+    // Uma medida só na casca: a coluna do conteúdo cresce por `flex-1` com o que o menu não usou.
     expect(casca.split("min-h-[calc(100dvh-var(--faixas-de-cima,0px))]").length - 1).toBe(1);
-    expect(
-      casca.split("min-h-[calc(100dvh-var(--faixas-de-cima,0px)-var(--folha-vao,0px))]").length - 1,
-    ).toBe(1);
+    expect(casca).toMatch(/data-casca="conteudo"\s+className="[^"]*\bflex-1\b/);
     expect(inbox).toMatch(
       /h-\[calc\(100dvh-var\(--faixas-de-cima,0px\)-var\(--folha-vao,0px\)-var\(--altura-do-topo,3\.5rem\)/,
     );
   });
 
-  it("a barra de cima e a lateral grudam ABAIXO das faixas, sem passar por baixo delas", () => {
-    // As faixas são `sticky top-0 z-50`. Com o TopBar e a Sidebar também em
-    // `top-0`, rolar uma tela longa deixava a faixa por cima da busca, do sino
-    // e do topo da barra lateral. E a Sidebar com `h-dvh` cheio fazia o
-    // documento medir tela + faixa no computador.
+  it("a barra do celular e o menu grudam ABAIXO das faixas, sem passar por baixo delas", () => {
+    // As faixas são `sticky top-0 z-50`. Com o TopBar e o menu também em
+    // `top-0`, rolar uma tela longa deixava a faixa por cima da busca e do sino.
     const topo = readFileSync("components/shell/TopBar.tsx", "utf8");
-    const lateral = readFileSync("components/shell/Sidebar.tsx", "utf8");
+    const menu = readFileSync("components/shell/MenuDoTopo.tsx", "utf8");
     expect(topo).toMatch(/<header\s+className="folha-topo sticky top-\[var\(--faixas-de-cima,0px\)\] /);
-    expect(lateral).toMatch(
-      /"sticky top-\[var\(--faixas-de-cima,0px\)\] z-30 flex h-\[calc\(100dvh-var\(--faixas-de-cima,0px\)\)\] /,
-    );
+    expect(menu).toContain('"sticky top-[var(--faixas-de-cima,0px)] ');
   });
 
   it("o layout do /app envolve as faixas com ele", () => {

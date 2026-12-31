@@ -41,6 +41,8 @@ export interface ConversationCounts {
    * campo, e `undefined` some do badge em vez de virar zero.
    */
   pessoal?: number;
+  /** Com um colega (nem sem dono, nem comigo). Opcional pela mesma razão do `pessoal`. */
+  equipe?: number;
   /**
    * Quantas conversas ESPERAM gente em cada fila (#3876), por id de setor. É o
    * número que o seletor mostra ao lado do nome de cada fila. Opcional pela

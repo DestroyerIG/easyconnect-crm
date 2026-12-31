@@ -145,7 +145,7 @@ describe("PATCH /api/v1/admin/cobranca/planos/[id]", () => {
 
   it("corpo vazio ou campo desconhecido → 400", async () => {
     expect((await PATCH(...pedido({}))).status).toBe(400);
-    // ArvisX: a moeda é editável (sem assinantes) e o CHECK agora aceita USD;
+    // EasyConnect: a moeda é editável (sem assinantes) e o CHECK agora aceita USD;
     // a recusa vale para moeda fora do CHECK e para campo que o contrato não conhece.
     expect((await PATCH(...pedido({ moeda: "GBP" }))).status).toBe(400);
     expect((await PATCH(...pedido({ campo_desconhecido: true }))).status).toBe(400);

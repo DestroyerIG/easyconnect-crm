@@ -1038,7 +1038,7 @@ function Sessao({
   );
 
   return (
-    <div className="flex min-h-0 flex-col gap-3 lg:h-[calc(100dvh-var(--faixas-de-cima,0px)-7rem)]" data-testid="sessao-de-ligacao">
+    <div className="flex min-h-0 flex-col gap-3 lg:h-[calc(100dvh-var(--faixas-de-cima,0px)-var(--altura-do-topo)-7rem)]" data-testid="sessao-de-ligacao">
       <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
         <span className="flex size-11 items-center justify-center rounded-xl border border-accent/30 bg-accent-soft text-accent">
           <Phone size={22} weight="fill" aria-hidden />
@@ -1227,7 +1227,6 @@ function Sessao({
                 contactName={lead.contato_nome}
                 contactDisplayName={lead.contato_nome}
                 currentContactId={lead.contato_id}
-                usuarioId={usuario.id}
               />
             ) : (
               <div className="flex items-center gap-2 rounded-2xl border border-border bg-surface-elevated/40 px-4 py-3 text-sm text-text-muted">

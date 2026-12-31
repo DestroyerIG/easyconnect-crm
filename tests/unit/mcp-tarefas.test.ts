@@ -1,7 +1,7 @@
 /**
  * Testes unitários para as ferramentas MCP de Tarefas (`crm_tasks`).
  *
- * ArvisX: a família de tarefas do MCP é a do ArvisX (`lib/mcp/tools/tarefas.ts`):
+ * EasyConnect: a família de tarefas do MCP é a do EasyConnect (`lib/mcp/tools/tarefas.ts`):
  * concluir é `crm_complete_task` (com `result`, UPDATE condicionado e a próxima
  * ocorrência da série), `crm_update_task` não recebe `status`, a lista usa
  * `state`/`limit`/`cursor`, e recusa de negócio volta como `permitido: false`
@@ -98,13 +98,13 @@ describe("MCP Tools — Tarefas (crm_create_task, crm_list_tasks, crm_complete_t
     const catalogComplete = TOOL_CATALOG.find((t) => t.name === "crm_complete_task");
     const catalogUpdate = TOOL_CATALOG.find((t) => t.name === "crm_update_task");
 
-    // Os rótulos do ArvisX (`catalogo/acompanhamento.ts`), que descrevem estes handlers.
+    // Os rótulos do EasyConnect (`catalogo/acompanhamento.ts`), que descrevem estes handlers.
     expect(catalogCreate?.rotulo).toBe("Criar tarefa para a equipe");
     expect(catalogList?.rotulo).toBeTruthy();
     expect(catalogComplete?.rotulo).toBe("Concluir tarefa da equipe");
     expect(catalogUpdate?.rotulo).toBe("Mudar título, texto, prazo ou responsável da tarefa");
 
-    // O papel mínimo mora na definição da tool, não no catálogo. No ArvisX a
+    // O papel mínimo mora na definição da tool, não no catálogo. No EasyConnect a
     // família inteira pede `agent` — ler inclusive: a superfície é a do agente.
     const papel = (nome: string) => allTools.find((t) => t.name === nome)?.requiresRole;
     expect(papel("crm_create_task")).toBe("agent");
@@ -264,7 +264,7 @@ describe("MCP Tools — Tarefas (crm_create_task, crm_list_tasks, crm_complete_t
       const payload = capturedPayload as Record<string, unknown> | null;
       expect(payload).not.toBeNull();
       expect(payload?.organization_id).toBe(fakeOrgId);
-      // ArvisX: `created_by` é FK para pessoa e a ferramenta é a superfície do
+      // EasyConnect: `created_by` é FK para pessoa e a ferramenta é a superfície do
       // agente — a autoria fica na auditoria e na timeline, não nesta coluna.
       expect(payload?.created_by).toBeNull();
       expect(payload?.title).toBe("Auditar balancete");

@@ -87,7 +87,7 @@ export function SeletorDeIdioma() {
           size="icon"
           // ponytail: largura do ícone como MÍNIMO, não como teto — "PT-PT"
           // mede 40 px em text-xs e transbordava os 36 px do `lg:w-9`.
-          // ArvisX: `text-text` (cor do ícone no tema Órbita) junto.
+          // EasyConnect: `text-text` (cor do ícone no tema Órbita) junto.
           className="text-text w-auto min-w-11 px-1 lg:w-auto lg:min-w-9"
           disabled={salvando}
           aria-label={`${t("Idioma")}: ${emVigor.rotuloCurto} — ${emVigor.nomeNativo}`}

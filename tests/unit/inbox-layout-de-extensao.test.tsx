@@ -106,6 +106,7 @@ vi.mock("@/hooks/inbox/useClaimConversation", () => ({
   useClaimConversation: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock("@/hooks/inbox/useCloseConversation", () => ({
+  useReopenConversation: () => ({ mutate: vi.fn(), isPending: false }),
   useCloseConversation: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock("@/components/inbox/ConversationList", () => ({ ConversationList: () => null }));
@@ -178,7 +179,7 @@ function grade(): HTMLElement {
   return el;
 }
 
-// ArvisX: as faixas do Inbox seguem o protótipo "Órbita" (lib/inbox/larguras-do-inbox.ts):
+// EasyConnect: as faixas do Inbox seguem o protótipo "Órbita" (lib/inbox/larguras-do-inbox.ts):
 // 320/300 a partir do xl, no lugar das 272/296 do upstream. A prova (ficha x trilho) é a mesma.
 const trilhaDaFicha = "xl:grid-cols-[320px_1fr_300px]";
 const trilhaDoTrilho = "xl:grid-cols-[320px_1fr_2.75rem]";

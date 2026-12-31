@@ -1,757 +1,575 @@
 "use client";
 
-import { PencilSimple, Plus, Trash } from "@/lib/ui/icons";
-import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
-import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
-import { CartaoDoKit } from "@/components/ui/kit-do-prototipo";
-import {
-  ItemDaLista,
-  ListaDoKit,
-  MaisAcoesDoKit,
-  ParesDoKit,
-  VoltarPara,
-} from "@/components/crm-b2b/kit-da-ficha";
-import { telefoneLegivel } from "@/lib/channels/phone-variants";
-import { useCallback, useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Fragment, useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+
+import { FotoDoContato } from "@/components/contacts/CabecaDoContato";
+import { AdicionarPessoaComContato } from "@/components/crm-b2b/AdicionarPessoaComContato";
+import { BuscarEEscolher, mensagemDeErro, type Opcao } from "@/components/crm-b2b/BuscarEEscolher";
+import { CamposDaEmpresa, corpoDaEmpresa, formDaEmpresa } from "@/components/crm-b2b/CamposDaEmpresa";
+import { CamposDoVinculo, corpoDoVinculo, VINCULO_VAZIO, type Vinculo } from "@/components/crm-b2b/CamposDoVinculo";
+import { EditarVinculo, type VinculoEmEdicao } from "@/components/crm-b2b/EditarVinculo";
+import { SeloDoPapel } from "@/components/crm-b2b/SeloDoPapel";
+import { NewLeadDialog } from "@/components/kanban/NewLeadDialog";
+import { MaisOpcoes } from "@/components/tela/Campo";
+import { MaisDaLinha } from "@/components/tela/MaisDaLinha";
+import { DadosEmPares, QuadroDaTela } from "@/components/tela/QuadroDaTela";
+import { BOTAO_MAIS, TopoDaTela } from "@/components/tela/TopoDaTela";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { BuscarEEscolher, mensagemDeErro, type Opcao } from "@/components/crm-b2b/BuscarEEscolher";
-import { CamposDoVinculo, VINCULO_VAZIO, type Vinculo } from "@/components/crm-b2b/CamposDoVinculo";
-import { AdicionarPessoaComContato } from "@/components/crm-b2b/AdicionarPessoaComContato";
-import { EditarVinculo, type VinculoEmEdicao } from "@/components/crm-b2b/EditarVinculo";
-import { useAuth } from "@/hooks/auth/AuthProvider";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useTemPapel } from "@/hooks/auth/useTemPapel";
+import { diaSemHora, useDataEscrita } from "@/hooks/i18n/useDataEscrita";
 import { useT } from "@/hooks/i18n/useT";
-import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
-import { ItemDoMenuDaSubtela } from "@/components/shell/BarraDaSubtela";
-import { ROLE_RANK } from "@/lib/auth/types";
+import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
+import { useDefaultPipeline } from "@/hooks/pipelines/useDefaultPipeline";
+import { telefoneCurto } from "@/lib/channels/phone-variants";
+import { papelNaCompra } from "@/lib/crm-b2b/resumo-das-listas";
+import { nomeDaEmpresa } from "@/lib/kanban/empresa-no-card";
+import { formatSomaDeNegocios } from "@/lib/money";
+import { DotsThree } from "@/lib/ui/icons";
+import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
+import { cn } from "@/lib/utils";
 
-interface Props {
+const LINK =
+  "rounded-sm underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden";
+const SECAO = "font-display text-[23px] leading-[1.15] font-semibold";
+
+interface Empresa extends Record<string, unknown> {
   id: string;
+  trade_name: string | null;
+  legal_name: string | null;
+  cnpj: string | null;
+  city: string | null;
+  state: string | null;
+  industry?: string | null;
+  employees?: number | null;
+  owner_user_id?: string | null;
+  registration_status: string | null;
+  enrichment_status: string;
+  enrichment_error?: string | null;
+}
+interface VinculoDaEmpresa {
+  id: string;
+  job_title: string | null;
+  is_decision_maker: boolean | null;
+  buying_role?: string | null;
+  people: { id: string; full_name: string; email?: string | null } | null;
+}
+interface ContatoDaEmpresa {
+  id: string;
+  person_id: string | null;
+  phone_number: string | null;
+  email: string | null;
+}
+interface Negocio {
+  id: string;
+  title: string;
+  status: string;
+  value_cents: number | null;
+  currency: string | null;
+  etapa: string | null;
+  quando: string;
 }
 
-/**
- * Campos editáveis da empresa (issue #1937). O backend já aceitava PATCH desde
- * o início — o que faltava era uma ação na tela. CNPJ entra aqui porque a
- * correção de edição também cobre o formato: o handler normaliza e devolve
- * com máscara.
- */
-const CAMPOS = [
-  "legal_name",
-  "trade_name",
-  "cnpj",
-  "email",
-  "phone",
-  "street",
-  "number",
-  "complement",
-  "district",
-  "city",
-  "state",
-  "zip_code",
-] as const;
+const opcaoDePessoa = (linha: Record<string, unknown>): Opcao => ({
+  id: linha.id as string,
+  titulo: linha.full_name as string,
+  detalhe: (Array.isArray(linha.emails) ? (linha.emails as string[]).join(", ") : null) || (linha.email as string) || null,
+});
 
-type Campo = (typeof CAMPOS)[number];
-type Formulario = Record<Campo, string>;
-
-function opcaoDePessoa(linha: Record<string, unknown>): Opcao {
-  return {
-    id: linha.id as string,
-    titulo: linha.full_name as string,
-    detalhe:
-      (Array.isArray(linha.emails) ? (linha.emails as string[]).join(" · ") : null) ||
-      (linha.email as string) ||
-      null,
-  };
-}
-
-function formularioVazio(): Formulario {
-  return Object.fromEntries(CAMPOS.map((c) => [c, ""])) as Formulario;
-}
-
-function formularioDaEmpresa(empresa: Record<string, unknown>): Formulario {
-  const f = formularioVazio();
-  for (const campo of CAMPOS) {
-    const valor = empresa[campo];
-    f[campo] = typeof valor === "string" ? valor : "";
-  }
-  return f;
-}
-
-export function CompanyDetailClient({ id }: Props) {
+export function CompanyDetailClient({ id }: { id: string }) {
   const t = useT();
   const router = useRouter();
-  const { user, activeOrg } = useAuth();
-  const [data, setData] = useState<{
-    company: Record<string, unknown>;
-    people: Array<Record<string, unknown>>;
-    contacts: Array<Record<string, unknown>>;
-  } | null>(null);
-  const [enriching, setEnriching] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
-  const [form, setForm] = useState<Formulario>(formularioVazio);
-  const [saving, setSaving] = useState(false);
-  const [editError, setEditError] = useState<string | null>(null);
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  // Celular (protótipo `mobile-novo`, `#/empresas/e1`): Enriquecer e Editar em
-  // coluna, e o Excluir no "⋯" da barra da sub-tela.
-  const celular = useTelaDeCelular();
-  const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [pessoaAberto, setPessoaAberto] = useState(false);
-  const [contatoAberto, setContatoAberto] = useState(false);
+  const qc = useQueryClient();
+  const escrever = useDataEscrita();
+  const temPapel = useTemPapel();
+  // Os pisos das rotas: `agent` cria, edita e desfaz vínculo; excluir a empresa é `manager`.
+  const podeAtender = temPapel("agent");
+  const podeExcluir = temPapel("manager");
+  const equipe = useAssignableMembers(podeAtender);
+  const funil = useDefaultPipeline(podeAtender).data ?? null;
+
+  const [data, setData] = useState<{ company: Empresa; people: VinculoDaEmpresa[]; contacts: ContatoDaEmpresa[] } | null>(null);
+  const [falha, setFalha] = useState<string | null>(null);
+  const [negocios, setNegocios] = useState<Negocio[] | "falhou" | null>(null);
+  const [janela, setJanela] = useState<"editar" | "excluir" | "pessoa" | "pessoa-nova" | "negocio" | null>(null);
   const [vinculo, setVinculo] = useState<Vinculo>(VINCULO_VAZIO);
-  const [erroDasPessoas, setErroDasPessoas] = useState<string | null>(null);
   const [emEdicao, setEmEdicao] = useState<VinculoEmEdicao | null>(null);
+  const [consultando, setConsultando] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/v1/companies/${id}`);
-    const json = await res.json();
-    if (res.ok) setData(json.data);
-  }, [id]);
+    const [ficha, lista] = await Promise.all([
+      fetch(`/api/v1/companies/${id}`).catch(() => null),
+      fetch(`/api/v1/companies/${id}/negocios`).catch(() => null),
+    ]);
+    const json = await ficha?.json().catch(() => null);
+    if (ficha?.ok && json?.data) {
+      setData(json.data);
+      setFalha(null);
+    } else {
+      setFalha(json?.error?.message ?? t("Não consegui abrir esta empresa."));
+    }
+    const dosNegocios = lista?.ok ? await lista.json().catch(() => null) : null;
+    setNegocios(Array.isArray(dosNegocios?.data) ? dosNegocios.data : "falhou");
+  }, [id, t]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  async function enrich() {
-    setEnriching(true);
-    await fetch(`/api/v1/companies/${id}/enrich`, { method: "POST" });
-    setEnriching(false);
+  const fechar = () => {
+    setJanela(null);
+    setVinculo(VINCULO_VAZIO);
+  };
+
+  async function consultarCnpj() {
+    setConsultando(true);
+    const res = await fetch(`/api/v1/companies/${id}/enrich`, { method: "POST" }).catch(() => null);
+    const erro = res ? await mensagemDeErro(res, t("Não consegui consultar o CNPJ.")) : t("Não consegui consultar o CNPJ.");
+    setConsultando(false);
+    if (erro) toast.error(erro);
+    else toast.success(t("Consulta feita."));
     void load();
   }
 
-  function abrirEdicao() {
-    if (!data) return;
-    setForm(formularioDaEmpresa(data.company));
-    setEditError(null);
-    setEditOpen(true);
-  }
-
-  async function salvar() {
-    setSaving(true);
-    setEditError(null);
-    // `""` não passa pelo schema (`min(1)`): o valor vazio vira null, que o
-    // handler grava como coluna nula.
-    const body: Record<string, unknown> = {};
-    for (const campo of CAMPOS) body[campo] = form[campo] === "" ? null : form[campo];
-    const res = await fetch(`/api/v1/companies/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    const json = await res.json().catch(() => null);
-    setSaving(false);
-    if (!res.ok) {
-      const dica = json?.error?.details?.dica;
-      setEditError([json?.error?.message, dica].filter(Boolean).join(" ") || t("Não foi possível salvar."));
-      return;
-    }
-    setEditOpen(false);
-    void load();
-  }
-
-  async function excluir() {
-    setDeleting(true);
-    setDeleteError(null);
-    const res = await fetch(`/api/v1/companies/${id}`, { method: "DELETE" });
-    const json = await res.json().catch(() => null);
-    setDeleting(false);
-    if (!res.ok) {
-      // O motivo vem do servidor: 409 é vínculo que impede a exclusão, 403 é
-      // papel insuficiente. A tela não inventa frase para isso.
-      setDeleteError(json?.error?.message || t("Não foi possível excluir."));
-      return;
-    }
-    setDeleteOpen(false);
-    router.push("/app/companies");
-  }
-
-  // Mesmos degraus de app/app/contacts/[id]: `agent` para editar, `manager`
-  // para excluir — o mesmo piso de requireRole() nas rotas.
-  const podeEditar =
-    Boolean(user.is_platform_admin && !user.support) ||
-    Boolean(activeOrg && ROLE_RANK[activeOrg.role] >= ROLE_RANK.agent);
-  const podeExcluir =
-    Boolean(user.is_platform_admin && !user.support) ||
-    Boolean(activeOrg && ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager);
-
-  // Desfazer o vínculo é o DELETE company-people/:id, piso `agent` desde a
-  // migration 9740. Excluir a EMPRESA segue `manager` (podeExcluir).
-  const podeDesligarPessoa =
-    Boolean(user.is_platform_admin && !user.support) ||
-    Boolean(activeOrg && ROLE_RANK[activeOrg.role] >= ROLE_RANK.agent);
-
-  // Corrigir cargo/decisor é o PATCH company-people/:id, piso `agent`.
-  const podeEditarVinculo =
-    Boolean(user.is_platform_admin && !user.support) ||
-    Boolean(activeOrg && ROLE_RANK[activeOrg.role] >= ROLE_RANK.agent);
-
-  async function ligarPessoa(pessoa: Opcao) {
-    const res = await fetch("/api/v1/company-people", {
+  async function ligar(url: string, corpo: Record<string, unknown>) {
+    const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        company_id: id,
-        person_id: pessoa.id,
-        job_title: vinculo.job_title.trim() || null,
-        is_decision_maker: vinculo.is_decision_maker,
-      }),
+      body: JSON.stringify({ ...corpo, company_id: id, ...corpoDoVinculo(vinculo) }),
     });
-    const falha = await mensagemDeErro(res, t("Não foi possível salvar."));
-    if (!falha) {
-      setVinculo(VINCULO_VAZIO);
-      void load();
-    }
-    return falha;
-  }
-
-  /** Cadastra a pessoa já ligada a esta empresa: o POST de pessoas aceita `company_id`. */
-  async function criarPessoa(nome: string) {
-    const res = await fetch("/api/v1/people", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        full_name: nome,
-        company_id: id,
-        job_title: vinculo.job_title.trim() || null,
-        is_decision_maker: vinculo.is_decision_maker,
-      }),
-    });
-    const falha = await mensagemDeErro(res, t("Não foi possível salvar."));
-    if (!falha) {
-      setVinculo(VINCULO_VAZIO);
-      void load();
-    }
-    return falha;
+    const erro = await mensagemDeErro(res, t("Não foi possível salvar."));
+    if (!erro) void load();
+    return erro;
   }
 
   async function desligarPessoa(vinculoId: string) {
-    setErroDasPessoas(null);
-    const res = await fetch(`/api/v1/company-people/${vinculoId}`, { method: "DELETE" });
-    const falha = await mensagemDeErro(res, t("Não foi possível salvar."));
-    if (falha) setErroDasPessoas(falha);
+    const res = await fetch(`/api/v1/company-people/${vinculoId}`, { method: "DELETE" }).catch(() => null);
+    const erro = res ? await mensagemDeErro(res, t("Não foi possível salvar.")) : t("Não foi possível salvar.");
+    if (erro) toast.error(erro);
     void load();
   }
 
   if (!data) {
-    return <div className="p-6 text-muted-foreground">{t("Carregando…")}</div>;
+    return falha ? (
+      <div className="grid gap-5">
+        <TopoDaTela titulo={t("Empresa")} voltar={{ href: "/app/companies", nome: t("Empresas") }} />
+        <QuadroDaTela>
+          <p role="alert" className="mb-3 text-error-fg">
+            {falha}
+          </p>
+          <Button variant="outline" size="sm" onClick={() => void load()}>
+            {t("Tentar de novo")}
+          </Button>
+        </QuadroDaTela>
+      </div>
+    ) : (
+      <div className="grid gap-5" role="status" aria-label={t("Carregando…")}>
+        <Skeleton className="h-20 w-full max-w-md" />
+        <Skeleton className="quina h-72 w-full" />
+      </div>
+    );
   }
 
   const c = data.company;
-  const nomeDaEmpresa = (c.trade_name as string) || (c.legal_name as string) || t("Empresa");
+  const nome = nomeDaEmpresa(c) ?? c.cnpj ?? t("Empresa sem nome");
+  const texto = (campo: string) => (c[campo] as string | null) || null;
+  const abertos = Array.isArray(negocios) ? negocios.filter((n) => n.status === "open").length : 0;
+  const fechou = Array.isArray(negocios) && negocios.some((n) => n.status === "won");
 
-  // "Av. Cândido de Abreu, 470 — Centro Cívico, Curitiba/PR", como o protótipo.
-  const rua = [c.street, c.number].filter(Boolean).join(", ");
-  const cidade = [c.city, c.state].filter(Boolean).join("/");
-  const lugar = [c.district, cidade].filter(Boolean).join(", ");
-  const endereco = [rua, lugar].filter(Boolean).join(" — ");
-  const cep = c.zip_code ? `CEP ${c.zip_code as string}` : "";
+  const frase = [
+    fechou ? t("Já é cliente.") : null,
+    abertos === 1 ? t("1 negócio em aberto.") : abertos > 1 ? t("{n} negócios em aberto.").replace("{n}", String(abertos)) : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
 
-  const abertura = c.opened_at
-    ? new Date(`${c.opened_at as string}T12:00:00`).toLocaleDateString(undefined, {
-        month: "2-digit",
-        year: "numeric",
-      })
-    : "—";
-  const capital =
-    typeof c.share_capital === "number" || typeof c.share_capital === "string"
-      ? Number(c.share_capital).toLocaleString("pt-BR", {
-          style: "currency",
-          currency: "BRL",
-          maximumFractionDigits: 0,
-        })
-      : "—";
-  const situacao = c.registration_status as string | null;
+  const responsavel = equipe.data?.find((m) => m.user_id === c.owner_user_id);
+  const pessoas = c.employees
+    ? c.employees === 1
+      ? t("1 pessoa")
+      : t("{n} pessoas").replace("{n}", c.employees.toLocaleString("pt-BR"))
+    : null;
+  const receita = c.registration_status?.trim().toLowerCase();
+  const endereco = [
+    [texto("street"), texto("number")].filter(Boolean).join(", "),
+    texto("complement"),
+    texto("district"),
+    texto("zip_code") ? `CEP ${texto("zip_code")}` : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const capital = Number(c.share_capital);
 
-  // Telefones e e-mails: um item por telefone ou e-mail, com o dono embaixo.
-  const itensDeContato: Array<{
-    chave: string;
-    icone: "phone" | "mail";
-    texto: string;
-    href: string;
-    dono: string;
-  }> = [];
-  for (const p of data.people) {
-    const person = p.people as { id: string; full_name: string; email?: string } | null;
-    if (!person) continue;
-    const dela = data.contacts.filter((ct) => ct.person_id === person.id);
-    for (const ct of dela) {
-      if (ct.phone_number)
-        itensDeContato.push({
-          chave: `${ct.id as string}-tel`,
-          icone: "phone",
-          texto: telefoneLegivel(ct.phone_number as string),
-          href: `/app/contacts/${ct.id as string}`,
-          dono: person.full_name,
-        });
-      if (ct.email)
-        itensDeContato.push({
-          chave: `${ct.id as string}-mail`,
-          icone: "mail",
-          texto: ct.email as string,
-          href: `/app/contacts/${ct.id as string}`,
-          dono: person.full_name,
-        });
-    }
-    // O e-mail que está só na ficha da pessoa (ainda não é contato): leva à
-    // ficha dela, onde "Juntar ao contato" o passa para o telefone.
-    if (
-      person.email &&
-      !dela.some((ct) => String(ct.email ?? "").toLowerCase() === person.email!.toLowerCase())
-    )
-      itensDeContato.push({
-        chave: `${person.id}-ficha`,
-        icone: "mail",
-        texto: person.email,
-        href: `/app/people/${person.id}`,
-        dono: person.full_name,
-      });
-  }
+  /** O contato de quem decide, ou o de quem houver: o negócio novo já nasce com ele. */
+  const quemFala =
+    [...data.people]
+      .sort((a, b) => Number(Boolean(b.is_decision_maker)) - Number(Boolean(a.is_decision_maker)))
+      .map((p) => data.contacts.find((ct) => ct.person_id === p.people?.id))
+      .find(Boolean) ?? data.contacts[0];
 
   return (
-    // Fidelidade (`#/empresas/e1`): "‹ Empresas", cabeçalho com "Empresa ·
-    // razão social · CNPJ" e as três ações; Dados cadastrais e Enriquecimento
-    // lado a lado; Pessoas / decisores (cada vínculo com o "⋯") e Telefones e
-    // e-mails lado a lado.
-    <div className="flex flex-col gap-6">
-      <CabecalhoDaPagina
-        antes={<VoltarPara href="/app/companies" rotulo={t("Empresas")} />}
-        voltar={{ href: "/app/companies", rotulo: t("Empresas") }}
-        menuDoCelular={
-          podeExcluir ? (
-            <ItemDoMenuDaSubtela
-              perigo
-              icone="trash"
-              onClick={() => {
-                setDeleteError(null);
-                setDeleteOpen(true);
-              }}
-            >
-              {t("Excluir empresa")}
-            </ItemDoMenuDaSubtela>
-          ) : undefined
-        }
-        titulo={nomeDaEmpresa}
-        sub={[t("Empresa"), c.legal_name as string | null, c.cnpj as string | null]
-          .filter(Boolean)
-          .join(" · ")}
-        acoes={
-          celular ? undefined : <>
-            <Button variant="outline" onClick={() => void enrich()} disabled={enriching}>
-              <IconeDoMenu nome="sparkle" />
-              {enriching ? t("Enriquecendo…") : t("Enriquecer CNPJ")}
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
+      <TopoDaTela titulo={nome} frase={frase || undefined} voltar={{ href: "/app/companies", nome: t("Empresas") }}>
+        {podeAtender ? (
+          <>
+            <Button variant="outline" onClick={() => setJanela("pessoa")}>
+              {t("Adicionar pessoa")}
             </Button>
-            {podeEditar ? (
-              <Button variant="outline" onClick={abrirEdicao}>
-                <PencilSimple className="size-5" aria-hidden />
-                {t("Editar empresa")}
-              </Button>
-            ) : null}
-            {podeExcluir ? (
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setDeleteError(null);
-                  setDeleteOpen(true);
-                }}
-              >
-                <Trash className="size-5" aria-hidden />
-                {t("Excluir empresa")}
-              </Button>
-            ) : null}
+            <Button variant="outline" onClick={() => setJanela("editar")}>
+              {t("Editar")}
+            </Button>
+            {funil ? <Button onClick={() => setJanela("negocio")}>{t("Novo negócio")}</Button> : null}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" data-so-icone className={BOTAO_MAIS} aria-label={t("Mais ações da empresa")}>
+                  <DotsThree size={22} weight="bold" aria-hidden />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-[250px]">
+                <DropdownMenuItem className="min-h-11" onSelect={() => setJanela("pessoa-nova")}>
+                  {t("Cadastrar pessoa com telefone")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="min-h-11"
+                  disabled={consultando || !c.cnpj}
+                  onSelect={() => void consultarCnpj()}
+                >
+                  {t("Consultar CNPJ de novo")}
+                </DropdownMenuItem>
+                {podeExcluir ? (
+                  <DropdownMenuItem className="min-h-11 text-error-fg" onSelect={() => setJanela("excluir")}>
+                    {t("Excluir empresa")}
+                  </DropdownMenuItem>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </>
-        }
-      />
-      {celular && (
-        <div className="-mt-3 grid gap-2">
-          <Button variant="outline" className="w-full" onClick={() => void enrich()} disabled={enriching}>
-            {enriching ? t("Enriquecendo…") : t("Enriquecer CNPJ")}
-          </Button>
-          {podeEditar ? (
-            <Button variant="outline" className="w-full" onClick={abrirEdicao}>
-              {t("Editar empresa")}
-            </Button>
-          ) : null}
-        </div>
-      )}
+        ) : null}
+      </TopoDaTela>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <CartaoDoKit titulo={t("Dados cadastrais")}>
-          <ParesDoKit
-            pares={[
-              [t("Razão social"), (c.legal_name as string) || "—"],
-              [
-                t("Situação"),
-                situacao ? (
-                  <Badge variant={situacao.toUpperCase() === "ATIVA" ? "success" : "error"}>
-                    {situacao.charAt(0).toUpperCase() + situacao.slice(1).toLowerCase()}
-                  </Badge>
-                ) : (
-                  "—"
-                ),
-              ],
-              [t("Porte"), (c.company_size as string) || "—"],
-              [t("Endereço"), [endereco, cep].filter(Boolean).join(" · ") || "—"],
-            ]}
-          />
-        </CartaoDoKit>
-        <CartaoDoKit titulo={t("Enriquecimento")}>
-          <ParesDoKit
-            pares={[
-              [
-                t("Atividade"),
-                <span key="cnae" title={(c.main_cnae_code as string) || undefined}>
-                  {(c.main_cnae_description as string) || (c.main_cnae_code as string) || "—"}
-                </span>,
-              ],
-              [t("Abertura"), abertura],
-              [t("Capital social"), capital],
-            ]}
-          />
-          {/* O estado da consulta à Receita, só quando ela não terminou bem. */}
-          {c.enrichment_status === "pending" || c.enrichment_status === "processing" ? (
-            <p className="text-[13px] text-text-subtle" role="status">
-              {t("Consultando…")}
-            </p>
-          ) : c.enrichment_status === "failed" ? (
-            <p className="text-[13px] text-error-fg" role="status">
-              {t("Consulta falhou")}
-              {c.enrichment_error ? `: ${c.enrichment_error as string}` : ""}
-            </p>
-          ) : null}
-        </CartaoDoKit>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <CartaoDoKit titulo={t("Pessoas / decisores")}>
-          {erroDasPessoas ? (
-            <p className="text-sm text-destructive" role="alert">
-              {erroDasPessoas}
-            </p>
-          ) : null}
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3.5 md:gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <QuadroDaTela>
+          <h2 className={SECAO}>{t("Pessoas")}</h2>
           {data.people.length === 0 ? (
-            <p className="text-sm text-text-muted">{t("Nenhuma pessoa vinculada.")}</p>
+            <p className="py-2 text-text-muted">{t("Ninguém ligado a esta empresa ainda.")}</p>
           ) : (
-            <ListaDoKit>
+            <ul className="m-0 list-none p-0" data-testid="pessoas-da-empresa">
               {data.people.map((p) => {
-                const person = p.people as { id: string; full_name: string; email?: string } | null;
-                const nome = person?.full_name ?? "";
-                const itens = [
-                  ...(podeEditarVinculo
-                    ? [
-                        {
-                          rotulo: t("Editar vínculo"),
-                          icone: <PencilSimple className="size-4" aria-hidden />,
-                          aoEscolher: () =>
-                            setEmEdicao({
-                              id: p.id as string,
-                              nome,
-                              job_title: (p.job_title as string | null) ?? null,
-                              is_decision_maker: Boolean(p.is_decision_maker),
-                            }),
-                        },
-                      ]
-                    : []),
-                  ...(podeDesligarPessoa
-                    ? [
-                        {
-                          rotulo: t("Remover"),
-                          icone: <Trash className="size-4" aria-hidden />,
-                          perigo: true,
-                          aoEscolher: () => void desligarPessoa(p.id as string),
-                        },
-                      ]
-                    : []),
-                ];
+                const pessoa = p.people;
+                if (!pessoa) return null;
+                const dela = data.contacts.filter((ct) => ct.person_id === pessoa.id);
+                const telefones = dela.flatMap((ct) => (ct.phone_number ? [telefoneCurto(ct.phone_number)] : []));
+                const emails = [...new Set([pessoa.email, ...dela.map((ct) => ct.email)].filter(Boolean))];
+                const papel = papelNaCompra(p);
                 return (
-                  <ItemDaLista
-                    key={p.id as string}
-                    icone="user"
-                    titulo={
-                      <>
-                        {person ? (
-                          <Link className="underline underline-offset-2" href={`/app/people/${person.id}`}>
-                            {person.full_name}
-                          </Link>
-                        ) : (
-                          "—"
-                        )}
-                        {p.is_decision_maker ? (
-                          <Badge className="border-transparent bg-ouro-fundo text-ouro-texto">
-                            {t("Decisor")}
-                          </Badge>
-                        ) : null}
-                      </>
-                    }
-                    sub={(p.job_title as string) || undefined}
-                    direita={
-                      itens.length > 0 ? (
-                        <MaisAcoesDoKit rotulo={`${t("Ações de")} ${nome}`} itens={itens} />
-                      ) : null
-                    }
-                  />
+                  <li key={p.id} className="flex min-h-[60px] items-center gap-3 border-b border-border py-2.5 last:border-b-0">
+                    <FotoDoContato contato={{ id: pessoa.id, avatar_updated_at: null }} nome={pessoa.full_name} />
+                    <span className="min-w-0 flex-1">
+                      <Link href={`/app/people/${pessoa.id}`} className={`${LINK} font-semibold wrap-anywhere`}>
+                        {pessoa.full_name}
+                      </Link>
+                      <span className="block text-sm text-text-muted wrap-anywhere">
+                        {[p.job_title, ...(telefones.length > 0 ? telefones : emails.slice(0, 1))]
+                          .filter(Boolean)
+                          .map((parte, i) => (
+                            <Fragment key={i}>
+                              {i > 0 ? ", " : null}
+                              {/* O número não quebra no meio. */}
+                              <span className={cn(telefones.includes(parte!) && "whitespace-nowrap")}>{parte}</span>
+                            </Fragment>
+                          ))}
+                      </span>
+                    </span>
+                    <SeloDoPapel papel={papel} />
+                    <MaisDaLinha
+                      rotulo={t("Ações de {nome}").replace("{nome}", pessoa.full_name)}
+                      itens={
+                        podeAtender
+                          ? [
+                              {
+                                nome: t("Editar vínculo"),
+                                aoEscolher: () => setEmEdicao({ id: p.id, nome: pessoa.full_name, job_title: p.job_title, papel }),
+                              },
+                              { nome: t("Remover"), perigo: true, aoEscolher: () => void desligarPessoa(p.id) },
+                            ]
+                          : []
+                      }
+                    />
+                  </li>
                 );
               })}
-            </ListaDoKit>
+            </ul>
           )}
-          {/* Piso `agent` para ADICIONAR (migration 9370); remover o vínculo segue `manager`. */}
-          {podeEditarVinculo ? (
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" onClick={() => setPessoaAberto(true)}>
-                <Plus className="size-5" aria-hidden />
-                {t("Adicionar pessoa")}
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => setContatoAberto(true)}>
-                <Plus className="size-5" aria-hidden />
-                {t("Adicionar pessoa com contato")}
-              </Button>
-            </div>
-          ) : null}
-        </CartaoDoKit>
 
-        {/* Telefones e e-mails das pessoas da empresa, cada um com o dono
-            embaixo (issue #3198: dava para não saber de quem era o número). */}
-        <CartaoDoKit titulo={t("Telefones e e-mails")}>
-          {itensDeContato.length === 0 ? (
-            <p className="text-sm text-text-muted">
-              {t("Nenhum telefone ligado às pessoas desta empresa.")}
+          <h2 className={`${SECAO} mt-6`}>{t("Negócios")}</h2>
+          {negocios === null ? (
+            <Skeleton className="mt-2 h-14 w-full" />
+          ) : negocios === "falhou" ? (
+            <p role="alert" className="py-2 text-error-fg">
+              {t("Não consegui ler os negócios.")}
             </p>
+          ) : negocios.length === 0 ? (
+            <p className="py-2 text-text-muted">{t("Nenhum negócio com quem trabalha aqui.")}</p>
           ) : (
-            <ListaDoKit>
-              {itensDeContato.map((it) => (
-                <ItemDaLista
-                  key={it.chave}
-                  icone={it.icone}
-                  titulo={
-                    <Link href={it.href} className="hover:underline">
-                      {it.texto}
-                    </Link>
-                  }
-                  sub={`${it.dono} · ${t("da ficha da pessoa")}`}
-                />
-              ))}
-            </ListaDoKit>
+            <ul className="m-0 list-none p-0" data-testid="negocios-da-empresa">
+              {negocios.map((n) => {
+                const dia = escrever(n.quando);
+                const detalhe =
+                  n.status === "won"
+                    ? t("Ganho em {dia}")
+                    : n.status === "lost"
+                      ? t("Perdido em {dia}")
+                      : t("{etapa}, desde {dia}").replace("{etapa}", n.etapa ?? t("Em aberto"));
+                return (
+                  <li key={n.id} className="flex min-h-[60px] items-center gap-3 border-b border-border py-2.5 last:border-b-0">
+                    <span className="min-w-0 flex-1">
+                      <Link href={`/app/leads/${n.id}`} className={`${LINK} font-semibold wrap-anywhere`}>
+                        {n.title}
+                      </Link>
+                      <span className="block text-sm text-text-muted">{detalhe.replace("{dia}", dia)}</span>
+                    </span>
+                    {n.value_cents ? (
+                      <span className="flex-none tabular-nums">
+                        {formatSomaDeNegocios([{ cents: n.value_cents, currency: n.currency ?? "BRL" }])}
+                      </span>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
           )}
-        </CartaoDoKit>
+        </QuadroDaTela>
+
+        <QuadroDaTela calmo titulo={t("Dados da empresa")}>
+          <DadosEmPares
+            pares={[
+              [t("Cidade"), [c.city, c.state].filter(Boolean).join(", ")],
+              [t("Setor"), c.industry],
+              [t("Porte"), pessoas],
+              [
+                t("Responsável"),
+                responsavel ? rotuloDoMembro(responsavel, t) : c.owner_user_id && equipe.isSuccess ? t("Saiu da equipe ou só lê") : null,
+              ],
+              ["CNPJ", c.cnpj],
+              [t("Telefone"), texto("phone")],
+              [t("E-mail"), texto("email")],
+            ]}
+          />
+          {!c.cnpj ? null : consultando || c.enrichment_status === "pending" || c.enrichment_status === "processing" ? (
+            <p className="mt-3 text-sm text-text-muted" role="status">
+              {t("Consultando o CNPJ…")}
+            </p>
+          ) : c.enrichment_status === "failed" ? (
+            <p className="mt-3 text-sm text-error-fg" role="status">
+              {t("A consulta do CNPJ falhou.")} {c.enrichment_error}
+            </p>
+          ) : null}
+          <div className="mt-3">
+            <MaisOpcoes nome={t("O que está na Receita")} testId="dados-da-receita">
+              <DadosEmPares
+                pares={[
+                  [t("Razão social"), c.legal_name],
+                  [t("Situação"), receita ? receita.charAt(0).toUpperCase() + receita.slice(1) : null],
+                  [t("Atividade"), texto("main_cnae_description") ?? texto("main_cnae_code")],
+                  [t("Porte na Receita"), texto("company_size")],
+                  [t("Abertura"), texto("opened_at") ? escrever(diaSemHora(texto("opened_at")!)) : null],
+                  [t("Capital social"), capital > 0 ? formatSomaDeNegocios([{ cents: Math.round(capital * 100), currency: "BRL" }]) : null],
+                  [t("Endereço"), endereco],
+                ]}
+              />
+            </MaisOpcoes>
+          </div>
+        </QuadroDaTela>
       </div>
 
       <BuscarEEscolher
-        aberto={pessoaAberto}
-        onAbertoChange={(a) => {
-          setPessoaAberto(a);
-          if (!a) setVinculo(VINCULO_VAZIO);
-        }}
-        titulo={t("Adicionar pessoa")}
+        aberto={janela === "pessoa"}
+        onAbertoChange={(a) => !a && fechar()}
+        titulo={t("Adicionar pessoa à empresa")}
+        frase={t("Escolha uma pessoa ou crie uma nova.")}
         endpoint="/api/v1/people"
         mapear={opcaoDePessoa}
-        ocultar={data.people
-          .map((p) => (p.people as { id: string } | null)?.id)
-          .filter((x): x is string => Boolean(x))}
+        ocultar={data.people.flatMap((p) => p.people?.id ?? [])}
         placeholder={t("Buscar pessoa por nome ou e-mail")}
         rotuloConfirmar={t("Adicionar")}
-        onConfirmar={ligarPessoa}
-        criarNovo={{ rotulo: t("Criar nova pessoa"), acao: criarPessoa }}
+        onConfirmar={(p) => ligar("/api/v1/company-people", { person_id: p.id })}
+        criarNovo={{ rotulo: t("Criar nova pessoa"), acao: (novo) => ligar("/api/v1/people", { full_name: novo }) }}
       >
         <CamposDoVinculo valor={vinculo} onChange={setVinculo} />
       </BuscarEEscolher>
 
       <AdicionarPessoaComContato
         empresaId={id}
-        aberto={contatoAberto}
-        onAbertoChange={setContatoAberto}
+        aberto={janela === "pessoa-nova"}
+        onAbertoChange={(a) => !a && fechar()}
         onSalvo={() => void load()}
       />
 
       <EditarVinculo
-        key={emEdicao ? `vinculo|${emEdicao.id}` : "vinculo-fechado"}
+        key={emEdicao?.id ?? "fechado"}
         vinculo={emEdicao}
         onFechar={() => setEmEdicao(null)}
         onSalvo={() => void load()}
       />
 
-      <Dialog
-        open={editOpen}
-        onOpenChange={(aberto) => {
-          setEditOpen(aberto);
-          if (!aberto) setEditError(null);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("Editar empresa")}</DialogTitle>
-          </DialogHeader>
-          <div className="grid max-h-[60vh] gap-3 overflow-y-auto py-2 pr-1">
-            <div className="grid gap-1.5">
-              <Label>{t("Razão social")}</Label>
-              <Input
-                value={form.legal_name}
-                maxLength={500}
-                onChange={(e) => setForm({ ...form, legal_name: e.target.value })}
-              />
-            </div>
-            <div className="grid gap-1.5">
-              <Label>{t("Nome fantasia")}</Label>
-              <Input
-                value={form.trade_name}
-                maxLength={500}
-                onChange={(e) => setForm({ ...form, trade_name: e.target.value })}
-              />
-            </div>
-            <div className="grid gap-1.5">
-              <Label>CNPJ</Label>
-              <Input
-                value={form.cnpj}
-                placeholder="00.000.000/0000-00"
-                maxLength={32}
-                onChange={(e) => setForm({ ...form, cnpj: e.target.value })}
-              />
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="grid gap-1.5">
-                <Label>{t("E-mail")}</Label>
-                <Input
-                  type="email"
-                  value={form.email}
-                  maxLength={254}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                />
-              </div>
-              <div className="grid gap-1.5">
-                <Label>{t("Telefone")}</Label>
-                <Input
-                  value={form.phone}
-                  maxLength={40}
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                />
-              </div>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
-              <div className="grid gap-1.5">
-                <Label>{t("Rua")}</Label>
-                <Input
-                  value={form.street}
-                  maxLength={300}
-                  onChange={(e) => setForm({ ...form, street: e.target.value })}
-                />
-              </div>
-              <div className="grid gap-1.5">
-                <Label>{t("Número")}</Label>
-                <Input
-                  value={form.number}
-                  maxLength={40}
-                  onChange={(e) => setForm({ ...form, number: e.target.value })}
-                />
-              </div>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="grid gap-1.5">
-                <Label>{t("Complemento")}</Label>
-                <Input
-                  value={form.complement}
-                  maxLength={120}
-                  onChange={(e) => setForm({ ...form, complement: e.target.value })}
-                />
-              </div>
-              <div className="grid gap-1.5">
-                <Label>{t("Bairro")}</Label>
-                <Input
-                  value={form.district}
-                  maxLength={120}
-                  onChange={(e) => setForm({ ...form, district: e.target.value })}
-                />
-              </div>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-[1fr_5rem_9rem]">
-              <div className="grid gap-1.5">
-                <Label>{t("Cidade")}</Label>
-                <Input
-                  value={form.city}
-                  maxLength={120}
-                  onChange={(e) => setForm({ ...form, city: e.target.value })}
-                />
-              </div>
-              <div className="grid gap-1.5">
-                <Label>UF</Label>
-                <Input
-                  value={form.state}
-                  maxLength={2}
-                  onChange={(e) => setForm({ ...form, state: e.target.value })}
-                />
-              </div>
-              <div className="grid gap-1.5">
-                <Label>CEP</Label>
-                <Input
-                  value={form.zip_code}
-                  maxLength={16}
-                  onChange={(e) => setForm({ ...form, zip_code: e.target.value })}
-                />
-              </div>
-            </div>
-            {editError ? (
-              <p className="text-sm text-destructive" role="alert">
-                {editError}
-              </p>
-            ) : null}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditOpen(false)}>
-              {t("Cancelar")}
-            </Button>
-            <Button onClick={() => void salvar()} disabled={saving}>
-              {saving ? t("Salvando…") : t("Salvar")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog
-        open={deleteOpen}
-        onOpenChange={(aberto) => {
-          setDeleteOpen(aberto);
-          if (!aberto) setDeleteError(null);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("Excluir empresa")}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3 py-2 text-sm">
-            <p>
-              {t(
-                "A exclusão apaga o cadastro da empresa. Se houver pessoas vinculadas, a exclusão é recusada e a tela mostra o motivo; nada é apagado.",
-              )}
-            </p>
-            <p className="font-medium">
-              {(c.legal_name as string) || (c.trade_name as string) || t("Empresa")}
-              {c.cnpj ? ` — ${c.cnpj as string}` : ""}
-            </p>
-            {deleteError ? (
-              <p className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-destructive" role="alert">
-                {deleteError}
-              </p>
-            ) : null}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteOpen(false)}>
-              {t("Cancelar")}
-            </Button>
-            <Button variant="destructive" onClick={() => void excluir()} disabled={deleting}>
-              {deleting ? t("Excluindo…") : t("Excluir")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {janela === "editar" ? <EditarEmpresa empresa={c} id={id} aoFechar={fechar} aoSalvar={() => void load()} /> : null}
+      {janela === "excluir" ? (
+        <ExcluirEmpresa id={id} nome={nome} cnpj={c.cnpj} aoFechar={fechar} aoExcluir={() => router.push("/app/companies")} />
+      ) : null}
+      {funil ? (
+        <NewLeadDialog
+          open={janela === "negocio"}
+          onOpenChange={(a) => !a && fechar()}
+          pipelineId={funil.pipeline.id}
+          stages={funil.stages}
+          settings={funil.pipeline.settings}
+          contactId={quemFala?.id}
+          onCreated={() => {
+            void qc.invalidateQueries({ queryKey: ["contact", quemFala?.id] });
+            void load();
+          }}
+        />
+      ) : null}
     </div>
+  );
+}
+
+function EditarEmpresa({
+  id,
+  empresa,
+  aoFechar,
+  aoSalvar,
+}: {
+  id: string;
+  empresa: Empresa;
+  aoFechar: () => void;
+  aoSalvar: () => void;
+}) {
+  const t = useT();
+  const [form, setForm] = useState(() => formDaEmpresa(empresa));
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  async function salvar() {
+    setSalvando(true);
+    setErro(null);
+    const res = await fetch(`/api/v1/companies/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(corpoDaEmpresa(form)),
+    }).catch(() => null);
+    const json = await res?.json().catch(() => null);
+    setSalvando(false);
+    if (!res?.ok) {
+      setErro([json?.error?.message, json?.error?.details?.dica].filter(Boolean).join(" ") || t("Não foi possível salvar."));
+      return;
+    }
+    aoFechar();
+    aoSalvar();
+  }
+
+  return (
+    <Dialog open onOpenChange={(a) => !a && !salvando && aoFechar()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("Editar empresa")}</DialogTitle>
+        </DialogHeader>
+        <CamposDaEmpresa prefixo="editar-empresa" valor={form} onChange={setForm} />
+        {erro ? (
+          <p className="text-error-fg" role="alert">
+            {erro}
+          </p>
+        ) : null}
+        <DialogFooter>
+          <Button variant="outline" onClick={aoFechar}>
+            {t("Cancelar")}
+          </Button>
+          <Button onClick={() => void salvar()} disabled={salvando}>
+            {salvando ? t("Salvando…") : t("Salvar")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ExcluirEmpresa({
+  id,
+  nome,
+  cnpj,
+  aoFechar,
+  aoExcluir,
+}: {
+  id: string;
+  nome: string;
+  cnpj: string | null;
+  aoFechar: () => void;
+  aoExcluir: () => void;
+}) {
+  const t = useT();
+  const [excluindo, setExcluindo] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  async function excluir() {
+    setExcluindo(true);
+    setErro(null);
+    // O motivo vem do servidor: 409 é vínculo que impede, 403 é papel insuficiente.
+    const res = await fetch(`/api/v1/companies/${id}`, { method: "DELETE" }).catch(() => null);
+    const falha = res ? await mensagemDeErro(res, t("Não foi possível excluir.")) : t("Não foi possível excluir.");
+    setExcluindo(false);
+    if (falha) {
+      setErro(falha);
+      return;
+    }
+    aoFechar();
+    aoExcluir();
+  }
+
+  return (
+    <Dialog open onOpenChange={(a) => !a && !excluindo && aoFechar()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("Excluir {nome}?").replace("{nome}", nome)}</DialogTitle>
+          <DialogDescription>
+            {t("O cadastro da empresa sai e não dá para desfazer. Se houver pessoas ligadas a ela, nada é apagado.")}
+          </DialogDescription>
+        </DialogHeader>
+        {cnpj ? <p>CNPJ {cnpj}</p> : null}
+        {erro ? (
+          <p
+            className="quina-p bg-[#ffe3dc] px-4 py-3 font-semibold text-[#a3240d] dark:bg-[#4d202c] dark:text-[#ffb09e]"
+            role="alert"
+          >
+            {erro}
+          </p>
+        ) : null}
+        <DialogFooter>
+          <Button variant="outline" onClick={aoFechar}>
+            {t("Cancelar")}
+          </Button>
+          <Button variant="destructive" onClick={() => void excluir()} disabled={excluindo}>
+            {excluindo ? t("Excluindo…") : t("Excluir empresa")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

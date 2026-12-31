@@ -174,6 +174,7 @@ const SITES: { arquivo: string; fronteira: string; papel?: "gerador" | "validado
   // seed acabou de inserir, `n` é o índice inteiro da fala e a extensão sai de uma
   // lista de duas. Nenhum texto de fora entra na chave.
   { arquivo: "scripts/seed-fotos.ts", fronteira: "storage.chave-de-objeto" },
+  { arquivo: "scripts/aplicar-marca-easyconnect.ts", fronteira: "storage.chave-de-objeto" },
   // Spec 25 R4: a imagem que o agente manda por `imagem_url` é baixada pelo CRM e gravada em
   // `${tenant}/${conversa}/externa-<16 hex do conteúdo>.jpg|png|webp`. Os dois ids vêm do turno
   // e são conferidos como segmento simples (sem `/`, `\`, `.` nem `..`) antes de montar a chave;

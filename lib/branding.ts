@@ -16,7 +16,7 @@
  * runtime em vez de lida do bundle.
  */
 
-export const DEFAULT_APP_NAME = "ArvisX CRM";
+export const DEFAULT_APP_NAME = "EasyConnect CRM";
 
 /**
  * O que só a marca do PRODUTO mostra fora do app — no e-mail, que abre na caixa
@@ -24,9 +24,9 @@ export const DEFAULT_APP_NAME = "ArvisX CRM";
  * recebe nada daqui (`marcaEhADoProduto` decide): o logo, o site e o suporte
  * dela são dela.
  */
-export const LOGO_DO_PRODUTO_SOBRE_ESCURO_URL = "https://crm.arvisx.com.br/marca/arvisx-crm-escuro.png";
-export const SITE_DO_PRODUTO = "https://arvisx.com.br";
-export const SUPORTE_DO_PRODUTO = "suporte@arvisx.com.br";
+export const LOGO_DO_PRODUTO_SOBRE_ESCURO_URL = "https://crm.easyconnectcg.com.br/marca/easyconnect-crm-escuro.png";
+export const SITE_DO_PRODUTO = "https://easyconnectcg.com.br";
+export const SUPORTE_DO_PRODUTO = "suporte@easyconnectcg.com.br";
 
 export type Branding = {
   /** Nome exibido na interface e nos títulos de página. */
@@ -118,7 +118,7 @@ export function marcaEhADoProduto(marca: Pick<Branding, "name" | "logoUrl">): bo
 }
 
 /**
- * "Arvisx CRM", "ARVISX  CRM" e "ArvisX CRM" são a mesma marca escrita de
+ * "EasyConnect CRM", "EASYCONNECT  CRM" e "EasyConnect CRM" são a mesma marca escrita de
  * jeitos diferentes: quem configurou o nome do produto com outra caixa não
  * quis uma marca própria, e sem isto o logo do produto sumia da barra e do
  * login (medido na instalação do Easypanel em 03/11/2026).
@@ -143,8 +143,8 @@ export function enderecoDoPedidoDeEstrela(quem: {
   marcaDaInstalacao: Pick<Branding, "name" | "logoUrl">;
   marcaDaOrganizacao: Pick<Branding, "name" | "logoUrl">;
 }): string | null {
-  // ArvisX: o pedido de estrela do upstream fica DESLIGADO. O repositório que ele
-  // pede é o do DeskcommCRM, e a regra da ArvisX (d5b7391e84, "instalação sem
+  // EasyConnect: o pedido de estrela do upstream fica DESLIGADO. O repositório que ele
+  // pede é o do DeskcommCRM, e a regra da EasyConnect (d5b7391e84, "instalação sem
   // upstream por padrão") não deixa link do upstream em código que executa. Sem
   // endereço, /onboarding/done e a tela de Atualização não mostram o pedido.
   void quem;

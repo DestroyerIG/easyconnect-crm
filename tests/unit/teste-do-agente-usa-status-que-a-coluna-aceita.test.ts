@@ -36,7 +36,7 @@ function statusAceitosPelaColuna(): string[] {
 
 function statusEscritosPelaRota(): string[] {
   // O fechamento do run mora no serviço que a rota e o Vix compartilham
-  // (`executarTesteDaVersao`, ArvisX) e no módulo do upstream que a rota usa
+  // (`executarTesteDaVersao`, EasyConnect) e no módulo do upstream que a rota usa
   // (`teste-da-versao.ts`). Os dois são lidos: status gravado em qualquer um
   // deles tem de caber no CHECK.
   const rota = ["executar-teste-da-versao.ts", "teste-da-versao.ts"]

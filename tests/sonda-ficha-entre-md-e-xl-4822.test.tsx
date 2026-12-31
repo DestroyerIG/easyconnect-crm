@@ -302,7 +302,7 @@ describe("gaveta da ficha — a porta da faixa do meio abre a MESMA ficha (#4822
     // ficado inalcançável entre 768 e 1279px.
     await waitFor(() => expect(within(gaveta).getByTestId("inbox-contato")).toBeTruthy());
     await waitFor(() => expect(within(gaveta).getByTestId("inbox-followup")).toBeTruthy());
-    expect(within(gaveta).getByText("Follow-up")).toBeTruthy();
+    expect(within(gaveta).getByText("Retomada")).toBeTruthy();
   });
 
   // Desde o `.chat__head` do protótipo `mobile-novo` (23/12/2026) a barra

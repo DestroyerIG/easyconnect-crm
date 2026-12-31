@@ -43,6 +43,6 @@ export default async function LeadAbertoDoContatoPage({
     .limit(1)
     .maybeSingle();
 
-  if (lead?.pipeline_id) redirect(`/app/pipelines/${lead.pipeline_id}?lead=${lead.id}`);
+  if (lead?.pipeline_id) redirect(`/app/leads/${lead.id}/pagina`);
   redirect(`/app/contacts/${id}`);
 }

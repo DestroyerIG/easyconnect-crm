@@ -6,13 +6,13 @@
  * um plano, ele fica errado no dia em que a vitrine muda — e mudou: Essencial,
  * Standard e Premium saíram em 27/11/2026, e a interface continuou dizendo
  * "Os agentes de IA estão no Standard e no Premium." para quem assina Start,
- * Growth ou Scale (limpeza de 22/12/2026, `docs/arvisx/PLANOS.md`).
+ * Growth ou Scale (limpeza de 22/12/2026, `docs/easyconnect/PLANOS.md`).
  *
  * O que esta cerca reprova: o nome de um plano, passado ou atual, usado COMO
  * NOME DE PLANO ("plano Premium", "no Standard", "o Essencial, o Standard ou o
  * Premium", "(Premium)", "Standard" sozinho num texto) em qualquer arquivo de
  * código do produto — interface, i18n, servidor e comentários. Comentário entra
- * de propósito: o comentário "ArvisX: o Essencial" foi o que manteve viva a
+ * de propósito: o comentário "EasyConnect: o Essencial" foi o que manteve viva a
  * ideia de que existe um plano sem IA no código.
  *
  * O que fica de fora, e por quê:
@@ -92,7 +92,7 @@ describe("cerca: nome de plano não se escreve no código do produto", () => {
       "Agentes de IA estão nos planos Standard e Premium.",
       "A Equipe de IA pronta está no plano Premium: SDR",
       "Assinar o Essencial, o Standard ou o Premium:",
-      "// Plano sem IA (ArvisX: o Essencial): o quadro sai DIRETO",
+      "// Plano sem IA (EasyConnect: o Essencial): o quadro sai DIRETO",
       "// Equipe de IA pronta (Premium): o questionário salvo",
       '<SelectItem value="standard">Standard</SelectItem>',
       "Los agentes de IA están en los planes Standard y Premium.",

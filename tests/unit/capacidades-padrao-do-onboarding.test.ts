@@ -66,7 +66,7 @@ describe("capacidades padrão do onboarding", () => {
     // tem de ser exatamente o que o pacote diz hoje, não o que ele dizia quando
     // isto foi escrito.
     const doPacote = CATALOGO.filter(
-      // `manual` (ArvisX): aparece no pacote, mas o interruptor não a liga.
+      // `manual` (EasyConnect): aparece no pacote, mas o interruptor não a liga.
       (c) => c.pacotes.includes(PACOTE_PADRAO_DO_ONBOARDING) && c.risco !== "critico" && c.manual !== true,
     ).map((c) => c.name);
     expect([...IDS].sort()).toEqual([...doPacote].sort());

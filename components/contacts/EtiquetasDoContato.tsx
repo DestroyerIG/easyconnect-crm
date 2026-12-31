@@ -336,11 +336,11 @@ export function EtiquetasDoContato({
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-1">
+      <div className="flex flex-wrap gap-1 empty:hidden">
         {value.length === 0 ? (
-          <span className="text-xs text-muted-foreground">
-            {textoVazio ?? t("Nenhuma etiqueta neste contato.")}
-          </span>
+          textoVazio === "" ? null : (
+            <span className="text-sm text-text-muted">{textoVazio ?? t("Nenhuma etiqueta neste contato.")}</span>
+          )
         ) : (
           value.map((tag) => (
             <Fragment key={tag}>

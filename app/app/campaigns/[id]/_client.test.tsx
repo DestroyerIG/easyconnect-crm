@@ -310,7 +310,7 @@ describe("campaign delivery metrics", () => {
   });
 });
 
-// ArvisX: no protótipo `#/campanhas/c1` Iniciar envio, Retomar e Cancelar moram no menu "⋯"
+// EasyConnect: no protótipo `#/campanhas/c1` Iniciar envio, Retomar e Cancelar moram no menu "⋯"
 // ("Ações da campanha") e a confirmação é um modal pequeno (AlertDialog). Os dois casos do
 // upstream seguem a mesma intenção, lendo o item do menu e o botão do modal.
 function abrirAcoesDaCampanha() {

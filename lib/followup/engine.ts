@@ -280,7 +280,7 @@ export interface AdminClient {
   planoIncluiIa?(orgId: string): Promise<boolean>;
   /**
    * Este fluxo é a régua da Equipe de IA pronta de uma empresa cujo plano não a
-   * libera? (ArvisX, 9808.) Ausente = a pergunta não é feita.
+   * libera? (EasyConnect, 9808.) Ausente = a pergunta não é feita.
    */
   fluxoDaEquipeForaDoPlano?(orgId: string, pointerId: string): Promise<boolean>;
   /**

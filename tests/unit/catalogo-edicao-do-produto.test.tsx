@@ -193,7 +193,7 @@ describe("refreshing the catalog while a product is being edited", () => {
 
   function openEditor() {
     const { rerender } = tela([original]);
-    // ArvisX: Editar mora no "⋯" da linha (rodada de fidelidade).
+    // EasyConnect: Editar mora no "⋯" da linha (rodada de fidelidade).
     editarPeloMenu("IP15");
     return (updated: Produto) => rerender(productList([updated]));
   }
@@ -246,7 +246,7 @@ describe("stock quantities in product forms", () => {
 
   it("keeps the editor open after a fractional quantity and accepts an explicit zero", async () => {
     tela([tracked]);
-    // ArvisX: no visual Órbita o Editar mora no "⋯" da linha (`editarPeloMenu`).
+    // EasyConnect: no visual Órbita o Editar mora no "⋯" da linha (`editarPeloMenu`).
     editarPeloMenu("IP15");
     const input = screen.getByTestId("edicao-quantidade");
     fireEvent.change(input, { target: { value: "1,5" } });

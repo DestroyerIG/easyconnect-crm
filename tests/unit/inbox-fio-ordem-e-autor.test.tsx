@@ -275,7 +275,7 @@ describe("o fio da conversa aberta", () => {
 
     // O balão desenha o autor a partir da linha que está no cache.
     render(<MessageBubble message={balao as unknown as Message} viewerUserId={AUTOR.id} />);
-    expect(screen.getByText("Atendente · Andreia")).toBeInTheDocument();
+    expect(screen.getByText(/^Andreia/)).toBeInTheDocument();
   });
 
   it("quem enviou é o próprio leitor: o nome sai da sessão, não de invenção", async () => {

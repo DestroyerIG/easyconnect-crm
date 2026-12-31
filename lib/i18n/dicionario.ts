@@ -54,6 +54,18 @@ import { TEXTOS_TABELA_DE_VALORES } from "./tabela-de-valores";
 import { TEXTOS_DO_MOTOR_GRAVADO } from "./motor-gravado";
 import { TEXTOS_AVISOS_DA_CENTRAL } from "./avisos-da-central";
 import { TEXTOS_JANELA_DO_CHAT } from "./janela-do-chat";
+import { TEXTOS_AGENDA_TELA } from "./agenda-tela";
+import { TEXTOS_CONTATOS } from "./contatos";
+import { TEXTOS_EMPRESAS } from "./empresas";
+import { TEXTOS_FUNIL } from "./funil";
+import { TEXTOS_JANELAS_DO_NEGOCIO } from "./janelas-do-negocio";
+import { TEXTOS_TAREFAS } from "./tarefas";
+import { TEXTOS_PROPOSTAS } from "./propostas";
+import { TEXTOS_CAMPANHAS } from "./campanhas";
+import { TEXTOS_PROSPECCAO } from "./prospeccao";
+import { TEXTOS_CATALOGO_DE_VENDAS } from "./catalogo-de-vendas";
+import { TEXTOS_IMPORTACOES } from "./importacoes";
+import { TEXTOS_CONVERSAS } from "./conversas";
 import { TEXTOS_BUSCA_DE_FERRAMENTAS } from "./busca-de-ferramentas";
 import { TEXTOS_MIDIA_DO_PASSO_DO_FOLLOWUP } from "./midia-do-passo-do-followup";
 import { TEXTOS_VETOS_DA_PREVIA } from "./vetos-da-previa";
@@ -67,6 +79,43 @@ import { TEXTOS_VIX_FICHA_E_CARTOES } from "./vix-ficha-e-cartoes";
 type Traducoes = Record<string, Partial<Record<Exclude<Idioma, "pt-BR">, string>>>;
 
 export const DICIONARIO: Traducoes = {
+  // Tela Hoje e menu do topo.
+  "Quem espera resposta, o que a IA pede para decidir, a agenda e a meta do mês.": { es: "Quién espera respuesta, qué pide decidir la IA, la agenda y la meta del mes." },
+  Duas: { es: "Dos" },
+  Três: { es: "Tres" },
+  Quatro: { es: "Cuatro" },
+  Cinco: { es: "Cinco" },
+  Seis: { es: "Seis" },
+  Sete: { es: "Siete" },
+  Oito: { es: "Ocho" },
+  Nove: { es: "Nueve" },
+  Dez: { es: "Diez" },
+  "Ninguém está esperando resposta.": { es: "Nadie está esperando respuesta." },
+  "Uma pessoa espera por você.": { es: "Una persona te espera." },
+  "{n} pessoas esperam por você.": { es: "{n} personas te esperan." },
+  "Respostas da IA": { es: "Respuestas de la IA" },
+  "Respostas da equipe": { es: "Respuestas del equipo" },
+  "Esperando resposta": { es: "Esperando respuesta" },
+  "O dia até agora": { es: "El día hasta ahora" },
+  "A seguir": { es: "A continuación" },
+  Agora: { es: "Ahora" },
+  "Não deu para ler as respostas de hoje. Atualize a página.": { es: "No se pudieron leer las respuestas de hoy. Actualiza la página." },
+  "Esperando você": { es: "Te esperan" },
+  "Quando um cliente precisar de uma pessoa, ele aparece aqui com o tempo de espera.": { es: "Cuando un cliente necesite a una persona, aparecerá aquí con el tiempo de espera." },
+  "Agenda de hoje": { es: "Agenda de hoy" },
+  "Não deu para ler a agenda de hoje. Atualize a página.": { es: "No se pudo leer la agenda de hoy. Actualiza la página." },
+  "Nenhum horário marcado para hoje.": { es: "No hay citas para hoy." },
+  "Mais {n} na agenda.": { es: "{n} más en la agenda." },
+  "Não deu para ler a meta do mês. Atualize a página.": { es: "No se pudo leer la meta del mes. Actualiza la página." },
+  "Este mês ainda não tem meta de vendas.": { es: "Este mes todavía no tiene meta de ventas." },
+  "Meta batida.": { es: "Meta alcanzada." },
+  venda: { es: "venta" },
+  "A IA pede sua decisão": { es: "La IA pide tu decisión" },
+  "Ver as {n} sugestões": { es: "Ver las {n} sugerencias" },
+  "Não deu para ler as sugestões da IA. Atualize a página.": { es: "No se pudieron leer las sugerencias de la IA. Actualiza la página." },
+  "Ir para a tela inicial": { es: "Ir a la pantalla inicial" },
+  Tudo: { es: "Todo" },
+  Ajustes: { es: "Ajustes" },
   "A cadência já está ativa.": { es: "La cadencia ya está activa." },
   "Mostrando": { es: "Mostrando" },
   "Seções da cadência": { es: "Secciones de la cadencia" },
@@ -344,6 +393,18 @@ export const DICIONARIO: Traducoes = {
   ...TEXTOS_AVISOS_DA_CENTRAL,
   // O chat no site fala o idioma da organização (a janela que o visitante abre).
   ...TEXTOS_JANELA_DO_CHAT,
+  ...TEXTOS_AGENDA_TELA,
+  ...TEXTOS_CONTATOS,
+  ...TEXTOS_EMPRESAS,
+  ...TEXTOS_FUNIL,
+  ...TEXTOS_JANELAS_DO_NEGOCIO,
+  ...TEXTOS_TAREFAS,
+  ...TEXTOS_PROPOSTAS,
+  ...TEXTOS_CAMPANHAS,
+  ...TEXTOS_PROSPECCAO,
+  ...TEXTOS_CATALOGO_DE_VENDAS,
+  ...TEXTOS_IMPORTACOES,
+  ...TEXTOS_CONVERSAS,
   // #484, caminho 3: o "procurou e não achou" do agente — aviso da Central e bloco do painel.
   ...TEXTOS_BUSCA_DE_FERRAMENTAS,
   // #2975: os vetos da prévia do modo assistido — família, frase e causa curta.
@@ -3142,7 +3203,6 @@ export const DICIONARIO: Traducoes = {
   Transferir: { es: "Transferir" },
   Lembrar: { es: "Recordar" },
   Fechar: { es: "Cerrar" },
-  "Devolver ao automático": { es: "Devolver al automático" },
 
   // ─── Inbox: caixa bloqueada até assumir (#3012) ───
   "Assuma esta conversa para responder.": { es: "Asume esta conversación para responder." },
@@ -4427,8 +4487,8 @@ export const DICIONARIO: Traducoes = {
   "Um de cada vez por cliente": { es: "Una a la vez por cliente" },
   "Só atender em horário de funcionamento": { es: "Atender solo en horario de funcionamiento" },
   "Continuar a conversa assim que a equipe devolver ao automático": { es: "Continuar la conversación en cuanto el equipo la devuelva al automático" },
-  "Quando alguém da equipe atende, manda a última mensagem (um orçamento, por exemplo) e clica em Devolver ao automático, o agente continua dali na hora, sem esperar o cliente escrever. Ele não fala se o cliente já respondeu, se a conversa tem um follow-up em andamento ou se o contato está marcado para atendimento humano.": {
-    es: "Cuando alguien del equipo atiende, envía el último mensaje (un presupuesto, por ejemplo) y hace clic en Devolver al automático, el agente continúa desde ahí al instante, sin esperar a que el cliente escriba. No habla si el cliente ya respondió, si la conversación tiene un seguimiento en curso o si el contacto está marcado para atención humana.",
+  "Quando alguém da equipe atende, manda a última mensagem (um orçamento, por exemplo) e clica em Devolver para a IA, o agente continua dali na hora, sem esperar o cliente escrever. Ele não fala se o cliente já respondeu, se a conversa tem um follow-up em andamento ou se o contato está marcado para atendimento humano.": {
+    es: "Cuando alguien del equipo atiende, envía el último mensaje (un presupuesto, por ejemplo) y hace clic en Devolver a la IA, el agente continúa desde ahí al instante, sin esperar a que el cliente escriba. No habla si el cliente ya respondió, si la conversación tiene un seguimiento en curso o si el contacto está marcado para atención humana.",
   },
   "Abrir um turno quando o cliente reagir à última mensagem do agente": {
     es: "Abrir un turno cuando el cliente reaccione al último mensaje del agente",
@@ -6246,8 +6306,8 @@ export const DICIONARIO: Traducoes = {
   "Aprovar e ignorar viram registro — os dois. Quando você decidir a primeira, ela fica aqui.": {
     es: "Tanto aprobar como ignorar dejan un registro. Cuando tomes la primera decisión, aparecerá aquí.",
   },
-  "As conversas em andamento vão para a fila de atendimento humano — ninguém fica sem resposta, mas alguém precisa responder. Cada uma volta ao automático pelo botão \"Devolver ao automático\" no cabeçalho dela.": {
-    es: "Las conversaciones en curso pasan a la fila de atención humana. Nadie se queda sin respuesta, pero alguien tiene que responder. Cada una vuelve al modo automático con el botón \"Devolver al automático\" de su encabezado.",
+  "As conversas em andamento vão para a fila de atendimento humano — ninguém fica sem resposta, mas alguém precisa responder. Cada uma volta ao automático pelo botão \"Devolver para a IA\" no cabeçalho dela.": {
+    es: "Las conversaciones en curso pasan a la fila de atención humana. Nadie se queda sin respuesta, pero alguien tiene que responder. Cada una vuelve al modo automático con el botón \"Devolver a la IA\" de su encabezado.",
   },
   "Assuntos mais procurados": { es: "Temas más buscados" },
   Até: { es: "Hasta" },
@@ -11590,7 +11650,7 @@ export const DICIONARIO: Traducoes = {
   "Este contato está com a equipe. Ao fechar, o que acontece?": {
     es: "Este contacto está con el equipo. Al cerrar, ¿qué pasa?",
   },
-  "Devolver ao automático ao fechar": { es: "Devolver al automático al cerrar" },
+  "Devolver para a IA ao fechar": { es: "Devolver a la IA al cerrar" },
   "A IA volta a atender este cliente na próxima mensagem dele. Se o contato estiver marcado como sempre atendimento humano, ele continua com a equipe.": {
     es: "La IA vuelve a atender a este cliente en su próximo mensaje. Si el contacto está marcado como siempre atención humana, sigue con el equipo.",
   },
@@ -11601,8 +11661,8 @@ export const DICIONARIO: Traducoes = {
   "Conversa encerrada. A IA não voltou neste contato: ele está marcado como sempre atendimento humano, e a marca continua mandando. Para a IA atender, remova a marca na ficha do contato.": {
     es: "Conversación cerrada. La IA no volvió en este contacto: está marcado como siempre atención humana, y la marca sigue mandando. Para que la IA lo atienda, quita la marca en la ficha del contacto.",
   },
-  "Conversa encerrada, mas não consegui devolver o atendimento ao automático — a trava continua. Use Devolver ao automático na conversa para tentar de novo.": {
-    es: "Conversación cerrada, pero no pude devolver la atención al automático: el bloqueo continúa. Usa Devolver al automático en la conversación para intentarlo de nuevo.",
+  "Conversa encerrada, mas não consegui devolver o atendimento ao automático — a trava continua. Use Devolver para a IA na conversa para tentar de novo.": {
+    es: "Conversación cerrada, pero no pude devolver la atención al automático: el bloqueo continúa. Usa Devolver a la IA en la conversación para intentarlo de nuevo.",
   },
   "Conversa encerrada. A IA não voltou neste contato: a conversa é de outro atendente, e só um gerente pode devolvê-la ao automático.": {
     es: "Conversación cerrada. La IA no volvió en este contacto: la conversación es de otro atendente, y solo un gerente puede devolverla al automático.",
@@ -11617,7 +11677,7 @@ export const DICIONARIO: Traducoes = {
   "Conversa encerrada. A IA não voltou neste contato: ele recusou o atendimento por IA, e a próxima mensagem dele espera a equipe.": {
     es: "Conversación cerrada. La IA no volvió en este contacto: rechazó la atención por IA, y su próximo mensaje espera al equipo.",
   },
-  // A recusa do botão "Devolver ao automático" (#3436). Ela é escrita na ROTA,
+  // A recusa do botão "Devolver para a IA" (#3436). Ela é escrita na ROTA,
   // e o guarda de espanhol varre o AST das TELAS — sem esta linha, quem usa a
   // interface em espanhol lê a recusa em português.
   "Esta conversa é de outro atendente. Peça a um gerente ou assuma a conversa.": {
@@ -11991,8 +12051,8 @@ export const DICIONARIO: Traducoes = {
   "Resposta pausada: a conversa está com a equipe": {
     es: "Respuesta en pausa: la conversación está con el equipo",
   },
-  "O atendimento automático está pausado porque a conversa foi passada para a equipe. Use “Devolver ao automático” para a IA voltar a responder.": {
-    es: "La atención automática está en pausa porque la conversación se pasó al equipo. Usa “Devolver al automático” para que la IA vuelva a responder.",
+  "O atendimento automático está pausado porque a conversa foi passada para a equipe. Use “Devolver para a IA” para a IA voltar a responder.": {
+    es: "La atención automática está en pausa porque la conversación se pasó al equipo. Usa “Devolver a la IA” para que la IA vuelva a responder.",
   },
 
   // ─── Inbox: gaps achados na varredura completa (ambas as aspas) ───
@@ -14328,7 +14388,7 @@ export const DICIONARIO: Traducoes = {
     es: "Confirmamos tu cuenta, pero hubo un error al preparar tu entorno. Intenta entrar de nuevo en unos instantes.",
   },
   "Esqueci minha senha": { es: "Olvidé mi contraseña" },
-  "O CRM da ArvisX": { es: "El CRM de ArvisX" },
+  "O CRM da EasyConnect": { es: "El CRM de EasyConnect" },
   "O WhatsApp chega.": { es: "El WhatsApp llega." },
   "LGPD e RGPD": { es: "LGPD y RGPD" },
   "Cada empresa fica isolada das outras, com registro de ações.": { es: "Cada empresa queda aislada de las demás, con registro de acciones." },
@@ -15689,7 +15749,7 @@ export const DICIONARIO: Traducoes = {
   "Sempre atendimento humano": { es: "Siempre atención humana" },
   "Marcar como sempre humano": { es: "Marcar como siempre atención humana" },
   "Marcar este contato como sempre humano?": { es: "¿Marcar este contacto como siempre atención humana?" },
-  "A IA deixa de responder este contato para sempre: a devolução automática e o botão de devolver ao automático passam a recusar, e a marca só sai por aqui. A conversa atual continua com a equipe.": { es: "La IA deja de responder a este contacto para siempre: la devolución automática y el botón de devolver al automático pasan a rechazar, y la marca solo se quita desde aquí. La conversación actual sigue con el equipo." },
+  "A IA deixa de responder este contato para sempre: a devolução automática e o botão “Devolver para a IA” passam a recusar, e a marca só sai por aqui. A conversa atual continua com a equipe.": { es: "La IA deja de responder a este contacto para siempre: la devolución automática y el botón “Devolver a la IA” pasan a rechazar, y la marca solo se quita desde aquí. La conversación actual sigue con el equipo." },
   "Remover marca de humano": { es: "Quitar marca de humano" },
   "Removendo...": { es: "Quitando..." },
   "Este contato está marcado como sempre atendimento humano. Para a IA voltar a atendê-lo, remova a marca na ficha do contato.": { es: "Este contacto está marcado como siempre atención humana. Para que la IA vuelva a atenderlo, quita la marca en la ficha del contacto." },
@@ -22207,7 +22267,7 @@ export const DICIONARIO: Traducoes = {
     {
       es: "Activado, CUALQUIER mensaje enviado desde el WhatsApp del celular pausa la IA en esta conversación hasta que alguien envíe #on — la pausa no vence sola. #off pausa sin necesidad de responder al cliente. Desactivado, #on y #off son texto normal, y responder desde el celular pausa la IA solo por un tiempo.",
     },
-  "Atenção: o comando é digitado no chat do cliente e pode aparecer para ele. Vale por conversa, e a pausa só termina com #on ou pelo botão “devolver ao automático”.":
+  "Atenção: o comando é digitado no chat do cliente e pode aparecer para ele. Vale por conversa, e a pausa só termina com #on ou pelo botão “Devolver para a IA”.":
     {
       es: "Atención: el comando se escribe en el chat del cliente y puede aparecer para él. Vale por conversación, y la pausa solo termina con #on o con el botón “devolver al automático”.",
     },
@@ -23099,24 +23159,24 @@ export const DICIONARIO: Traducoes = {
   // ─── Cobrança do revendedor — teto de IA (PR 3a) ───
   "O uso de IA do plano chegou a 80%": { es: "El uso de IA del plan llegó al 80%" },
   // Tarefa 8, parte 1: a IA incluída no plano (franquia, ciclo, aviso e bloqueio).
-  "Para a IA voltar: fale com a ArvisX para contratar um pacote extra, ou cadastre uma chave de IA própria em IA › Credenciais.": { es: "Para que la IA vuelva: habla con ArvisX para contratar un paquete extra, o registra una clave de IA propia en IA › Credenciales." },
+  "Para a IA voltar: fale com a EasyConnect para contratar um pacote extra, ou cadastre uma chave de IA própria em IA › Credenciais.": { es: "Para que la IA vuelva: habla con EasyConnect para contratar un paquete extra, o registra una clave de IA propia en IA › Credenciales." },
   "O plano desta empresa não tem limite de uso de IA configurado, e por isso a IA incluída não foi liberada.": { es: "El plan de esta empresa no tiene un límite de uso de IA configurado, y por eso la IA incluida no fue habilitada." },
   "A IA incluída no plano acabou neste ciclo. As conversas novas vão para a equipe.": { es: "La IA incluida en el plan se agotó en este ciclo. Las conversaciones nuevas pasan al equipo." },
-  "A IA incluída no plano está perto do fim neste ciclo. Ao chegar ao limite, a IA para e as conversas passam para a equipe. Para continuar: fale com a ArvisX para contratar um pacote extra, ou cadastre uma chave de IA própria em IA › Credenciais.": { es: "La IA incluida en el plan está por agotarse en este ciclo. Al llegar al límite, la IA se detiene y las conversaciones pasan al equipo. Para continuar: habla con ArvisX para contratar un paquete extra, o registra una clave de IA propia en IA › Credenciales." },
+  "A IA incluída no plano está perto do fim neste ciclo. Ao chegar ao limite, a IA para e as conversas passam para a equipe. Para continuar: fale com a EasyConnect para contratar um pacote extra, ou cadastre uma chave de IA própria em IA › Credenciais.": { es: "La IA incluida en el plan está por agotarse en este ciclo. Al llegar al límite, la IA se detiene y las conversaciones pasan al equipo. Para continuar: habla con EasyConnect para contratar un paquete extra, o registra una clave de IA propia en IA › Credenciales." },
   "IA incluída no plano": { es: "IA incluida en el plan" },
   "Conversas com IA neste ciclo": { es: "Conversaciones con IA en este ciclo" },
   "Uso de IA incluído já consumido": { es: "Uso de IA incluido ya consumido" },
   "Conta cada contato atendido por um agente com a IA do plano. Quem usa a própria chave de IA não gasta a franquia.": { es: "Cuenta cada contacto atendido por un agente con la IA del plan. Quien usa su propia clave de IA no gasta la franquicia." },
   "O ciclo acompanha a sua assinatura e renova em": { es: "El ciclo sigue tu suscripción y se renueva el" },
   "O ciclo é o mês e renova em": { es: "El ciclo es el mes y se renueva el" },
-  "Ao chegar ao limite, a IA para e as conversas passam para a equipe. Para continuar: fale com a ArvisX para contratar um pacote extra, ou cadastre uma chave de IA própria em IA › Credenciais.": { es: "Al llegar al límite, la IA se detiene y las conversaciones pasan al equipo. Para continuar: habla con ArvisX para contratar un paquete extra, o registra una clave de IA propia en IA › Credenciales." },
+  "Ao chegar ao limite, a IA para e as conversas passam para a equipe. Para continuar: fale com a EasyConnect para contratar um pacote extra, ou cadastre uma chave de IA própria em IA › Credenciais.": { es: "Al llegar al límite, la IA se detiene y las conversaciones pasan al equipo. Para continuar: habla con EasyConnect para contratar un paquete extra, o registra una clave de IA propia en IA › Credenciales." },
   "Neste ciclo a empresa já usou {usadas} de {total} conversas com IA incluídas no plano.": { es: "En este ciclo la empresa ya usó {usadas} de {total} conversaciones con IA incluidas en el plan." },
   "Neste ciclo a empresa já usou {pct}% do uso de IA incluído no plano.": { es: "En este ciclo la empresa ya usó el {pct}% del uso de IA incluido en el plan." },
   "A IA incluída no plano não está liberada": { es: "La IA incluida en el plan no está habilitada" },
   "IA do plano indisponível — assumir a conversa": { es: "IA del plan no disponible — tomar la conversación" },
-  "O plano desta empresa não tem limite de uso de IA configurado, e por isso a IA incluída não foi liberada. A IA parou de responder e as conversas foram para a equipe. Para a IA voltar: fale com a ArvisX para contratar um pacote extra, ou cadastre uma chave de IA própria em IA › Credenciais.": { es: "El plan de esta empresa no tiene un límite de uso de IA configurado, y por eso la IA incluida no fue habilitada. La IA dejó de responder y las conversaciones pasaron al equipo. Para que la IA vuelva: habla con ArvisX para contratar un paquete extra, o registra una clave de IA propia en IA › Credenciales." },
-  "O uso de IA incluído no plano acabou neste ciclo. A IA parou de responder e as conversas foram para a equipe. Para a IA voltar: fale com a ArvisX para contratar um pacote extra, ou cadastre uma chave de IA própria em IA › Credenciais.": { es: "El uso de IA incluido en el plan se agotó en este ciclo. La IA dejó de responder y las conversaciones pasaron al equipo. Para que la IA vuelva: habla con ArvisX para contratar un paquete extra, o registra una clave de IA propia en IA › Credenciales." },
-  "As conversas com IA incluídas no plano acabaram neste ciclo. Quem já estava sendo atendido pela IA continua; as conversas novas foram para a equipe. Para a IA voltar: fale com a ArvisX para contratar um pacote extra, ou cadastre uma chave de IA própria em IA › Credenciais.": { es: "Las conversaciones con IA incluidas en el plan se agotaron en este ciclo. Quien ya estaba siendo atendido por la IA continúa; las conversaciones nuevas pasaron al equipo. Para que la IA vuelva: habla con ArvisX para contratar un paquete extra, o registra una clave de IA propia en IA › Credenciales." },
+  "O plano desta empresa não tem limite de uso de IA configurado, e por isso a IA incluída não foi liberada. A IA parou de responder e as conversas foram para a equipe. Para a IA voltar: fale com a EasyConnect para contratar um pacote extra, ou cadastre uma chave de IA própria em IA › Credenciais.": { es: "El plan de esta empresa no tiene un límite de uso de IA configurado, y por eso la IA incluida no fue habilitada. La IA dejó de responder y las conversaciones pasaron al equipo. Para que la IA vuelva: habla con EasyConnect para contratar un paquete extra, o registra una clave de IA propia en IA › Credenciales." },
+  "O uso de IA incluído no plano acabou neste ciclo. A IA parou de responder e as conversas foram para a equipe. Para a IA voltar: fale com a EasyConnect para contratar um pacote extra, ou cadastre uma chave de IA própria em IA › Credenciais.": { es: "El uso de IA incluido en el plan se agotó en este ciclo. La IA dejó de responder y las conversaciones pasaron al equipo. Para que la IA vuelva: habla con EasyConnect para contratar un paquete extra, o registra una clave de IA propia en IA › Credenciales." },
+  "As conversas com IA incluídas no plano acabaram neste ciclo. Quem já estava sendo atendido pela IA continua; as conversas novas foram para a equipe. Para a IA voltar: fale com a EasyConnect para contratar um pacote extra, ou cadastre uma chave de IA própria em IA › Credenciais.": { es: "Las conversaciones con IA incluidas en el plan se agotaron en este ciclo. Quien ya estaba siendo atendido por la IA continúa; las conversaciones nuevas pasaron al equipo. Para que la IA vuelva: habla con EasyConnect para contratar un paquete extra, o registra una clave de IA propia en IA › Credenciales." },
   "Neste mês a empresa já usou US$ {gasto} de US$ {teto} incluídos no plano. Ao chegar ao limite, as conversas passam para a equipe. Para aumentar, troque de plano em Plano e cobrança.": { es: "Este mes la empresa ya usó US$ {gasto} de US$ {teto} incluidos en el plan. Al llegar al límite, las conversaciones pasan al equipo. Para aumentarlo, cambia de plan en Plan y facturación." },
   // ─── Cobrança do revendedor — menu e limites (PR 3a) ───
   "Plano e cobrança": { es: "Plan y facturación" },
@@ -25088,7 +25148,7 @@ export const DICIONARIO: Traducoes = {
   "O caminho para cada tarefa, e onde ir quando algo não sai como esperado.": {
     es: "El camino para cada tarea, y adónde ir cuando algo no sale como se espera.",
   },
-  // ArvisX: a porta do treinamento do cliente no catálogo e no hub da Ajuda.
+  // EasyConnect: a porta do treinamento do cliente no catálogo e no hub da Ajuda.
   // O conteúdo do treinamento é só em português; o espanhol cobre a porta.
   "Guia de uso": {
     es: "Guía de uso",
@@ -25542,7 +25602,7 @@ export const DICIONARIO: Traducoes = {
   "Não foi possível ler a conexão.": { es: "No fue posible leer la conexión." },
   "Não foi possível desconectar. Tente de novo.": { es: "No fue posible desconectar. Inténtalo de nuevo." },
   "Não foi possível ler as conexões.": { es: "No fue posible leer las conexiones." },
-  // ArvisX — telas do plano (migration 9802)
+  // EasyConnect — telas do plano (migration 9802)
   "Esta função não está no plano da sua empresa.": { es: "Esta función no está en el plan de tu empresa." },
   "Isso não está no seu plano": { es: "Esto no está en tu plan" },
   "A tela {tela} não faz parte do plano da sua empresa.": { es: "La pantalla {tela} no forma parte del plan de tu empresa." },
@@ -25554,7 +25614,7 @@ export const DICIONARIO: Traducoes = {
   "Telas liberadas no plano": { es: "Pantallas incluidas en el plan" },
   "O que a empresa deste plano pode usar. Perfil, segurança, equipe, plano e cobrança, Guia de uso, Ajuda e a página do Vix valem em todo plano. Tela fora do plano some do menu e é recusada no servidor; nada é apagado.": { es: "Lo que puede usar la empresa de este plan. Perfil, seguridad, equipo, plan y facturación, Guía de uso, Ayuda y la página de Vix valen en todos los planes. La pantalla fuera del plan desaparece del menú y el servidor la rechaza; no se borra nada." },
   "Personalizada ({n} áreas)": { es: "Personalizada ({n} áreas)" },
-  // ArvisX — teste de 7 dias e escolha do plano no Assinar (etapa 3)
+  // EasyConnect — teste de 7 dias e escolha do plano no Assinar (etapa 3)
   "Você começa com {n} dias de teste grátis. O plano você escolhe depois, em Plano e cobrança.": { es: "Empiezas con {n} días de prueba gratis. El plan lo eliges después, en Plan y facturación." },
   "Este plano não está disponível. Recarregue a página e escolha outro.": { es: "Este plan no está disponible. Recarga la página y elige otro." },
   "O plano atual é só o teste grátis. Escolha um dos planos para assinar.": { es: "El plan actual es solo la prueba gratis. Elige uno de los planes para suscribirte." },
@@ -25611,17 +25671,17 @@ export const DICIONARIO: Traducoes = {
   "Recebemos sua assinatura. Nossa equipe entrará em contato para começar o desenvolvimento dos seus 4 agentes.": { es: "Recibimos tu suscripción. Nuestro equipo se pondrá en contacto para empezar el desarrollo de tus 4 agentes." },
   "Seu plano inclui os 4 agentes de IA feitos sob medida pela nossa equipe.": { es: "Tu plan incluye los 4 agentes de IA hechos a medida por nuestro equipo." },
   // Quem cuida dos agentes de IA (tarefa 3 dos planos): as frases de lib/cobranca/quem-cuida-dos-agentes.ts.
-  // Revisto em 12/11/2026: o Equipe Completa saiu da oferta e os Agentes Arvisx são serviço à parte.
+  // Revisto em 12/11/2026: o Equipe Completa saiu da oferta e os Agentes EasyConnect são serviço à parte.
   // Revisto em 25/11/2026 (Tarefa 8): IA incluída em todos os planos, com franquia; chave própria opcional. Espanhol sem revisão jurídica.
   "Quem cuida dos agentes de IA": { es: "Quién se ocupa de los agentes de IA" },
   "Todos os planos": { es: "Todos los planes" },
   "Chave própria (opcional)": { es: "Clave propia (opcional)" },
-  "Agentes Arvisx (à parte)": { es: "Agentes Arvisx (aparte)" },
+  "Agentes EasyConnect (à parte)": { es: "Agentes EasyConnect (aparte)" },
   "A IA vem incluída, com uma franquia mensal de conversas com IA, e você é responsável pela gestão e pela configuração dos seus agentes de IA dentro da plataforma: cadastra o conhecimento do seu negócio, define os fluxos e acompanha os resultados.": { es: "La IA viene incluida, con una franquicia mensual de conversaciones con IA, y tú eres responsable de la gestión y de la configuración de tus agentes de IA dentro de la plataforma: registras el conocimiento de tu negocio, defines los flujos y sigues los resultados." },
   "Se preferir, a sua empresa cadastra a própria chave de IA. Com ela, o consumo é cobrado pelo seu provedor de IA e não gasta a franquia do plano.": { es: "Si lo prefieres, tu empresa registra su propia clave de IA. Con ella, el consumo lo cobra tu proveedor de IA y no gasta la franquicia del plan." },
-  "Em qualquer plano, quem quiser agentes de IA desenvolvidos pela Arvisx contrata o serviço à parte, depois de uma reunião: a equipe entende a sua operação, envia a proposta e desenvolve os agentes sob medida, conectados à sua operação.": { es: "En cualquier plan, quien quiera agentes de IA desarrollados por Arvisx contrata el servicio aparte, después de una reunión: el equipo entiende tu operación, envía la propuesta y desarrolla los agentes a medida, conectados a tu operación." },
+  "Em qualquer plano, quem quiser agentes de IA desenvolvidos pela EasyConnect contrata o serviço à parte, depois de uma reunião: a equipe entende a sua operação, envia a proposta e desenvolve os agentes sob medida, conectados à sua operação.": { es: "En cualquier plan, quien quiera agentes de IA desarrollados por EasyConnect contrata el servicio aparte, después de una reunión: el equipo entiende tu operación, envía la propuesta y desarrolla los agentes a medida, conectados a tu operación." },
   "Quando a franquia do mês acaba, a IA para e as conversas seguem com a sua equipe, até o próximo ciclo ou até você cadastrar a própria chave.": { es: "Cuando se acaba la franquicia del mes, la IA se detiene y las conversaciones siguen con tu equipo, hasta el próximo ciclo o hasta que registres tu propia clave." },
-  "Ao sair do Equipe Completa, o desenvolvimento de soluções personalizadas pela Arvisx deixa de valer para novos pedidos.": { es: "Al salir del Equipe Completa, el desarrollo de soluciones personalizadas por Arvisx deja de valer para nuevos pedidos." },
+  "Ao sair do Equipe Completa, o desenvolvimento de soluções personalizadas pela EasyConnect deixa de valer para novos pedidos.": { es: "Al salir del Equipe Completa, el desarrollo de soluciones personalizadas por EasyConnect deja de valer para nuevos pedidos." },
   // IVA pela Stripe Tax (tarefa 2 dos planos).
   "+ IVA": { es: "+ IVA" },
   "Cobrar IVA pela Stripe Tax": { es: "Cobrar el IVA con Stripe Tax" },
@@ -25644,7 +25704,7 @@ export const DICIONARIO: Traducoes = {
   "Conta Stripe real.": { es: "Cuenta Stripe real." },
   "Nenhum plano ativo para sincronizar.": { es: "Ningún plan activo para sincronizar." },
   "criado": { es: "creado" },
-  // Roteiro guiado dentro do CRM (ArvisX, `ONBOARDING_GUIADO`) — o painel do
+  // Roteiro guiado dentro do CRM (EasyConnect, `ONBOARDING_GUIADO`) — o painel do
   // guia e o quadro do passo. Os títulos e as explicações de cada passo são os
   // do wizard e já estão acima.
   "Guia de montagem": { es: "Guía de montaje" },
@@ -26205,7 +26265,6 @@ export const DICIONARIO: Traducoes = {
   "Abra o agente": { es: "Abra el agente" },
   "Clique em Publicar": { es: "Haga clic en Publicar" },
   "Importe uma planilha ou deixe chegar pelas conversas": { es: "Importe una planilla o deje que lleguen por las conversaciones" },
-  "Clique em Importar CSV": { es: "Haga clic en Importar CSV" },
   "Escolha a planilha e confira as colunas": { es: "Elija la planilla y revise las columnas" },
   "Preços, endereço, perguntas frequentes": { es: "Precios, dirección, preguntas frecuentes" },
   "Clique em Adicionar material": { es: "Haga clic en Agregar material" },
@@ -26480,7 +26539,7 @@ export const DICIONARIO: Traducoes = {
     es: "Si no fuiste tú quien lo pidió, ignora este correo — tu contraseña sigue siendo la misma.",
   },
   "Ou copie e cole este link no navegador:": { es: "O copia y pega este enlace en el navegador:" },
-  // A casca do ArvisX (`estrutura.ts`): etiqueta, preheader e nota de cada molde.
+  // A casca do EasyConnect (`estrutura.ts`): etiqueta, preheader e nota de cada molde.
   "O botão não funciona? Copie e cole este endereço no navegador:": {
     es: "¿El botón no funciona? Copia y pega esta dirección en el navegador:",
   },
@@ -28460,7 +28519,7 @@ export const DICIONARIO: Traducoes = {
   "Aceite do risco salvo.": { es: "Aceptación del riesgo guardada." },
   "Salvar aceite do risco": { es: "Guardar aceptación del riesgo" },
   "Parar sem responder quando o cliente mandar áudio": { es: "Detenerse sin responder cuando el cliente envíe un audio" },
-  "Ao chegar um áudio, o agente não envia nenhuma mensagem e a conversa fica para a equipe. Para a IA voltar, clique em Devolver ao automático.": { es: "Cuando llega un audio, el agente no envía ningún mensaje y la conversación queda para el equipo. Para que la IA vuelva, haz clic en Devolver al automático." },
+  "Ao chegar um áudio, o agente não envia nenhuma mensagem e a conversa fica para a equipe. Para a IA voltar, clique em Devolver para a IA.": { es: "Cuando llega un audio, el agente no envía ningún mensaje y la conversación queda para el equipo. Para que la IA vuelva, haz clic en Devolver a la IA." },
   // Horário do agente por dia da semana (#6313).
   "Início e fim valem para os dias sem horário próprio abaixo.": {
     es: "Inicio y fin valen para los días sin horario propio aquí abajo.",

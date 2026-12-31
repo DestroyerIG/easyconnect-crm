@@ -158,6 +158,12 @@ function montar(funisComDatas?: FunilComDatas[]) {
   );
 }
 
+/** "Datas dos negócios" vive no menu "…" e abre uma janela. */
+async function abrirDatas() {
+  await userEvent.click(screen.getByTestId("mais-acoes-da-agenda"));
+  await userEvent.click(await screen.findByTestId("agenda-datas-dos-negocios"));
+}
+
 beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ data: {} }) })));
 });
@@ -170,25 +176,20 @@ describe("Agenda — a camada 'Datas dos negócios' desligada não muda a tela",
     expect(screen.getByTestId("grade-da-agenda")).toBeTruthy();
   });
 
-  it("desligada é igual a não existir: tirando o interruptor, o HTML bate byte a byte", () => {
+  it("desligada é igual a não existir: a tela bate byte a byte, e a janela só tem o interruptor", async () => {
     const semCamada = montar().container.innerHTML;
+    cleanup();
     const { container } = montar(FUNIS);
-
-    const bloco = container.querySelector('[data-testid="camada-datas-dos-negocios"]');
-    expect(bloco).toBeTruthy();
-    // Desligada, o bloco é SÓ o interruptor: nenhum item, nenhum seletor.
-    expect(bloco!.querySelector('[data-testid="camada-datas-itens"]')).toBeNull();
-    expect(bloco!.querySelector('[data-testid="camada-datas-campo"]')).toBeNull();
-    expect(bloco!.querySelectorAll('[data-testid^="camada-datas-dia-"]')).toHaveLength(0);
-    expect(bloco!.textContent?.trim()).toBe("Datas dos negócios");
-
-    // O CONTROLE, na letra: o resto da tela é idêntico ao de antes da entrega.
-    const semBloco = container.cloneNode(true) as HTMLElement;
-    semBloco.querySelector('[data-testid="camada-datas-dos-negocios"]')!.remove();
-    // Os ids que o React gera (`useId`, ex.: o menu do Configurar da área)
-    // mudam de uma montagem para outra; não são a tela, então saem da conta.
+    // Os ids do React variam por montagem; são a única diferença tolerada.
     const semIds = (html: string) => html.replace(/_r_[a-z0-9]+_/g, "_r_");
-    expect(semIds(semBloco.innerHTML)).toBe(semIds(semCamada));
+    expect(semIds(container.innerHTML)).toBe(semIds(semCamada));
+
+    await abrirDatas();
+    const bloco = screen.getByTestId("camada-datas-dos-negocios");
+    expect(bloco.querySelector('[data-testid="camada-datas-itens"]')).toBeNull();
+    expect(bloco.querySelector('[data-testid="camada-datas-campo"]')).toBeNull();
+    expect(bloco.querySelectorAll('[data-testid^="camada-datas-dia-"]')).toHaveLength(0);
+    expect(bloco.textContent?.trim()).toBe("Datas dos negócios");
   });
 
   it("desligada não faz busca nenhuma — nem para saber se há o que mostrar", () => {
@@ -223,6 +224,7 @@ describe("Agenda — a janela da camada em qualquer fuso de navegador", () => {
         expect(screen.getByTestId("coluna-dia-2026-03-08")).toBeTruthy();
         expect(screen.getByTestId("coluna-dia-2026-03-14")).toBeTruthy();
 
+        await abrirDatas();
         await userEvent.click(screen.getByTestId("camada-datas-alternar"));
         await userEvent.click(screen.getByRole("combobox", { name: "Campo de data do negócio" }));
         await userEvent.click(await screen.findByRole("option", { name: "Embarque" }));

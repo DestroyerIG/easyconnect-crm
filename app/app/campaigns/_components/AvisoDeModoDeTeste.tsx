@@ -14,6 +14,7 @@
  */
 import Link from "next/link";
 
+import { AVISO } from "@/components/campanhas/aviso";
 import { useT } from "@/hooks/i18n/useT";
 
 export function AvisoDeModoDeTeste({
@@ -39,7 +40,7 @@ export function AvisoDeModoDeTeste({
     <p
       role="status"
       data-testid="aviso-modo-de-teste"
-      className="rounded-md border border-warning-fg p-3 text-sm text-warning-fg"
+      className={AVISO}
     >
       {frase}{" "}
       <Link href="/app/connections" className="underline">

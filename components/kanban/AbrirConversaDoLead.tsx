@@ -1,10 +1,8 @@
 "use client";
-import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 
 import { useT } from "@/hooks/i18n/useT";
+import { useAbrirConversa } from "@/hooks/kanban/useAbrirConversa";
 import { ArrowRight, ChatCircle } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 import { useChatFlutuante } from "./chat-flutuante/contexto";
@@ -71,9 +69,11 @@ export function temAlvoParaAbrir(contactId?: string | null, phone?: string | nul
 export function AbrirConversaDoLead({ contactId, phone, variante = "card" }: Props) {
   const t = useT();
   const router = useRouter();
-  const qc = useQueryClient();
   const chat = useChatFlutuante();
-  const [abrindo, setAbrindo] = useState(false);
+  const { abrir: abrirConversa, abrindo } = useAbrirConversa((id) => {
+    if (chat && variante === "card") chat.abrir(id);
+    else router.push(`/app/inbox?id=${id}`);
+  });
 
   const telefone = phone?.trim() ?? "";
   // Rede de segurança: quem monta (ConversaSlot, ConversaNoDossie) já checou
@@ -89,36 +89,7 @@ export function AbrirConversaDoLead({ contactId, phone, variante = "card" }: Pro
 
   if (!temAlvo) return null;
 
-  async function abrir() {
-    if (!podeAbrir || abrindo) return;
-    setAbrindo(true);
-    try {
-      const res = await fetch("/api/v1/conversations/open-with-contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contact_id: contactId || undefined,
-          phone_number: telefone,
-        }),
-      });
-      const json = (await res.json()) as {
-        data?: { conversation_id: string };
-        error?: { message?: string };
-      };
-      if (!res.ok || !json.data?.conversation_id) {
-        throw new Error(json.error?.message ?? t("Não foi possível abrir a conversa."));
-      }
-      // O quadro é a fonte do card E do dossiê: sem invalidar, a linha continuaria
-      // oferecendo "Abrir conversa" sobre uma conversa que acabou de nascer.
-      await qc.invalidateQueries({ queryKey: ["board"] });
-      if (chat && variante === "card") chat.abrir(json.data.conversation_id);
-      else router.push(`/app/inbox?id=${json.data.conversation_id}`);
-    } catch (err) {
-      toast.error(err instanceof Error ? t(err.message) : t("Não foi possível abrir a conversa."));
-    } finally {
-      setAbrindo(false);
-    }
-  }
+  const abrir = () => abrirConversa(contactId, telefone);
 
   if (variante === "dossie") {
     return (

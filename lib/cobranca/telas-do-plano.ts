@@ -1,5 +1,5 @@
 /**
- * AS TELAS DO PLANO — a régua única (ArvisX, etapa 2 dos planos; migration 9802).
+ * AS TELAS DO PLANO — a régua única (EasyConnect, etapa 2 dos planos; migration 9802).
  *
  * O plano de cobrança guarda um `interface_settings` (`preset` + `destinos`) no
  * MESMO formato do `InterfaceEditor` de /admin/tenants/new. Daqui sai, num lugar

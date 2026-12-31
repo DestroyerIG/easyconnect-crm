@@ -56,6 +56,7 @@ vi.mock("@/lib/api/client", () => ({
 // testes próprios (tarefa-da-demanda-no-inbox, tarefas-da-demanda-no-painel).
 vi.mock("@/components/inbox/TarefasDaDemanda", () => ({ TarefasDaDemanda: () => null }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
+  usePermission: () => true,
   // A ficha lê o país da org; o painel, o papel do usuário (podeCriarTarefa).
   useActiveOrg: () => ({ currency: "BRL", country: null, orgId: "org-1" }),
   useAuth: () => ({ user: { support: null }, activeOrg: null }),
@@ -148,22 +149,16 @@ describe("ficha do contato — o seletor de tipo (issue 3005, fatia 1)", () => {
   it("abre com o tipo da COLUNA, e não com o padrão", async () => {
     envolver(<EditContactDialog contact={CONTATO_FORNECEDOR} open onOpenChange={vi.fn()} />);
 
-    // O gatilho do Radix mostra o valor atual: 'fornecedor' gravado aparece —
-    // se o diálogo abrisse sempre 'cliente', este caso cai.
-    const gatilho = await screen.findByRole("combobox", { name: "Tipo de contato" });
-    expect(gatilho).toHaveTextContent("Fornecedor");
+    // Se a janela abrisse sempre em Cliente, este caso cairia.
+    expect(await screen.findByTestId("ec-contact-type-fornecedor")).toHaveAttribute("aria-pressed", "true");
   });
 
   it("trocar para Fornecedor e salvar persiste o tipo no PATCH", async () => {
     const user = userEvent.setup({ delay: null });
     envolver(<EditContactDialog contact={CONTATO_CLIENTE} open onOpenChange={vi.fn()} />);
 
-    // Cliente gravado: o gatilho abre em Cliente (o default do banco).
-    const gatilho = await screen.findByRole("combobox", { name: "Tipo de contato" });
-    expect(gatilho).toHaveTextContent("Cliente");
-
-    await user.click(gatilho);
-    await user.click(await screen.findByRole("option", { name: "Fornecedor" }));
+    expect(await screen.findByTestId("ec-contact-type-cliente")).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "Fornecedor" }));
     await user.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => expect(patch).toHaveBeenCalled());
@@ -176,7 +171,7 @@ describe("ficha do contato — o seletor de tipo (issue 3005, fatia 1)", () => {
     const user = userEvent.setup({ delay: null });
     envolver(<EditContactDialog contact={CONTATO_CLIENTE} open onOpenChange={vi.fn()} />);
 
-    await screen.findByRole("combobox", { name: "Tipo de contato" });
+    await screen.findByTestId("ec-contact-type-cliente");
     await user.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => expect(patch).toHaveBeenCalled());
@@ -214,8 +209,7 @@ describe("painel da conversa — o selo do tipo (issue 3005, fatia 1)", () => {
 
     // O cartão do contato renderizou (o nome está lá) e NÃO há selo de tipo:
     // um selo em toda conversa não informaria nada (a régua do "Pessoal").
-    // O nome mora no topo do painel (protótipo), no título do contato.
-    expect(await within(await screen.findByTestId("inbox-identidade-do-contato")).findByRole("heading", { name: "Operadora Sul" })).toBeTruthy();
+    expect(await screen.findByText("Nenhum negócio com este cliente.")).toBeTruthy();
     expect(screen.queryByText("Fornecedor")).toBeNull();
   });
 });

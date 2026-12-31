@@ -42,7 +42,7 @@ export function buildBudgetAlarmEmail(opts: BudgetAlarmEmailOptions): {
   const fmt = (cents: number): string => brl.format(cents / 100);
 
   const pctStr = `${opts.pct.toFixed(2)}%`;
-  // A marca vem da saída resolvida (ArvisX), nunca um nome fixo: o dicionário só
+  // A marca vem da saída resolvida (EasyConnect), nunca um nome fixo: o dicionário só
   // traduz a frase, e a marca entra depois.
   const subject = `${t("Alerta IA: orçamento atingiu {pct}", { pct: pctStr })}${opts.marca ? ` — ${opts.marca}` : ""}`;
   const orgLine = opts.orgName

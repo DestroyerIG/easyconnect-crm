@@ -140,9 +140,9 @@ describe("contador de tarefas: a vencida no menu", () => {
     expect(contador.getAttribute("data-atrasadas")).toBe("1");
     // A mesma frase do selo do card (`TarefasNoCard`), com a mesma régua.
     expect(contador.getAttribute("aria-label")).toBe("3 tarefas em aberto · 1 atrasada");
-    // Protótipo (`.badge`): o selo vermelho sólido com o número, sem ícone; o
+    // Protótipo (`.badge`): o selo coral sólido (alguém ou algo esperando) com o número, sem ícone; o
     // atraso continua dito no rótulo acessível e em `data-atrasadas`.
-    expect(contador.className).toContain("bg-error");
+    expect(contador.className).toContain("bg-espera");
     expect(contador.querySelector("svg")).toBeNull();
   });
 
@@ -157,8 +157,8 @@ describe("contador de tarefas: a vencida no menu", () => {
     expect(contador.textContent).toBe("2");
     expect(contador.getAttribute("data-atrasadas")).toBe("0");
     expect(contador.getAttribute("aria-label")).toBe("2 tarefas em aberto");
-    // Protótipo (`.badge`): o vermelho sólido do selo.
-    expect(contador.className).toContain("bg-error");
+    // Protótipo (`.badge`): o coral sólido do selo.
+    expect(contador.className).toContain("bg-espera");
     expect(contador.querySelector("svg")).toBeNull();
   });
 

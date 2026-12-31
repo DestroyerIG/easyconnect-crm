@@ -138,7 +138,7 @@ describe("a faixa da assistência só existe com rascunho (issue #3027)", () => 
 
     expect(bloco(), "o bloco 'Assistência do agente' está ocupando faixa sem rascunho").toBeNull();
     expect(screen.queryByText("Assistência do agente")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Aprovar e enviar" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Enviar assim" })).toBeNull();
     expect(botoesDeSugerir()).toHaveLength(1);
   });
 
@@ -149,10 +149,10 @@ describe("a faixa da assistência só existe com rascunho (issue #3027)", () => 
     expect(await screen.findByText("Resposta sugerida")).toBeTruthy();
     expect(bloco()).toBeTruthy();
     expect(screen.getByTestId("texto-sugerido")).toHaveTextContent("Oi, tudo bem?");
-    expect(screen.getByRole("button", { name: "Aprovar e enviar" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Rejeitar" })).toBeTruthy();
-    // Um só: o do bloco — o ícone do compositor saiu de cena.
-    expect(botoesDeSugerir()).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Enviar assim" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Não serve" })).toBeTruthy();
+    // Com uma sugestão em jogo não se pede outra: o botão sai de cena.
+    expect(botoesDeSugerir()).toHaveLength(0);
   });
 
   it("CONTROLE: rascunho preparando e rascunho aprovado também mantêm o bloco", async () => {
@@ -168,6 +168,13 @@ describe("a faixa da assistência só existe com rascunho (issue #3027)", () => 
 
     expect(await screen.findByText("Resposta aprovada: aguardando envio")).toBeTruthy();
     expect(bloco()).toBeTruthy();
+    expect(botoesDeSugerir()).toHaveLength(0);
+  });
+
+  it("⭐ a sugestão falhou: o botão volta, para pedir outra", async () => {
+    comRascunhos([rascunho({ status: "failed", original_body: null })]);
+    renderComposer();
+    expect(await screen.findByText("Não foi possível concluir a sugestão ou o envio")).toBeTruthy();
     expect(botoesDeSugerir()).toHaveLength(1);
   });
 
@@ -194,7 +201,7 @@ describe("a faixa da assistência só existe com rascunho (issue #3027)", () => 
     expect(botoesDeSugerir()).toHaveLength(0);
     expect(deps.get).not.toHaveBeenCalled();
 
-    await userEvent.click(screen.getByText("Responder"));
+    await userEvent.click(screen.getByText("Mensagem"));
     // Voltando para resposta, com um rascunho no servidor, o bloco aparece.
     expect(await screen.findByText("Resposta sugerida")).toBeTruthy();
     expect(bloco()).toBeTruthy();
@@ -231,7 +238,7 @@ describe("a faixa da assistência só existe com rascunho (issue #3027)", () => 
     );
     expect(await screen.findByText("Resposta sugerida")).toBeTruthy();
     expect(screen.getByTestId("texto-sugerido")).toHaveTextContent("Sugestão do agente");
-    expect(botoesDeSugerir()).toHaveLength(1);
+    expect(botoesDeSugerir()).toHaveLength(0);
   });
 
   it("⭐ a confirmação da rejeição sobrevive ao bloco que sai (toast)", async () => {
@@ -242,14 +249,14 @@ describe("a faixa da assistência só existe com rascunho (issue #3027)", () => 
     await screen.findByText("Resposta sugerida");
     // O servidor passa a responder com a sugestão DESCARTADA, como no fluxo real.
     comRascunhos([rascunho({ status: "dismissed" })]);
-    await userEvent.click(screen.getByRole("button", { name: "Rejeitar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Não serve" }));
     // O protótipo pede o motivo num modal ("Rejeitar sugestão"); sem chip nem
     // comentário, o feedback vai vazio.
-    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Rejeitar" }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Descartar sugestão" }));
 
     await waitFor(() =>
       expect(deps.toastSuccess).toHaveBeenCalledWith(
-        "Sugestão rejeitada. O feedback será usado na próxima sugestão.",
+        "Sugestão descartada. A IA usa sua resposta na próxima.",
       ),
     );
     expect(await screen.findByLabelText("Sugerir resposta")).toBeTruthy();

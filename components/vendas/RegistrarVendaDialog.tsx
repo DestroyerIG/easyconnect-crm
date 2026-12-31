@@ -15,6 +15,8 @@
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { CampoDeDinheiro } from "@/components/kanban/CampoDeDinheiro";
+import { CAMPO, Campo, MaisOpcoes } from "@/components/tela/Campo";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,8 +26,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useT } from "@/hooks/i18n/useT";
 import { useRegistrarVenda } from "@/hooks/vendas/useVendasRegistradas";
 import { normalizarTags } from "@/lib/contacts/tag-normalizada";
@@ -46,7 +46,7 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   leadId: string;
-  /** O nome do negócio, só para o título dizer de quem é a venda. */
+  /** O nome do negócio, para a janela dizer de quem é a venda. */
   titulo?: string | null;
   moeda?: string;
   /** Depois de gravar — para quem mostra o valor fora do TanStack Query (o Inbox). */
@@ -111,65 +111,74 @@ export function RegistrarVendaDialog({ open, onOpenChange, leadId, titulo, moeda
         <DialogHeader>
           <DialogTitle>{t("Registrar venda")}</DialogTitle>
           <DialogDescription>
-            {titulo ? `${titulo} — ` : ""}
-            {t("A venda entra no painel de vendas na hora, em qualquer etapa do card.")}
+            {titulo && <span className="block font-semibold text-text wrap-anywhere">{titulo}</span>}
+            {t("Entra no faturamento do mês da venda.")}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="valor-da-venda">{t("Valor")}</Label>
-            <Input
+        <form
+          className="grid gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void salvar();
+          }}
+        >
+          <Campo nome={t("O que foi vendido")} para="observacao-da-venda" opcional>
+            <input
+              id="observacao-da-venda"
+              className={CAMPO}
+              maxLength={500}
+              value={observacao}
+              onChange={(e) => setObservacao(e.target.value)}
+            />
+          </Campo>
+          <Campo nome={t("Valor")} para="valor-da-venda">
+            <CampoDeDinheiro
               id="valor-da-venda"
-              inputMode="decimal"
-              placeholder="180,00"
+              moeda={moeda}
               value={valor}
               onChange={(e) => setValor(e.target.value)}
-              autoFocus
             />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="data-da-venda">{t("Data da venda")}</Label>
-            <Input id="data-da-venda" type="date" value={data} onChange={(e) => setData(e.target.value)} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="tags-da-venda">{t("Tags (separe por vírgula)")}</Label>
-            <Input
-              id="tags-da-venda"
-              placeholder={t("atacado, recompra")}
-              value={tags}
-              onChange={(e) => setTags(e.target.value)}
+          </Campo>
+          <Campo nome={t("Data")} para="data-da-venda">
+            <input
+              id="data-da-venda"
+              type="date"
+              className={CAMPO}
+              value={data}
+              onChange={(e) => setData(e.target.value)}
             />
+          </Campo>
+          <MaisOpcoes>
+            <Campo nome={t("Etiquetas")} para="tags-da-venda" opcional>
+              <input
+                id="tags-da-venda"
+                className={CAMPO}
+                placeholder={t("Separe por vírgula")}
+                value={tags}
+                onChange={(e) => setTags(e.target.value)}
+              />
+            </Campo>
             {previa.length > 0 && (
-              <div className="flex flex-wrap gap-1" data-testid="previa-das-tags">
+              <div className="-mt-2 flex flex-wrap gap-1.5" data-testid="previa-das-tags">
                 {previa.map((tag) => (
-                  <span key={tag} className="rounded-full bg-surface-elevated px-2 py-0.5 text-xs">
+                  <span key={tag} className="rounded-[3px_10px_3px_10px] bg-accent-50 px-2.5 py-0.5 text-sm font-semibold dark:bg-accent-soft">
                     {tag}
                   </span>
                 ))}
               </div>
             )}
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="observacao-da-venda">{t("Observação (opcional)")}</Label>
-            <Input
-              id="observacao-da-venda"
-              maxLength={500}
-              placeholder={t("O que foi vendido")}
-              value={observacao}
-              onChange={(e) => setObservacao(e.target.value)}
-            />
-          </div>
-        </div>
+          </MaisOpcoes>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={registrar.isPending}>
-            {t("Cancelar")}
-          </Button>
-          <Button onClick={salvar} disabled={!valido || registrar.isPending} data-testid="salvar-venda">
-            {registrar.isPending ? t("Salvando...") : t("Registrar")}
-          </Button>
-        </DialogFooter>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={registrar.isPending}>
+              {t("Cancelar")}
+            </Button>
+            <Button type="submit" disabled={!valido || registrar.isPending} data-testid="salvar-venda">
+              {registrar.isPending ? t("Salvando…") : t("Registrar venda")}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

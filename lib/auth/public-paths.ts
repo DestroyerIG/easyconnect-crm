@@ -338,7 +338,7 @@ export const PUBLIC_PATHS: RegExp[] = [
   // nascer público de carona.
   /^\/legal\/(terms|privacy)$/,
   // Documentos legais da VITRINE (a página inicial pública de
-  // crm.arvisx.com.br): o rodapé da landing e o aviso de cookies linkam os
+  // crm.easyconnectcg.com.br): o rodapé da landing e o aviso de cookies linkam os
   // dois, e quem lê ainda não é cliente — não tem sessão para exigir. Âncorado
   // nos dois nomes, pelo mesmo motivo de `/legal` acima.
   /^\/(termos-de-uso|privacidade-e-cookies)$/,
@@ -348,7 +348,7 @@ export const PUBLIC_PATHS: RegExp[] = [
   // recebido pelo callback de exclusão, conferido por assinatura.
   /^\/exclusao-de-dados$/,
   // Página de agendamento da VITRINE (`app/agendar`): o botão "Agendar reunião
-  // com o time Arvisx" da landing leva a ela, e quem agenda ainda não é
+  // com o time EasyConnect" da landing leva a ela, e quem agenda ainda não é
   // cliente. Só monta a agenda do Google incorporada; sem efeito no servidor.
   // Âncora `$`: nenhum sub-path nasce público de carona.
   /^\/agendar$/,

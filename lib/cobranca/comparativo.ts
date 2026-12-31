@@ -1,5 +1,5 @@
 /**
- * O COMPARATIVO DOS PLANOS EM LINGUAGEM DE BENEFÍCIO (ArvisX, tarefa 2 dos planos).
+ * O COMPARATIVO DOS PLANOS EM LINGUAGEM DE BENEFÍCIO (EasyConnect, tarefa 2 dos planos).
  *
  * A tela de assinatura comparava planos por nome técnico de tela ("Fica de
  * fora: Agente de IA: Roteadores, Memória…"), e o cliente não via o que

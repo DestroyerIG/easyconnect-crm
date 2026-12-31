@@ -84,7 +84,7 @@ import { logger } from "@/lib/logger";
 
 beforeEach(() => {
   vi.clearAllMocks();
-  // ArvisX: a rota só existe com a atualização pela tela ligada (desligada por
+  // EasyConnect: a rota só existe com a atualização pela tela ligada (desligada por
   // padrão, `lib/system/atualizacao-pela-tela.ts`). Os casos herdados medem a
   // rota ligada; o desligado tem caso próprio logo abaixo.
   vi.stubEnv("ATUALIZACAO_PELA_TELA", "on");
@@ -97,7 +97,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-it("ArvisX: desligada por padrão, responde 404 e não grava nem audita nada", async () => {
+it("EasyConnect: desligada por padrão, responde 404 e não grava nem audita nada", async () => {
   vi.stubEnv("ATUALIZACAO_PELA_TELA", "");
   const response = await POST(
     new NextRequest("http://localhost/api/v1/system/update", { method: "POST" }),

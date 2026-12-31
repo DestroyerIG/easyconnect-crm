@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
-# ArvisX CRM (fork do DeskcommCRM) — imagem de produção self-host (Next.js standalone).
-# Build: docker build --build-arg NEXT_PUBLIC_SUPABASE_URL=... -t arvisx-crm-app .
+# EasyConnect CRM (fork do DeskcommCRM) — imagem de produção self-host (Next.js standalone).
+# Build: docker build --build-arg NEXT_PUBLIC_SUPABASE_URL=... -t easyconnect-crm-app .
 
 # ---- deps: instala dependências (layer cacheável) ----
 FROM node:22-alpine AS deps
@@ -111,9 +111,9 @@ WORKDIR /app
 # OCI via docker/metadata-action; estes aqui são defesa em profundidade — valem
 # para qualquer build, inclusive o local de docker-compose.build.yml, que não
 # passa pelo metadata-action e sem isto sairia sem origem nenhuma.
-LABEL org.opencontainers.image.source="https://github.com/BarrosPL/arvisx-crm" \
+LABEL org.opencontainers.image.source="https://github.com/DestroyerIG/easyconnect-crm" \
       org.opencontainers.image.licenses="MIT" \
-      org.opencontainers.image.title="ArvisX CRM"
+      org.opencontainers.image.title="EasyConnect CRM"
 
 # ⚠️ NADA de ARG de versão acima das camadas caras deste estágio. No BuildKit a
 # própria INSTRUÇÃO `ARG` entra na chave de cache das instruções seguintes —

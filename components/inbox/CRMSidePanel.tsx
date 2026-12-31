@@ -1,7 +1,11 @@
 "use client";
 
 import { BotaoMarcarSemInteresse } from "@/components/contacts/BotaoMarcarSemInteresse";
-import { estiloDoAvatar } from "@/lib/ui/cor-do-avatar";
+import { Fita } from "@/components/marca/Fita";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { RotuloDoCanal } from "@/components/channels/RotuloDoCanal";
+import { ContagemDeAgendadas, MensagensAgendadasBotao } from "./MensagensAgendadas";
 import { CartaoDaCarteira } from "@/components/contacts/CartaoDaCarteira";
 import { AgendaDoContato } from "@/components/inbox/AgendaDoContato";
 import { Switch } from "@/components/ui/switch";
@@ -22,14 +26,13 @@ import type { Locale } from "date-fns";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { useT } from "@/hooks/i18n/useT";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { format } from "date-fns";
 import { ChipDeEtiqueta } from "@/components/tags/ChipDeEtiqueta";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Receipt, CaretLeft, CaretRight, EnvelopeSimple, Phone, Plus, SlidersHorizontal, User, X } from "@/lib/ui/icons";
+import { Receipt, CaretLeft, CaretRight, Plus, SlidersHorizontal, X } from "@/lib/ui/icons";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
 import { toast } from "sonner";
@@ -69,6 +72,7 @@ import { cn } from "@/lib/utils";
 import { PROXIMO_PASSO_DA_MENSAGEM_NOVA } from "@/lib/atendimento/proximo-passo-padrao";
 import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
 import { NomeDoContatoEditavel } from "./NomeDoContatoEditavel";
+import { rotuloDoCanalDaConversa } from "@/lib/channels/estado";
 import { phoneForDisplay } from "@/lib/channels/phone-variants";
 import { AtalhosDoNegocio } from "@/components/kanban/AtalhosDoCard";
 import type { AtalhoDoCard } from "@/lib/leads/atalhos-do-card";
@@ -212,32 +216,69 @@ function EncerrarDemanda({ draft, onAbrir, onAlterar, onFechar, onPronto }: {
   onPronto: () => void;
 }) {
   const t = useT();
-  if (!draft) return <Button size="sm" variant="ghost" onClick={onAbrir}>{t("Encerrar demanda")}</Button>;
-  return <form className="mt-2 space-y-2" onSubmit={async (event) => {
-    event.preventDefault(); onAlterar({ salvando: true });
+
+  async function registrar(desfecho: string) {
+    if (!draft) return;
+    onAlterar({ desfecho, salvando: true });
     try {
-      await apiClient.patch(`/api/v1/demandas/${draft.demandaId}`, { action: "encerrar", desfecho: draft.desfecho, expected_revision: draft.revision });
-      toast.success(t("Desfecho registrado.")); onFechar(); onPronto();
-    } catch { toast.error(t("Não foi possível encerrar. Cancele esta edição e abra novamente para revisar o desfecho.")); onPronto(); }
-    finally { onAlterar({ salvando: false }); }
-  }}>
-    <label className="block">{t("Desfecho")}
-      <select aria-label={t("Desfecho da demanda")} className="mt-1 w-full rounded-md border bg-background p-2" value={draft.desfecho} onChange={(e) => onAlterar({ desfecho: e.target.value })}>
-        <option value="resolvida">{t("Resolvida")}</option><option value="convertida">{t("Convertida")}</option>
-        <option value="nao_procede">{t("Não procede")}</option><option value="encerrada_pelo_cliente">{t("Encerrada pelo cliente")}</option>
-        <option value="perdida">{t("Perdida")}</option><option value="expirada_sem_resposta">{t("Expirada sem resposta")}</option>
-      </select>
-    </label>
-    <p>{t("Registra o resultado desta demanda. As conversas dos outros canais permanecem disponíveis.")}</p>
-    <Button size="sm" disabled={draft.salvando} type="submit">{t("Confirmar desfecho")}</Button>
-    <Button size="sm" variant="ghost" type="button" disabled={draft.salvando} onClick={onFechar}>{t("Cancelar")}</Button>
-  </form>;
+      await apiClient.patch(`/api/v1/demandas/${draft.demandaId}`, { action: "encerrar", desfecho, expected_revision: draft.revision });
+      toast.success(t("Resultado registrado."));
+      onFechar();
+      onPronto();
+    } catch {
+      toast.error(t("Não foi possível registrar. Feche e abra de novo para conferir."));
+      onPronto();
+    } finally {
+      onAlterar({ salvando: false });
+    }
+  }
+
+  return (
+    <>
+      <Button size="sm" variant="ghost" className="px-0 text-[15px] text-cta-forte" onClick={onAbrir}>
+        {t("Como terminou este atendimento?")}
+      </Button>
+      <Dialog open={draft !== null} onOpenChange={(aberto) => !aberto && !draft?.salvando && onFechar()}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("Como terminou?")}</DialogTitle>
+            <DialogDescription>{t("Ajuda a entender o que traz resultado.")}</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-2" role="group" aria-label={t("Como terminou?")}>
+            {DESFECHOS.map((opcao) => (
+              <button
+                key={opcao.desfecho}
+                type="button"
+                data-desfecho={opcao.desfecho}
+                disabled={draft?.salvando}
+                onClick={() => void registrar(opcao.desfecho)}
+                className="min-h-[50px] rounded-[3px_14px_3px_14px] bg-surface-elevated px-4 text-left font-semibold hover:bg-accent-soft disabled:opacity-50"
+              >
+                {t(opcao.rotulo)}
+              </button>
+            ))}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" disabled={draft?.salvando} onClick={onFechar}>
+              {t("Agora não")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
 }
 
-const DESFECHO_LEGIVEL: Record<string, string> = {
-  resolvida: "Resolvida", convertida: "Convertida", nao_procede: "Não procede",
-  encerrada_pelo_cliente: "Encerrada pelo cliente", perdida: "Perdida", expirada_sem_resposta: "Expirada sem resposta",
-};
+const DESFECHOS = [
+  { desfecho: "resolvida", rotulo: "Resolvido" },
+  { desfecho: "convertida", rotulo: "Virou venda" },
+  { desfecho: "encerrada_pelo_cliente", rotulo: "Cliente desistiu" },
+  { desfecho: "expirada_sem_resposta", rotulo: "Não respondeu mais" },
+  { desfecho: "perdida", rotulo: "Perdemos a venda" },
+  { desfecho: "nao_procede", rotulo: "Não era para nós" },
+];
+
+const DESFECHO_LEGIVEL: Record<string, string> = Object.fromEntries(DESFECHOS.map((d) => [d.desfecho, d.rotulo]));
 
 /** Vocabulário de quem atende, não o do banco. */
 const ESTADO_LEGIVEL: Record<string, string> = {
@@ -432,22 +473,6 @@ function faltouMotivoDoGanho(erro: unknown, leadId: string): boolean {
 }
 
 /**
- * As iniciais do avatar do topo fixo (#5472, item 7).
- *
- * O CRM não guarda foto de contato, então o "avatar" é o círculo com a inicial
- * do primeiro e do último nome — o mesmo desenho que os avatares de equipe já
- * usam. Nome com uma palavra só devolve uma letra; nome vazio, nenhuma (e o
- * círculo fica vazio, nunca com "undefined").
- */
-function iniciaisDoNome(nome: string): string {
-  const partes = nome.trim().split(/\s+/).filter(Boolean);
-  if (partes.length === 0) return "";
-  const primeira = partes[0]?.[0] ?? "";
-  const ultima = partes.length > 1 ? (partes[partes.length - 1]?.[0] ?? "") : "";
-  return `${primeira}${ultima}`.toUpperCase();
-}
-
-/**
  * "LEADS RECENTES" — a lista do protótipo dentro de "Últimas compras e pedidos"
  * (título à esquerda, valor à direita). Tocar num lead o põe em destaque (a
  * escolha que antes morava no bloco do lead). Funil, etapa e status (#943)
@@ -560,6 +585,7 @@ const CLASSES_DE_ONDE_ESTA = "line-clamp-2 text-muted-foreground";
  */
 function LeadEmDestaque({
   leads,
+  resumo,
   selecionadoId,
   onSalvo,
   podeLevarParaOutroFunil,
@@ -570,6 +596,8 @@ function LeadEmDestaque({
 }: {
   leads: LeadRow[];
   selecionadoId: string | null;
+  /** Linhas de nome e valor, abaixo da fita do funil. */
+  resumo: ReadonlyArray<readonly [string, string]>;
   /** A escolha do lead em destaque mora em "Leads recentes" (seção de compras). */
   onSelecionar?: (id: string) => void;
   onSalvo: () => void;
@@ -615,7 +643,7 @@ function LeadEmDestaque({
           {ativo.title}
         </p>
         <p
-          className="font-display text-[22px] leading-tight font-[650] tabular-nums text-text"
+          className="font-display text-[32px] leading-tight font-semibold tabular-nums text-text"
           data-testid={leads.length === 1 ? "inbox-lead-unico-valor" : "inbox-lead-valor"}
         >
           {formatMoney(ativo.value_cents, moeda)}
@@ -638,59 +666,73 @@ function LeadEmDestaque({
         </p>
       </div>
 
-      <ValorDoNegocio
-        key={`valor-${ativo.id}`}
-        lead={ativo}
-        moeda={moeda}
-        podeEditar={podeEditarValor}
-        onSalvo={onSalvo}
-        dias={dias}
-      />
-
       {barra && etapaAtual && (
-        <div className="grid gap-2" data-testid="inbox-barra-de-etapas">
-          <div className="flex items-baseline justify-between gap-2 text-[13px]">
-            <span className="min-w-0 truncate">{etapaAtual.nome}</span>
-            <span className="shrink-0 text-text-muted">
-              {t("etapa {n} de {total}")
-                .replace("{n}", String(barra.posicaoAtual))
-                .replace("{total}", String(barra.total))}
-            </span>
-          </div>
-          <div className="flex gap-1" aria-hidden>
-            {barra.passos.map((passo) => (
-              <span
-                key={passo.id}
-                className={cn(
-                  "h-1.5 flex-1 rounded-full",
-                  passo.estado === "anterior" && "bg-text",
-                  passo.estado === "atual" && "bg-ouro",
-                  passo.estado === "seguinte" && "bg-border",
-                )}
-              />
-            ))}
-          </div>
+        <div data-testid="inbox-barra-de-etapas">
+          <Fita
+            className="text-sm [--fita-h:24px]"
+            descricao={`${etapaAtual.nome}, ${t("etapa {n} de {total}").replace("{n}", String(barra.posicaoAtual)).replace("{total}", String(barra.total))}`}
+            pedacos={barra.passos.map((passo) => ({
+              cor: passo.estado === "anterior" ? "fechado" : passo.estado === "atual" ? "equipe" : "vazio",
+              peso: passo.estado === "atual" ? 2.6 : 1,
+              texto: passo.estado === "atual" ? passo.nome : undefined,
+            }))}
+          />
         </div>
       )}
-
-      <EtapaDoNegocio key={`etapa-${ativo.id}`} lead={ativo} onMovido={onSalvo} />
-
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3.5 gap-y-[11px] text-[14.5px] [&_dd]:text-right [&_dd]:font-semibold [&_dt]:text-text-muted">
+        {resumo.map(([nome, conteudo]) => (
+          <Fragment key={nome}>
+            <dt>{nome}</dt>
+            <dd className="wrap-anywhere">{conteudo}</dd>
+          </Fragment>
+        ))}
+        {dias !== null && (
+          <>
+            <dt>{t("Nesta etapa há")}</dt>
+            <dd data-testid="inbox-dias-na-etapa">
+              {dias} {dias === 1 ? t("dia") : t("dias")}
+            </dd>
+          </>
+        )}
+      </dl>
       <div className="flex flex-wrap gap-2">
         <Button asChild size="sm" variant="outline">
           <Link href={`/app/pipelines/${ativo.pipeline_id}?lead=${ativo.id}`} data-testid="inbox-abrir-no-funil">
-            {t("Abrir no funil")}
+            {t("Abrir negócio")}
           </Link>
         </Button>
-        <LevarParaOutroFunil
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button type="button" size="sm" variant="outline" data-testid="inbox-mover-negocio">
+              {t("Mover")}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="start" className="grid w-72 gap-3">
+            <EtapaDoNegocio key={`etapa-${ativo.id}`} lead={ativo} onMovido={onSalvo} />
+            <LevarParaOutroFunil
           key={`levar-${ativo.id}`}
           lead={ativo}
           podeLevar={podeLevarParaOutroFunil}
           onTrocouDeNegocio={onTrocouDeNegocio}
         />
-        {/* "Registrar venda" na linha de ações do lead, depois de "Levar para
-            outro funil" (protótipo). As vendas já registradas aparecem logo
-            abaixo, só quando existem (#5124: uma porta só para "quanto vendeu"). */}
-        <VendasDoNegocio
+          </PopoverContent>
+        </Popover>
+      </div>
+      <details className="group/mais">
+        <summary className="min-h-11 cursor-pointer list-none py-2.5 text-[15px] font-semibold text-cta-forte [&::-webkit-details-marker]:hidden">
+          {t("Valor, vendas e novo negócio")}
+        </summary>
+        <div className="grid gap-3 pt-1">
+          <ValorDoNegocio
+        key={`valor-${ativo.id}`}
+        lead={ativo}
+        moeda={moeda}
+        podeEditar={podeEditarValor}
+        onSalvo={onSalvo}
+        dias={null}
+      />
+          <div className="flex flex-wrap gap-2">
+            <VendasDoNegocio
           key={`venda-${ativo.id}`}
           leadId={ativo.id}
           titulo={ativo.title}
@@ -699,10 +741,9 @@ function LeadEmDestaque({
           aoMudar={onSalvo}
           parte="botao"
         />
-        {novoLead}
-      </div>
-
-      <div data-testid="inbox-vendas">
+            {novoLead}
+          </div>
+          <div data-testid="inbox-vendas">
         <VendasDoNegocio
           leadId={ativo.id}
           titulo={ativo.title}
@@ -713,7 +754,8 @@ function LeadEmDestaque({
           parte="lista"
         />
       </div>
-
+        </div>
+      </details>
     </div>
   );
 }
@@ -1171,7 +1213,7 @@ function CamposDoFunil({
   const vazios = fieldDefs.filter((fd) => !temValor(fd.key));
   const cabecalho = (
     <h3 className="flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-[13px] leading-tight font-semibold text-text">
-      <span>{t("Campos do lead")}</span>
+      <span>{t("Campos do negócio")}</span>
       {/* Protótipo: a contagem à direita do título e o "Gerenciar campos" na
           linha de baixo, também à direita. */}
       {fieldDefs.length > 0 && (
@@ -1433,6 +1475,7 @@ export function CRMSidePanel({
   const [tagEditorOpen, setTagEditorOpen] = useState(false);
   // A linha "Carteira" mostra o dono; o seletor abre no "Trocar".
   const [trocandoCarteira, setTrocandoCarteira] = useState(false);
+  const [agendadasAbertas, setAgendadasAbertas] = useState(false);
   const [leadDialogOpen, setLeadDialogOpen] = useState(false);
   const [leadAtivoId, setLeadAtivoId] = useState<string | null>(null);
   const defaultPipeline = useDefaultPipeline(leadDialogOpen);
@@ -1664,6 +1707,7 @@ export function CRMSidePanel({
    * esse bloco faria o "Novo negócio" parar de abrir qualquer coisa — defeito que
    * só apareceria na lateral de quem configurou.
    */
+  const rotuloCanal = rotuloDoCanalDaConversa(conversation.channel_sessions, t);
   const visivel = (id: IdModuloDaLateral) => modulos.some((m) => m.id === id && m.visivel);
   // Dois módulos moram DENTRO de outra seção, como no protótipo: a carteira na
   // seção Contato ("Carteira: Fulano · Trocar") e os pedidos em "Últimas
@@ -1745,10 +1789,51 @@ export function CRMSidePanel({
       onClick={() => setLeadDialogOpen(true)}
     >
       <Plus size={14} weight="regular" aria-hidden />
-      {leadDialogOpen && defaultPipeline.isLoading ? t("Carregando…") : t("Novo lead")}
+      {leadDialogOpen && defaultPipeline.isLoading ? t("Carregando…") : t("Novo negócio")}
     </Button>
   );
 
+  // As etiquetas do CLIENTE (`contacts.tags`) abrem o bloco de etiquetas; com o bloco
+  // escondido pela pessoa, elas ficam junto do nome.
+  const etiquetasDoCliente = (
+            <div data-testid="inbox-tags-do-contato" className="grid w-full gap-1 px-5 py-2">
+              <h2 className="font-display text-lg font-semibold">{t("Etiquetas do cliente")}</h2>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {!tagEditorOpen &&
+                  (readonly || !contactId ? (
+                    tags.map((tag) => <ChipDeEtiqueta key={tag} tag={tag} className="h-8 px-3 text-sm" />)
+                  ) : (
+                    // O chip com o "x" do protótipo: tirar a etiqueta sem abrir o editor.
+                    <TagsDoContatoComX contactId={contactId} tags={tags} />
+                  ))}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className={cn("quina-p h-11 text-sm text-cta-forte lg:h-9", tagEditorOpen ? "px-2.5" : "border border-dashed border-border-strong px-3")}
+                  disabled={readonly || !contactId}
+                  // Aberto, o mesmo botão fecha o editor — e muda de nome: o campo
+                  // do editor já se chama "Adicionar tag ao contato".
+                  aria-label={tagEditorOpen ? t("Fechar tags do contato") : t("Adicionar tag ao contato")}
+                  title={tagEditorOpen ? t("Fechar tags do contato") : t("Adicionar tag ao contato")}
+                  aria-expanded={tagEditorOpen}
+                  onClick={() => setTagEditorOpen((v) => !v)}
+                >
+                  {tagEditorOpen ? (
+                    <X size={16} weight="regular" aria-hidden />
+                  ) : (
+                    t("Adicionar")
+                  )}
+                </Button>
+              </div>
+              {tagEditorOpen && contactId && (
+                // Contexto de PESSOA: a etiqueta vai para `contacts.tags` (#2979).
+                <div className="w-full text-left">
+                  <ContactTagsEditor entityId={contactId} orgId={conversation.organization_id} tags={tags} />
+                </div>
+              )}
+            </div>
+  );
   const conteudo: Record<IdModuloDaLateral, ReactNode> = {
     contato: (
       <SecaoDoPainel
@@ -1758,7 +1843,7 @@ export function CRMSidePanel({
         acao={
           contactId ? (
             <Button asChild size="sm" variant="ghost" className="px-2 text-[13px] font-semibold text-text">
-              <Link href={`/app/contacts/${contactId}`}>{t("Ver contato")}</Link>
+              <Link href={`/app/contacts/${contactId}`}>{t("Ver contato inteiro")}</Link>
             </Button>
           ) : null
         }
@@ -1766,28 +1851,40 @@ export function CRMSidePanel({
         {/* O `kv` do protótipo: ícone de 18 px e o dado ao lado — telefone,
             e-mail (do `crm-summary`; sem e-mail salvo, a linha não aparece) e a
             carteira. */}
-        <div className="grid min-w-0 grid-cols-[22px_1fr] items-center gap-x-2.5 gap-y-2 text-[13px]">
+        <dl className="grid min-w-0 grid-cols-[auto_1fr] items-baseline gap-x-3.5 gap-y-[11px] [&>dd]:text-right [&>dd]:font-semibold [&>dt]:text-text-muted">
           {contact?.phone_number && (
             <>
-              <Phone size={18} className="text-text-muted" aria-hidden />
-              <span className="tabular-nums wrap-anywhere">{phoneForDisplay(contact.phone_number)}</span>
+              <dt>{t("Telefone")}</dt>
+              <dd className="tabular-nums wrap-anywhere">{phoneForDisplay(contact.phone_number)}</dd>
             </>
           )}
           {summaryContactId === contactId && dadosDoContato?.email ? (
             <>
-              <EnvelopeSimple size={18} className="text-text-muted" aria-hidden />
-              <a
-                href={`mailto:${dadosDoContato.email}`}
-                className="min-w-0 text-inherit wrap-anywhere no-underline hover:underline"
-                data-testid="inbox-email-do-contato"
-              >
-                {dadosDoContato.email}
-              </a>
+              <dt>{t("E-mail")}</dt>
+              <dd className="min-w-0 wrap-anywhere">
+                <a href={`mailto:${dadosDoContato.email}`} className="hover:underline" data-testid="inbox-email-do-contato">
+                  {dadosDoContato.email}
+                </a>
+              </dd>
             </>
           ) : null}
+          {rotuloCanal ? (
+            <>
+              <dt>{t("Número da conversa")}</dt>
+              <dd className="min-w-0">
+                <RotuloDoCanal
+                  canalId={conversation.channel_session_id}
+                  nome={rotuloCanal}
+                  className="h-6 max-w-full px-2 text-[13px]"
+                  testid="inbox-canal-da-conversa"
+                />
+              </dd>
+            </>
+          ) : null}
+        </dl>
+        <div className="min-w-0">
           {carteiraNoContato && visivel("carteira") && carteira ? (
-            <div data-modulo="carteira" className="contents">
-              <User size={18} className="self-start text-text-muted" aria-hidden />
+            <div data-modulo="carteira">
               {carteira}
             </div>
           ) : null}
@@ -1824,13 +1921,15 @@ export function CRMSidePanel({
       (`ConversationTagsEditor`), e só aparece para quem pode escrever: sem
       permissão a fonte da conversa continua VISÍVEL, só não editável.
     */
-    tags:
-      !readonly || (conversation.tags ?? []).length > 0 ? (
-        <SecaoDoPainel id="tags-da-conversa" testId="inbox-tags" titulo={t("Tags da conversa")}>
+    tags: (
+      <>
+        {etiquetasDoCliente}
+        {!readonly || (conversation.tags ?? []).length > 0 ? (
+        <SecaoDoPainel id="tags-da-conversa" testId="inbox-tags" titulo={t("Etiquetas da conversa")}>
           {readonly ? (
             <div className="flex flex-wrap gap-1">
               {(conversation.tags ?? []).map((tag) => (
-                <ChipDeEtiqueta key={tag} tag={tag} className="h-5 px-1.5 text-[11px]" />
+                <ChipDeEtiqueta key={tag} tag={tag} className="h-8 px-3 text-sm" />
               ))}
             </div>
           ) : (
@@ -1842,7 +1941,9 @@ export function CRMSidePanel({
             />
           )}
         </SecaoDoPainel>
-      ) : null,
+      ) : null}
+      </>
+    ),
 
     // Com a seção Contato desligada a carteira não tem onde morar: vira seção.
     carteira:
@@ -1871,7 +1972,7 @@ export function CRMSidePanel({
        conversa é o canal. A seção diz o que ainda está pendente, e é por ela
        que se marca o próximo passo, o compromisso e o desfecho. */
     demandas: (
-      <SecaoDoPainel id="demandas" testId="inbox-demandas" titulo={t("Demandas abertas")}>
+      <SecaoDoPainel id="demandas" testId="inbox-demandas" titulo={t("Próximo passo")}>
         {sectionsLoading ? (
           <Skeleton className="h-14 w-full" />
         ) : demandas && demandas.length > 0 ? (
@@ -1889,7 +1990,7 @@ export function CRMSidePanel({
                   {/* O `tag--info` do protótipo. */}
                   {d.id === conversation.current_demanda_id && (
                     <span className="inline-flex h-5 items-center justify-self-start rounded-full bg-info-bg px-2 text-xs font-medium text-info-fg">
-                      {t("Demanda vigente neste canal")}
+                      {t("Atendimento atual")}
                     </span>
                   )}
                   {/* O item do protótipo: o assunto em negrito e "aberta há N h";
@@ -1899,7 +2000,7 @@ export function CRMSidePanel({
                       {d.assunto?.trim() ? d.assunto.trim() : t(ESTADO_LEGIVEL[d.estado] ?? d.estado)}
                     </b>
                     <span className="text-text-muted">
-                      {" · "}
+                      {", "}
                       {t("aberta há {tempo}").replace("{tempo}", `${horasDesde(d.aberta_em)} h`)}
                     </span>
                   </div>
@@ -1937,7 +2038,7 @@ export function CRMSidePanel({
                     {contactId && d.id === idDaLinhaDeAcoes ? (
                       <Button asChild size="sm" variant="outline" className="justify-self-start">
                         <Link href={`/app/agenda?contato=${contactId}&conversa=${conversation.id}`}>
-                          {t("Marcar compromisso")}
+                          {t("Marcar horário")}
                         </Link>
                       </Button>
                     ) : null}
@@ -1964,7 +2065,7 @@ export function CRMSidePanel({
         {contactId && !(demandas && demandas.length > 0) ? (
           <Button asChild size="sm" variant="outline" className="justify-self-start">
             <Link href={`/app/agenda?contato=${contactId}&conversa=${conversation.id}`}>
-              {t("Marcar compromisso")}
+              {t("Marcar horário")}
             </Link>
           </Button>
         ) : null}
@@ -2010,8 +2111,8 @@ export function CRMSidePanel({
     ) : null,
 
     memoria: (
-      <SecaoDoPainel id="memoria" testId="inbox-memoria" titulo={t("Memória do contato")}>
-        <p className="text-[13px] text-text-muted">{t("Fatos duráveis registrados nas notas. Pendências pertencem à demanda vigente.")}</p>
+      <SecaoDoPainel id="memoria" testId="inbox-memoria" titulo={t("O que a IA já sabe")}>
+        <p className="text-[13px] text-text-muted">{t("O que a IA guardou sobre este cliente e usa nas próximas conversas.")}</p>
         {!sectionsLoading && fatos.length > 0 && (
           <ul className="grid gap-1.5 text-[13px]">
             {fatos.map((f) => (
@@ -2023,7 +2124,7 @@ export function CRMSidePanel({
             ))}
           </ul>
         )}
-        {!sectionsLoading && fatos.length === 0 && <p className="text-[13px] text-text-muted">{t("Nenhum fato durável registrado.")}</p>}
+        {!sectionsLoading && fatos.length === 0 && <p className="text-[13px] text-text-muted">{t("Nada guardado ainda.")}</p>}
         {!sectionsLoading && historico.length > 0 && (
           <div className="text-[13px]">
             <h3 className="font-semibold">{t("Histórico encerrado — sem tarefas pendentes")}</h3>
@@ -2055,7 +2156,7 @@ export function CRMSidePanel({
       /* `contents`: o id de sempre abraça as DUAS seções do negócio — o lead em
          destaque e os campos do funil — sem virar caixa no layout. */
       <div data-testid="inbox-campos-lead" className="contents">
-        <SecaoDoPainel id="lead-em-destaque" titulo={t("Lead em destaque")}>
+        <SecaoDoPainel id="lead-em-destaque" titulo={t("Negócio em destaque")} tituloSoParaLeitor>
           {sectionsLoading ? (
             <Skeleton className="h-14 w-full" />
           ) : leads && leads.length > 0 ? (
@@ -2066,6 +2167,15 @@ export function CRMSidePanel({
             <fieldset disabled={readonly} className="min-w-0">
               <LeadEmDestaque
                 leads={leads}
+                resumo={[
+                  ...(anuncios.origem ? [[t("Veio de"), t("Anúncio")] as const] : []),
+                  [
+                    t("Responsável"),
+                    conversation.assigned_to_user_id === user.id
+                      ? t("Você")
+                      : (conversation.assigned_to_user_name ?? t("Sem responsável")),
+                  ],
+                ]}
                 selecionadoId={leadAtivoId}
                 onSelecionar={setLeadAtivoId}
                 onSalvo={recarregar}
@@ -2081,7 +2191,7 @@ export function CRMSidePanel({
           ) : (
             <>
               <SemLista
-                vazio={t("Sem negócios.")}
+                vazio={t("Nenhum negócio com este cliente.")}
                 erro={erro}
                 onTentarDeNovo={() => setTentativa((n) => n + 1)}
               />
@@ -2089,7 +2199,7 @@ export function CRMSidePanel({
             </>
           )}
         </SecaoDoPainel>
-        {/* OS CAMPOS DO FUNIL — o "Campos do lead" do protótipo (`CAMPOS_BLOCO`),
+        {/* OS CAMPOS DO FUNIL — o "Campos do negócio" do protótipo (`CAMPOS_BLOCO`),
             logo depois do lead em destaque. Quem atende descobre o dado
             customizado (CPF, plano, endereço) aqui, sem ir ao quadro gravar. */}
         {!sectionsLoading && negocioAtivo ? (
@@ -2269,7 +2379,7 @@ export function CRMSidePanel({
   };
 
   return (
-    <aside className="flex h-full min-w-0 flex-col overflow-x-hidden overflow-y-auto border-l border-border bg-surface">
+    <aside className="flex h-full min-w-0 flex-col overflow-x-hidden overflow-y-auto border-l border-border bg-[#f7faff] dark:bg-[#0f183d]">
       <PainelDoContato
         topo={
           /*
@@ -2284,25 +2394,9 @@ export function CRMSidePanel({
           */
           <div
             data-testid="inbox-identidade-do-contato"
-            className="grid justify-items-center gap-3 px-5 pt-6 pb-4 text-center"
+            className="grid gap-1 px-5 pt-2 pb-1"
           >
-            {/*
-              O avatar: a foto do contato quando existe (a mesma rota da lista),
-              senão as iniciais. Ele é decoração — `aria-hidden` —, e o nome
-              logo abaixo é o texto que o leitor de tela lê.
-            */}
-            <Avatar data-testid="inbox-avatar-do-contato" aria-hidden className="h-[72px] w-[72px]">
-              {contact?.avatar_storage_path && !contact.is_anonymized ? (
-                <AvatarImage src={`/api/v1/contacts/${contact.id}/avatar`} alt="" className="object-cover" />
-              ) : null}
-              <AvatarFallback
-                className="bg-surface-elevated font-display text-[27px] font-semibold text-text-muted"
-                style={estiloDoAvatar(contact?.is_anonymized ? null : contact?.id)}
-              >
-                {iniciaisDoNome(displayName)}
-              </AvatarFallback>
-            </Avatar>
-            <div className="grid min-w-0 justify-items-center gap-1">
+            <div className="grid min-w-0 gap-1">
               {/*
                 O NOME, EDITÁVEL ali mesmo (PR #90, 21/12/2026): o lápis abre o
                 campo; sem permissão (`podeEditarNome`) fica o título de sempre.
@@ -2316,11 +2410,11 @@ export function CRMSidePanel({
                   podeEditar={podeEditarNome}
                   onSalvo={recarregar}
                   elemento="h2"
-                  className="max-w-full font-display text-lg leading-tight font-[650] text-text"
+                  className="max-w-full font-display text-[22px] leading-tight font-semibold text-text"
                 />
               ) : (
                 <h2
-                  className="max-w-full font-display text-lg leading-tight font-[650] wrap-anywhere text-text"
+                  className="max-w-full font-display text-[22px] leading-tight font-semibold wrap-anywhere text-text"
                   title={displayName}
                 >
                   {displayName}
@@ -2344,59 +2438,14 @@ export function CRMSidePanel({
                 banco diz. Só o fornecedor ganha selo porque cliente é o padrão.
               */}
               {contact?.contact_type === "fornecedor" && (
-                <div className="flex flex-wrap justify-center gap-1">
+                <div className="flex flex-wrap gap-1">
                   <Badge variant="secondary">{t("Fornecedor")}</Badge>
                 </div>
               )}
             </div>
 
-            {/* TAGS DO CONTATO (`contacts.tags`): as etiquetas e o "+" que abre o
-                editor de sempre (`ContactTagsEditor`). Com o editor aberto, as
-                etiquetas aparecem nele (com o "x" e a cor), e não duas vezes. */}
-            <div data-testid="inbox-tags-do-contato" className="grid w-full justify-items-center gap-1">
-              <span className="text-[13px] text-text-muted">{t("Tags do contato")}</span>
-              <div className="flex flex-wrap items-center justify-center gap-1">
-                {!tagEditorOpen &&
-                  (readonly || !contactId ? (
-                    tags.map((tag) => <ChipDeEtiqueta key={tag} tag={tag} className="h-5 px-1.5 text-[11px]" />)
-                  ) : (
-                    // O chip com o "x" do protótipo: tirar a etiqueta sem abrir o editor.
-                    <TagsDoContatoComX contactId={contactId} tags={tags} />
-                  ))}
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="w-11 px-0 lg:w-8"
-                  disabled={readonly || !contactId}
-                  // Aberto, o mesmo botão fecha o editor — e muda de nome: o campo
-                  // do editor já se chama "Adicionar tag ao contato".
-                  aria-label={tagEditorOpen ? t("Fechar tags do contato") : t("Adicionar tag ao contato")}
-                  title={tagEditorOpen ? t("Fechar tags do contato") : t("Adicionar tag ao contato")}
-                  aria-expanded={tagEditorOpen}
-                  onClick={() => setTagEditorOpen((v) => !v)}
-                >
-                  {tagEditorOpen ? (
-                    <X size={16} weight="regular" aria-hidden />
-                  ) : (
-                    <Plus size={16} weight="regular" aria-hidden />
-                  )}
-                </Button>
-              </div>
-              {tagEditorOpen && contactId && (
-                // Contexto de PESSOA: a etiqueta vai para `contacts.tags` (#2979).
-                <div className="w-full text-left">
-                  <ContactTagsEditor entityId={contactId} orgId={conversation.organization_id} tags={tags} />
-                </div>
-              )}
-            </div>
+            {!visivel("tags") && etiquetasDoCliente}
 
-            <div className="flex items-center gap-1" data-testid="inbox-cabecalho-do-painel">
-              <DialogoDosModulos modulos={modulos} capacidades={capacidades} onSalvos={setModulos} />
-              {onAlternarRecolhido ? (
-                <BotaoDeRecolherDoPainel recolhido={false} onAlternar={onAlternarRecolhido} />
-              ) : null}
-            </div>
           </div>
         }
         aviso={
@@ -2421,6 +2470,30 @@ export function CRMSidePanel({
               </Button>
             </div>
           ) : null
+        }
+        recolher={
+          onAlternarRecolhido ? <BotaoDeRecolherDoPainel recolhido={false} onAlternar={onAlternarRecolhido} /> : null
+        }
+        fimDeSeguir={
+          contactId && !conversation.is_group ? (
+            <div className="grid justify-items-start gap-2 px-5 py-2">
+              <h2 className="font-display text-lg font-semibold">{t("Mensagens agendadas")}</h2>
+              <Button type="button" size="sm" variant="outline" disabled={readonly} onClick={() => setAgendadasAbertas(true)}>
+                {t("Agendar mensagem")}
+                <ContagemDeAgendadas conversationId={conversation.id} />
+              </Button>
+              <MensagensAgendadasBotao
+                conversationId={conversation.id}
+                aberto={agendadasAbertas}
+                onAbertoChange={setAgendadasAbertas}
+              />
+            </div>
+          ) : null
+        }
+        rodape={
+          <div className="px-5 pt-3 pb-6" data-testid="inbox-cabecalho-do-painel">
+            <DialogoDosModulos modulos={modulos} capacidades={capacidades} onSalvos={setModulos} />
+          </div>
         }
         modulos={modulos}
         conteudo={conteudo}
@@ -2460,7 +2533,7 @@ function TagsDoContatoComX({ contactId, tags }: { contactId: string; tags: strin
   return (
     <>
       {tags.map((tag) => (
-        <ChipDeEtiqueta key={tag} tag={tag} className="h-5 gap-1 px-1.5 text-[11px]">
+        <ChipDeEtiqueta key={tag} tag={tag} className="h-8 gap-1.5 px-3 text-sm">
           <button
             type="button"
             onClick={() => atualizar.mutate({ tags: tags.filter((v) => v !== tag) })}
@@ -2468,7 +2541,7 @@ function TagsDoContatoComX({ contactId, tags }: { contactId: string; tags: strin
             aria-label={`${t("Remover tag")} ${tag}`}
             className="rounded-sm hover:text-destructive"
           >
-            <X size={10} weight="bold" aria-hidden />
+            <X size={14} weight="bold" aria-hidden />
           </button>
         </ChipDeEtiqueta>
       ))}

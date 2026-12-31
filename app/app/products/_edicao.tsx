@@ -1,64 +1,262 @@
 "use client";
 
-import * as React from "react";
 import { useRouter } from "next/navigation";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
+import { Campo, CAMPO } from "@/components/tela/Campo";
+import { Liga, SecaoDaTela } from "@/components/tela/SecaoDaTela";
+import { Selo } from "@/components/tela/Selo";
+import { BOTAO_MAIS, TopoDaTela } from "@/components/tela/TopoDaTela";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import {
   corpoDaEdicao,
+  quantidadeDoFormulario,
   rascunhoDaEdicao,
   sincronizadoDeOrigem,
   type RascunhoDaEdicao,
 } from "@/lib/catalogo/edicao-do-produto";
-import type { Produto } from "@/lib/schemas/produtos";
+import { precoParaCentavos, type Produto } from "@/lib/schemas/produtos";
+import { DotsThree } from "@/lib/ui/icons";
 
 import { CatalogProductAiPresentation } from "./_apresentacao-ia";
+import { FotosDoProduto } from "./_fotos";
+
+const VAZIO: RascunhoDaEdicao = {
+  codigo: "",
+  nome: "",
+  marca: "",
+  categoria: "",
+  capacidade: "",
+  preco: "",
+  custo: "",
+  quantidade: "0",
+  controla_estoque: true,
+  descricao: "",
+};
+
+function corpoDaCriacao(
+  r: RascunhoDaEdicao,
+  t: (s: string) => string,
+): { corpo: Record<string, unknown>; erro?: undefined } | { erro: string } {
+  const preco_cents = precoParaCentavos(r.preco);
+  if (preco_cents === null) return { erro: t("Preço inválido. Escreva assim: 5.499,00") };
+  const custo_cents = r.custo.trim() === "" ? null : precoParaCentavos(r.custo);
+  if (r.custo.trim() !== "" && custo_cents === null) return { erro: t("Custo inválido.") };
+  const quantidade = r.controla_estoque ? quantidadeDoFormulario(r.quantidade, t) : 0;
+  if (typeof quantidade !== "number") return quantidade;
+  return {
+    corpo: {
+      codigo: r.codigo.trim(),
+      nome: r.nome.trim(),
+      ...(r.marca.trim() ? { marca: r.marca.trim() } : {}),
+      ...(r.categoria.trim() ? { categoria: r.categoria.trim() } : {}),
+      ...(r.capacidade.trim() ? { capacidade: r.capacidade.trim() } : {}),
+      preco_cents,
+      custo_cents,
+      controla_estoque: r.controla_estoque,
+      quantidade,
+      ...(r.descricao.trim() ? { descricao: r.descricao.trim() } : {}),
+    },
+  };
+}
+
+/** Os três blocos de campos, iguais para criar e para editar. `fotos` entra entre a descrição e o estoque. */
+function CamposDoProduto({
+  prefixo,
+  valor,
+  aoMudar,
+  desligado,
+  comCusto,
+  capacidadeLigada,
+  fotos,
+}: {
+  /** Também é o começo dos `data-testid`: `produto-nome`, `edicao-nome`. */
+  prefixo: "produto" | "edicao";
+  valor: RascunhoDaEdicao;
+  aoMudar: (novo: RascunhoDaEdicao) => void;
+  desligado: boolean;
+  comCusto: boolean;
+  capacidadeLigada: boolean;
+  fotos?: ReactNode;
+}) {
+  const t = useT();
+  type Texto = Exclude<keyof RascunhoDaEdicao, "controla_estoque">;
+  const caixa = (campo: Texto) => ({
+    id: `${prefixo}-${campo}`,
+    "data-testid": `${prefixo}-${campo}`,
+    className: CAMPO,
+    disabled: desligado,
+    value: valor[campo],
+    onChange: (e: { target: { value: string } }) => aoMudar({ ...valor, [campo]: e.target.value }),
+  });
+
+  return (
+    <>
+      <SecaoDaTela titulo={t("Produto")}>
+        <Campo nome={t("Nome")} para={`${prefixo}-nome`}>
+          <input {...caixa("nome")} />
+        </Campo>
+        <Campo nome={t("Código")} para={`${prefixo}-codigo`}>
+          <input {...caixa("codigo")} />
+        </Campo>
+        <Campo nome={t("Categoria")} para={`${prefixo}-categoria`} opcional>
+          <input {...caixa("categoria")} />
+        </Campo>
+        <Campo nome={t("Marca")} para={`${prefixo}-marca`} opcional>
+          <input {...caixa("marca")} />
+        </Campo>
+        {capacidadeLigada ? (
+          <Campo nome={t("Capacidade")} para={`${prefixo}-capacidade`} opcional>
+            <input {...caixa("capacidade")} maxLength={60} placeholder={t("Ex.: 128GB")} />
+          </Campo>
+        ) : null}
+        <Campo nome={t("Preço")} para={`${prefixo}-preco`}>
+          <input {...caixa("preco")} inputMode="decimal" placeholder="5.499,00" />
+        </Campo>
+        {comCusto ? (
+          <Campo
+            nome={t("Custo")}
+            para={`${prefixo}-custo`}
+            opcional
+            ajuda={t("A IA usa para saber até onde negociar. O cliente nunca vê.")}
+          >
+            <input {...caixa("custo")} inputMode="decimal" placeholder={t("Só a equipe vê")} />
+          </Campo>
+        ) : null}
+      </SecaoDaTela>
+
+      <SecaoDaTela titulo={t("O que a IA conta")} frase={t("Ela repete o que está aqui e não inventa o que faltar.")}>
+        <Campo nome={t("Descrição")} para={`${prefixo}-descricao`} opcional>
+          <textarea
+            {...caixa("descricao")}
+            rows={4}
+            maxLength={2000}
+            placeholder={t("Para que serve, medidas, materiais, diferenciais.")}
+          />
+        </Campo>
+      </SecaoDaTela>
+
+      {fotos}
+
+      <SecaoDaTela titulo={t("Estoque")} frase={t("Desligado, o produto aparece sempre como disponível.")}>
+        <Liga
+          id={`${prefixo}-controla-estoque`}
+          testId={`${prefixo}-controla-estoque`}
+          nome={t("Controlar estoque")}
+          marcado={valor.controla_estoque}
+          desligado={desligado}
+          aoMudar={(controla_estoque) => aoMudar({ ...valor, controla_estoque })}
+        />
+        {valor.controla_estoque ? (
+          <Campo nome={t("Quantidade")} para={`${prefixo}-quantidade`}>
+            <input {...caixa("quantidade")} inputMode="numeric" />
+          </Campo>
+        ) : null}
+      </SecaoDaTela>
+    </>
+  );
+}
+
+/** Produto novo. Salvo, abre a ficha dele, onde entram as fotos. */
+export function NovoProduto({ capacidadeLigada = false }: { capacidadeLigada?: boolean }) {
+  const t = useT();
+  const router = useRouter();
+  const [rascunho, setRascunho] = useState(VAZIO);
+  const [salvando, setSalvando] = useState(false);
+
+  async function salvar() {
+    const saida = corpoDaCriacao(rascunho, t);
+    if (saida.erro !== undefined) {
+      toast.error(saida.erro);
+      return;
+    }
+    setSalvando(true);
+    try {
+      const { data } = await apiClient.post<{ data: { id: string } }>("/api/v1/products", saida.corpo);
+      toast.success(t("Produto cadastrado"));
+      router.replace(`/app/products/${data.id}`);
+    } catch (e) {
+      setSalvando(false);
+      showApiError(e);
+    }
+  }
+
+  return (
+    <form
+      className="grid gap-5"
+      data-testid="form-produto"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void salvar();
+      }}
+    >
+      <TopoDaTela
+        voltar={{ href: "/app/products", nome: t("Produtos") }}
+        titulo={t("Novo produto")}
+        frase={t("O que a IA mostra e responde sobre este produto.")}
+      >
+        <Button type="submit" disabled={salvando} data-testid="salvar-produto">
+          {salvando ? t("Salvando…") : t("Salvar produto")}
+        </Button>
+      </TopoDaTela>
+      <CamposDoProduto
+        prefixo="produto"
+        valor={rascunho}
+        aoMudar={setRascunho}
+        desligado={salvando}
+        comCusto
+        capacidadeLigada={capacidadeLigada}
+        fotos={
+          <SecaoDaTela titulo={t("Fotos")} frase={t("Até 5. A primeira é a capa.")}>
+            <p className="text-text-muted">{t("Salve o produto e adicione as fotos em seguida.")}</p>
+          </SecaoDaTela>
+        }
+      />
+    </form>
+  );
+}
 
 /**
- * O FORMULÁRIO DE EDIÇÃO — o que a tela nunca teve.
- *
- * A tela só deixava criar, importar, desativar e mexer nas fotos; para
- * consertar um preço ou uma descrição era preciso reimportar a planilha, e a
- * planilha de propósito não grava nem `descricao` nem `ativo`. O `PATCH`
- * `/api/v1/products/:id` já aceitava mudança parcial desde o começo — faltava
- * quem o chamasse.
- *
- * As duas decisões têm régua própria, em `lib/catalogo/edicao-do-produto.ts`
- * (teste sem DOM): grava só o que mudou, e `origem` externa abre tudo
- * somente leitura com o aviso de que o lugar de editar é a origem — a próxima
- * sincronização sobrescreveria. Fotos seguem livres pelo botão de sempre: a
- * integração não mexe nelas.
+ * A ficha do produto. Duas decisões têm régua própria em
+ * `lib/catalogo/edicao-do-produto.ts`: grava só o que mudou, e produto que veio
+ * de uma integração abre somente leitura, porque a próxima sincronização
+ * sobrescreveria. Fotos seguem livres: a integração não mexe nelas.
  */
 export function EdicaoDoProduto({
   produto,
   urlsDasFotos,
+  podeEditar = true,
   apresentacaoLigada = false,
   capacidadeLigada = false,
-  aoFechar,
 }: {
   produto: Produto;
   urlsDasFotos: Record<string, string>;
+  podeEditar?: boolean;
   apresentacaoLigada?: boolean;
   capacidadeLigada?: boolean;
-  aoFechar: () => void;
 }) {
   const t = useT();
   const router = useRouter();
-  // A catalog refresh can replace the row while this draft is open. Compare
-  // against its starting values so untouched fields never undo an import.
-  const [initialProduct] = React.useState(produto);
-  const [rascunho, setRascunho] = React.useState<RascunhoDaEdicao>(() => rascunhoDaEdicao(initialProduct));
-  const [salvando, setSalvando] = React.useState(false);
-
-  const somenteLeitura = sincronizadoDeOrigem(produto.origem);
-  const desabilitado = somenteLeitura || salvando;
+  // A tela pode ser atualizada com o rascunho aberto. Compara com os valores de
+  // quando ele abriu, para um campo intocado nunca desfazer uma importação.
+  const [inicial, setInicial] = useState(produto);
+  const [rascunho, setRascunho] = useState<RascunhoDaEdicao>(() => rascunhoDaEdicao(produto));
+  const [salvando, setSalvando] = useState(false);
+  const daOrigem = sincronizadoDeOrigem(produto.origem);
+  const podeSalvar = podeEditar && !daOrigem;
 
   async function salvar() {
-    const { corpo, erro } = corpoDaEdicao(rascunho, initialProduct, t);
+    const { corpo, erro } = corpoDaEdicao(rascunho, inicial, t);
     if (erro) {
       toast.error(erro);
       return;
@@ -71,7 +269,7 @@ export function EdicaoDoProduto({
     try {
       await apiClient.patch(`/api/v1/products/${produto.id}`, corpo);
       toast.success(t("Produto atualizado"));
-      aoFechar();
+      setInicial({ ...inicial, ...corpo } as Produto);
       router.refresh();
     } catch (e) {
       showApiError(e);
@@ -80,143 +278,86 @@ export function EdicaoDoProduto({
     }
   }
 
+  async function alternarAtivo() {
+    try {
+      await apiClient.patch(`/api/v1/products/${produto.id}`, { ativo: !produto.ativo });
+      toast.success(produto.ativo ? t("Produto desativado") : t("Produto reativado"));
+      router.refresh();
+    } catch (e) {
+      showApiError(e);
+    }
+  }
+
   return (
-    <div className="border-t bg-muted/30 p-3" data-testid={`edicao-${produto.codigo}`}>
-      {somenteLeitura ? (
+    <div className="grid gap-5" data-testid={`edicao-${produto.codigo}`}>
+      <TopoDaTela
+        voltar={{ href: "/app/products", nome: t("Produtos") }}
+        titulo={
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="min-w-0 wrap-anywhere">{produto.nome}</span>
+            {produto.ativo ? null : <Selo className="font-sans">{t("Desativado")}</Selo>}
+          </span>
+        }
+        frase={t("O que a IA mostra e responde sobre este produto.")}
+      >
+        {podeSalvar ? (
+          <Button onClick={() => void salvar()} disabled={salvando} data-testid="salvar-edicao">
+            {salvando ? t("Salvando…") : t("Salvar produto")}
+          </Button>
+        ) : null}
+        {podeEditar ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button type="button" data-so-icone className={BOTAO_MAIS} aria-label={t("Mais ações")}>
+                <DotsThree weight="bold" aria-hidden />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                className="min-h-11"
+                onSelect={() => void alternarAtivo()}
+                data-testid={`alternar-${produto.codigo}`}
+              >
+                {produto.ativo ? t("Desativar") : t("Reativar")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+      </TopoDaTela>
+
+      {daOrigem ? (
         <p
-          className="mb-3 rounded-md border border-warning bg-warning-bg p-3 text-sm text-warning-fg"
+          className="quina-p bg-[#ffe3dc] px-4 py-3 font-semibold text-[#a3240d] dark:bg-[#4d202c] dark:text-[#ffb09e]"
           data-testid="aviso-sincronizado"
         >
-          {t("Sincronizado de")} {produto.origem}.{" "}
-          {t("Edite na origem: o que você mudar aqui é sobrescrito na próxima sincronização.")}
+          {t("Este produto vem de {origem}. Edite lá: o que mudar aqui se perde na próxima sincronização.").replace(
+            "{origem}",
+            () => produto.origem,
+          )}
         </p>
+      ) : podeEditar ? null : (
+        <p className="text-text-muted">{t("Só gerentes editam.")}</p>
+      )}
+
+      <CamposDoProduto
+        prefixo="edicao"
+        valor={rascunho}
+        aoMudar={setRascunho}
+        desligado={!podeSalvar || salvando}
+        comCusto={podeEditar}
+        capacidadeLigada={capacidadeLigada}
+        fotos={
+          <SecaoDaTela
+            titulo={t("Fotos")}
+            frase={t("Até 5. A primeira é a capa, e a IA manda nesta ordem.")}
+          >
+            <FotosDoProduto produto={produto} urls={urlsDasFotos} podeEditar={podeEditar} />
+          </SecaoDaTela>
+        }
+      />
+      {podeEditar && apresentacaoLigada ? (
+        <CatalogProductAiPresentation product={produto} photoUrls={urlsDasFotos} />
       ) : null}
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="text-sm">
-          {t("Código")}
-          <input
-            value={rascunho.codigo}
-            onChange={(e) => setRascunho({ ...rascunho, codigo: e.target.value })}
-            className="mt-1 h-9 w-full rounded-md border px-3"
-            disabled={desabilitado}
-            data-testid="edicao-codigo"
-          />
-        </label>
-        <label className="text-sm">
-          {t("Nome")}
-          <input
-            value={rascunho.nome}
-            onChange={(e) => setRascunho({ ...rascunho, nome: e.target.value })}
-            className="mt-1 h-9 w-full rounded-md border px-3"
-            disabled={desabilitado}
-            data-testid="edicao-nome"
-          />
-        </label>
-        <label className="text-sm sm:col-span-2">
-          {t("Descrição")}
-          <textarea
-            value={rascunho.descricao}
-            onChange={(e) => setRascunho({ ...rascunho, descricao: e.target.value })}
-            rows={3}
-            className="mt-1 w-full rounded-md border px-3 py-2 text-sm"
-            disabled={desabilitado}
-            data-testid="edicao-descricao"
-          />
-        </label>
-        <label className="text-sm">
-          {t("Marca")}
-          <input
-            value={rascunho.marca}
-            onChange={(e) => setRascunho({ ...rascunho, marca: e.target.value })}
-            className="mt-1 h-9 w-full rounded-md border px-3"
-            disabled={desabilitado}
-            data-testid="edicao-marca"
-          />
-        </label>
-        <label className="text-sm">
-          {t("Categoria")}
-          <input
-            value={rascunho.categoria}
-            onChange={(e) => setRascunho({ ...rascunho, categoria: e.target.value })}
-            className="mt-1 h-9 w-full rounded-md border px-3"
-            disabled={desabilitado}
-            data-testid="edicao-categoria"
-          />
-        </label>
-        {capacidadeLigada ? (
-          <label className="text-sm">
-            {t("Capacidade")}
-            <input
-              value={rascunho.capacidade}
-              onChange={(e) => setRascunho({ ...rascunho, capacidade: e.target.value })}
-              placeholder={t("Ex.: 128GB")}
-              maxLength={60}
-              className="mt-1 h-9 w-full rounded-md border px-3"
-              disabled={desabilitado}
-              data-testid="edicao-capacidade"
-            />
-          </label>
-        ) : null}
-        <label className="text-sm">
-          {t("Preço de venda")}
-          <input
-            value={rascunho.preco}
-            onChange={(e) => setRascunho({ ...rascunho, preco: e.target.value })}
-            placeholder="5.499,00"
-            className="mt-1 h-9 w-full rounded-md border px-3"
-            disabled={desabilitado}
-            data-testid="edicao-preco"
-          />
-        </label>
-        <label className="text-sm">
-          {t("Custo")} <span className="text-muted-foreground">{t("(opcional)")}</span>
-          <input
-            value={rascunho.custo}
-            onChange={(e) => setRascunho({ ...rascunho, custo: e.target.value })}
-            placeholder="4.100,00"
-            className="mt-1 h-9 w-full rounded-md border px-3"
-            disabled={desabilitado}
-            data-testid="edicao-custo"
-          />
-        </label>
-      </div>
-
-      <label className="mt-3 flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={rascunho.controla_estoque}
-          onChange={(e) => setRascunho({ ...rascunho, controla_estoque: e.target.checked })}
-          disabled={desabilitado}
-          data-testid="edicao-controla-estoque"
-        />
-        {t("Controlar estoque deste produto")}
-      </label>
-      {rascunho.controla_estoque ? (
-        <label className="mt-2 block text-sm">
-          {t("Quantidade")}
-          <input
-            value={rascunho.quantidade}
-            onChange={(e) => setRascunho({ ...rascunho, quantidade: e.target.value })}
-            className="mt-1 h-9 w-32 rounded-md border px-3"
-            disabled={desabilitado}
-            data-testid="edicao-quantidade"
-          />
-        </label>
-      ) : null}
-
-      {apresentacaoLigada ? <CatalogProductAiPresentation product={produto} photoUrls={urlsDasFotos} /> : null}
-
-      <div className="mt-4 flex items-center gap-2">
-        {somenteLeitura ? null : (
-          <Button onClick={() => void salvar()} disabled={salvando} data-testid="salvar-edicao">
-            {t(salvando ? "Salvando…" : "Salvar alterações")}
-          </Button>
-        )}
-        <Button variant="ghost" onClick={aoFechar} data-testid="fechar-edicao">
-          {t("Cancelar")}
-        </Button>
-      </div>
     </div>
   );
 }

@@ -93,7 +93,8 @@ describe("caixa de seleção do lote da Inbox — a borda desmarcada passa 3:1 (
     );
   });
 
-  it('o "selecionar todas" do cabeçalho, desmarcado', () => {
+  // "Selecionar todas" virou um texto que se toca, sem borda: não há contorno a medir.
+  it('o "selecionar todas" é um botão com nome', () => {
     const qc = new QueryClient();
     render(
       <QueryClientProvider client={qc}>
@@ -108,6 +109,6 @@ describe("caixa de seleção do lote da Inbox — a borda desmarcada passa 3:1 (
         />
       </QueryClientProvider>,
     );
-    conferirBorda(screen.getByTestId("selecionar-todas-visiveis"), "cabeçalho");
+    expect(screen.getByTestId("selecionar-todas-visiveis").textContent).toBeTruthy();
   });
 });

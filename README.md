@@ -1,28 +1,38 @@
-# ArvisX CRM
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="marca-easyconnect/logo-escuro.png">
+  <img src="marca-easyconnect/logo.png" alt="EasyConnect CRM" width="420">
+</picture>
 
-Sistema operacional de vendas com agentes de IA e WhatsApp, operado pela **[Arvisx](https://arvisx.com.br)**.
+# EasyConnect CRM
+
+Sistema operacional de vendas com agentes de IA e WhatsApp, operado pela **[EasyConnect](https://easyconnectcg.com.br)**.
 Inbox de WhatsApp (WAHA), funil, agentes de IA com RAG por cliente, automações e o CRM inteiro exposto via MCP.
 Multi-tenant, LGPD by-design.
 
-- Produção: <https://crm.arvisx.com.br>
-- Repositório: <https://github.com/BarrosPL/arvisx-crm> (privado)
-- Suporte: [suporte@arvisx.com.br](mailto:suporte@arvisx.com.br)
+- Produção: <https://crm.easyconnectcg.com.br>
+- Repositório: <https://github.com/DestroyerIG/easyconnect-crm>
+- Suporte: [suporte@easyconnectcg.com.br](mailto:suporte@easyconnectcg.com.br)
 
 ## Origem e crédito
 
-O ArvisX CRM é um **fork do [DeskcommCRM](https://github.com/melgarafael/DeskcommCRM)**, criado por
-**Rafael Melgaço** e pela comunidade dele, distribuído sob a [licença MIT](LICENSE). O copyright original
-continua no [`LICENSE`](LICENSE), e o histórico de versões do upstream fica no [`CHANGELOG.md`](CHANGELOG.md).
+O EasyConnect CRM é um fork do **[ArvisX CRM](https://github.com/BarrosPL/arvisx-crm)**, da **Arvisx**, feito com
+autorização do dono. O ArvisX CRM, por sua vez, é um fork do
+**[DeskcommCRM](https://github.com/melgarafael/DeskcommCRM)**, criado por **Rafael Melgaço** e pela comunidade dele.
+Os três são distribuídos sob a [licença MIT](LICENSE), que permite usar, modificar, hospedar, revender e cobrar,
+desde que os avisos de copyright e o texto da licença acompanhem toda cópia. Por isso os avisos de Rafael Melgaço
+e da Arvisx continuam no [`LICENSE`](LICENSE).
 
-O fork acompanha o upstream por merge mensal (registro em [`docs/arvisx/ATUALIZACOES.md`](docs/arvisx/ATUALIZACOES.md)).
+O que este fork mudou, o que manteve com o nome de origem e como trazer atualizações:
+[`docs/easyconnect/ATUALIZACOES.md`](docs/easyconnect/ATUALIZACOES.md). O registro do fork anterior está em
+[`docs/upstream/arvisx/`](docs/upstream/arvisx/), e o histórico de versões, no [`CHANGELOG.md`](CHANGELOG.md).
 O README original do projeto, com instalação self-host, telas, stack e roadmap, está guardado em
 [`docs/upstream/README.md`](docs/upstream/README.md) ([English](docs/upstream/README.en.md) · [Español](docs/upstream/README.es.md)).
 
 ## Rodar local (desenvolvimento)
 
 ```bash
-git clone https://github.com/BarrosPL/arvisx-crm.git
-cd arvisx-crm
+git clone https://github.com/DestroyerIG/easyconnect-crm.git
+cd easyconnect-crm
 nvm use                     # Node 22
 pnpm install
 cp .env.example .env.local  # guia completo em docs/SETUP.md
@@ -53,14 +63,15 @@ curl -fsSL https://raw.githubusercontent.com/melgarafael/DeskcommCRM/main/script
 
 ## Produção (Easypanel)
 
-A produção roda no **Easypanel**, com os arquivos em [`deploy/arvisx/`](deploy/arvisx/):
+Os arquivos de produção são para o **Easypanel** e ficam em [`deploy/easyconnect/`](deploy/easyconnect/):
 
-- [`deploy/arvisx/crm/`](deploy/arvisx/crm/): compose do app, worker e scheduler, `init.sh` e migrações pós-baseline;
-- [`deploy/arvisx/supabase/`](deploy/arvisx/supabase/): Supabase self-hosted (compose gerado por `gerar_compose.py`).
+- [`deploy/easyconnect/crm/`](deploy/easyconnect/crm/): compose do app, worker e scheduler, `init.sh` e migrações pós-baseline;
+- [`deploy/easyconnect/supabase/`](deploy/easyconnect/supabase/): Supabase self-hosted (compose gerado por `gerar_compose.py`).
 
-Documentação da operação ArvisX em [`docs/arvisx/`](docs/arvisx/) (atualizações do upstream, cifra de
-configurações, auditoria da marca).
+Documentação da operação EasyConnect em [`docs/easyconnect/`](docs/easyconnect/) (planos, IA por plano, cifra de
+configurações, integrações com a Meta). Arquivos da marca em [`marca-easyconnect/`](marca-easyconnect/LEIA-ME.md).
 
 ## Licença
 
-[MIT](LICENSE). Copyright (c) 2026 Rafael Melgaço (DeskcommCRM) e Copyright (c) 2026 Arvisx (alterações do fork).
+[MIT](LICENSE). Copyright (c) 2026 Rafael Melgaço (DeskcommCRM), Copyright (c) 2026 Arvisx (ArvisX CRM) e
+Copyright (c) 2026 EasyConnect (alterações deste fork).

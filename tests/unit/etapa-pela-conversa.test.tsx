@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextRequest } from "next/server";
@@ -77,6 +77,11 @@ function bancoFalso(tabelas: Record<string, Linha[]>) {
     return chain;
   };
   return { auth: { getUser: async () => ({ data: { user: { id: "u-1" } }, error: null }) }, from, selects, rpc: vi.fn(async () => ({ data: null, error: null })) };
+}
+
+/** Trocar de etapa e de funil ficam no botão "Mover" da ficha. */
+async function abrirMover() {
+  fireEvent.click(await screen.findByRole("button", { name: "Mover" }));
 }
 
 describe("crm-summary: a etapa do negócio e as etapas do funil", () => {
@@ -158,7 +163,8 @@ vi.mock("@/hooks/contacts/useUpdateContact", () => ({ useUpdateContact: () => ({
 // A seção de tarefas do painel (#4630) aparece em toda conversa com contato e tem
 // testes próprios (tarefa-da-demanda-no-inbox, tarefas-da-demanda-no-painel).
 vi.mock("@/components/inbox/TarefasDaDemanda", () => ({ TarefasDaDemanda: () => null }));
-vi.mock("@/hooks/auth/AuthProvider", () => ({ useAuth: () => ({ user: { support: null } }) }));
+vi.mock("@/hooks/auth/AuthProvider", () => ({
+  usePermission: () => true, useAuth: () => ({ user: { support: null } }) }));
 vi.mock("@/components/contacts/RoteirosDoContato", () => ({ RoteirosDoContato: () => null }));
 
 const conversation = {
@@ -215,6 +221,7 @@ describe("painel da conversa — Mover para (etapa do funil)", () => {
     renderPainel();
     const user = userEvent.setup();
 
+    await abrirMover();
     const seletor = await screen.findByRole("combobox", { name: "Mover para" });
     expect(seletor.textContent).toContain("Dados incompletos");
 
@@ -248,6 +255,7 @@ describe("painel da conversa — Mover para (etapa do funil)", () => {
     renderPainel();
     const user = userEvent.setup();
 
+    await abrirMover();
     await user.click(await screen.findByRole("combobox", { name: "Mover para" }));
     await user.click(await screen.findByRole("option", { name: "Entregue" }));
 
@@ -287,6 +295,7 @@ describe("painel da conversa — Mover para (etapa do funil)", () => {
     renderPainel();
     const user = userEvent.setup();
 
+    await abrirMover();
     await user.click(await screen.findByRole("combobox", { name: "Mover para" }));
     await user.click(await screen.findByRole("option", { name: "Entregue" }));
     await user.click(await screen.findByRole("radio", { name: "Renovação" }));
@@ -320,6 +329,7 @@ describe("painel da conversa — Mover para (etapa do funil)", () => {
     renderPainel();
     const user = userEvent.setup();
 
+    await abrirMover();
     await user.click(await screen.findByRole("combobox", { name: "Mover para" }));
     await user.click(await screen.findByRole("option", { name: "Entregue" }));
 
@@ -342,6 +352,7 @@ describe("painel da conversa — Mover para (etapa do funil)", () => {
     renderPainel();
     const user = userEvent.setup();
 
+    await abrirMover();
     await user.click(await screen.findByRole("combobox", { name: "Mover para" }));
     await user.click(await screen.findByRole("option", { name: "Entregue" }));
 
@@ -386,6 +397,7 @@ describe("painel da conversa — Mover para (etapa do funil)", () => {
     renderPainel();
     const user = userEvent.setup();
 
+    await abrirMover();
     await user.click(await screen.findByRole("combobox", { name: "Mover para" }));
     await user.click(await screen.findByRole("option", { name: "Entregue" }));
     await screen.findByText("Escolha o motivo do ganho deste funil.");
@@ -419,6 +431,7 @@ describe("painel da conversa — Mover para (etapa do funil)", () => {
     renderPainel();
     const user = userEvent.setup();
 
+    await abrirMover();
     await user.click(await screen.findByRole("combobox", { name: "Mover para" }));
     await user.click(await screen.findByRole("option", { name: "Cancelado" }));
 
@@ -442,6 +455,7 @@ describe("painel da conversa — Mover para (etapa do funil)", () => {
     renderPainel();
     const user = userEvent.setup();
 
+    await abrirMover();
     await user.click(await screen.findByRole("combobox", { name: "Mover para" }));
     await user.click(await screen.findByRole("option", { name: "Dados incompletos" }));
     expect(post).not.toHaveBeenCalled();
@@ -460,6 +474,7 @@ describe("painel da conversa — Mover para (etapa do funil)", () => {
     renderPainel();
     const user = userEvent.setup();
 
+    await abrirMover();
     await user.click(await screen.findByRole("combobox", { name: "Mover para" }));
     await user.click(await screen.findByRole("option", { name: "Pedido confirmado" }));
 

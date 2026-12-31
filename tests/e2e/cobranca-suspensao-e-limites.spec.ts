@@ -204,7 +204,7 @@ test("o dono cria o plano, os limites valem pela tela, e prazo e desligar a chav
     const TELAS_DA_IA = ["/app/settings/billing", "/app/ai/usage"] as const;
     const conversas = pB.locator('[data-uso="conversas-com-ia"]');
     const avisoDaIa = pB.locator("[data-aviso-da-ia-do-plano]");
-    const SAIDAS = "fale com a ArvisX para contratar um pacote extra, ou cadastre uma chave de IA própria em IA › Credenciais";
+    const SAIDAS = "fale com a EasyConnect para contratar um pacote extra, ou cadastre uma chave de IA própria em IA › Credenciais";
     /** Uma conversa com IA: um contato novo, atendido por um agente, paga por `origem`. */
     const atender = async (n: number, origem: "plataforma" | "cliente") => {
       const contato = await inserir("contacts", {

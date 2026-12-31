@@ -136,7 +136,7 @@ export async function GET(_req: NextRequest): Promise<Response> {
       ? run.from_version
       : current;
 
-  // ArvisX: com a atualização pela tela desligada (padrão), o dono recebe o
+  // EasyConnect: com a atualização pela tela desligada (padrão), o dono recebe o
   // mesmo retrato de quem não é dono — a versão continua no rodapé, mas sem
   // `update_available`, então o aviso "Nova versão disponível" não aparece.
   if (!user.is_platform_admin || !atualizacaoPelaTelaLigada()) {

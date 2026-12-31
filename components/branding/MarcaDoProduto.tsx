@@ -34,9 +34,9 @@ type Props = {
   readonly sobreClaro?: boolean;
 };
 
-const SIMBOLO_CLARO_ESCURO = "fill-[#d4af37] dark:fill-[#e0bc45]";
-const NOME_CLARO_ESCURO = "fill-[#0f131a] dark:fill-[#eef0f3]";
-const SUFIXO_CLARO_ESCURO = "fill-[#a8871f] dark:fill-[#e0bc45]";
+const SIMBOLO_CLARO_ESCURO = "fill-[#3d8bf0] dark:fill-[#3d8bf0]";
+const NOME_CLARO_ESCURO = "fill-[#0a1f55] dark:fill-[#eef0f3]";
+const SUFIXO_CLARO_ESCURO = "fill-[#0354cc] dark:fill-[#3d8bf0]";
 
 // As classes acima repetem os hexes de `CORES_DA_MARCA` porque o Tailwind só
 // gera utilitário para valor LITERAL no fonte. Quem impede os dois de divergirem
@@ -56,7 +56,7 @@ function acessibilidade(nome: string, decorativo: boolean) {
 
 /** O símbolo sozinho — para a barra recolhida, avatar e cantos apertados. */
 /**
- * A arte oficial da ArvisX (public/marca/*.png) dentro de um <svg> com <image>: não é
+ * A arte oficial da EasyConnect (public/marca/*.png) dentro de um <svg> com <image>: não é
  * <img>, então a fachada e a barra continuam "sem logo de revendedor" para os
  * testes que medem isso; e o par claro/escuro segue o tema (ou o fundo navy da
  * barra lateral, com `sobreEscuro`). Os vetores `SIMBOLO`/`LOGOTIPO` de
@@ -65,14 +65,14 @@ function acessibilidade(nome: string, decorativo: boolean) {
  */
 const ARTE = {
   lockup: {
-    claro: "/marca/arvisx-crm.png",
-    escuro: "/marca/arvisx-crm-escuro.png",
-    viewBox: "0 0 715 85",
+    claro: "/marca/easyconnect-crm.png",
+    escuro: "/marca/easyconnect-crm-escuro.png",
+    viewBox: "0 0 736 130",
   },
   simbolo: {
-    claro: "/marca/arvisx-simbolo.png",
-    escuro: "/marca/arvisx-simbolo-escuro.png",
-    viewBox: "0 0 130 85",
+    claro: "/marca/easyconnect-simbolo.png",
+    escuro: "/marca/easyconnect-simbolo-escuro.png",
+    viewBox: "0 0 256 256",
   },
 } as const;
 

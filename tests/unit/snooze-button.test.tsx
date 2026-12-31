@@ -16,16 +16,19 @@ vi.mock("@/components/feedback/ApiErrorToast", () => ({
   showApiError: (...args: unknown[]) => showApiErrorMock(...args),
 }));
 
-import { SnoozeButton } from "@/components/inbox/SnoozeButton";
+import { atalhosDeLembrete, DialogoLembrar, ItemLembrar } from "@/components/inbox/SnoozeButton";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 function wrap(ui: React.ReactNode) {
   return <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>;
 }
-
-// Radix DropdownMenuTrigger abre no `pointerdown` (não `click`).
-function openTrigger(btn: HTMLElement) {
-  fireEvent.pointerDown(btn, { button: 0, ctrlKey: false, pointerId: 1 });
-}
+const noMenu = (ui: React.ReactNode) =>
+  wrap(
+    <DropdownMenu open>
+      <DropdownMenuTrigger>abrir</DropdownMenuTrigger>
+      <DropdownMenuContent>{ui}</DropdownMenuContent>
+    </DropdownMenu>,
+  );
 
 beforeEach(() => {
   postMock.mockReset();
@@ -33,49 +36,56 @@ beforeEach(() => {
   showApiErrorMock.mockReset();
 });
 
-describe("SnoozeButton", () => {
-  it("sem lembrete ativo: abre o dropdown e 'Em 3 horas' chama a mutation com duration_hours:3", async () => {
-    postMock.mockResolvedValue({ data: { snooze_until: "2026-07-22T12:00:00.000Z" } });
-
-    render(wrap(<SnoozeButton conversationId="conv-1" snoozeUntil={null} />));
-
-    openTrigger(screen.getByRole("button", { name: /lembrar/i }));
-    fireEvent.click(await screen.findByText("Em 3 horas"));
-
-    await waitFor(() =>
-      expect(postMock).toHaveBeenCalledWith("/api/v1/conversations/conv-1/snooze", {
-        duration_hours: 3,
-      }),
-    );
+describe("lembrar mais tarde", () => {
+  it("o item abre a janela quando não há lembrete", () => {
+    const onAbrir = vi.fn();
+    render(noMenu(<ItemLembrar conversationId="conv-1" snoozeUntil={null} onAbrir={onAbrir} />));
+    fireEvent.click(screen.getByText("Lembrar mais tarde"));
+    expect(onAbrir).toHaveBeenCalledOnce();
   });
 
-  it("com lembrete ativo (futuro): mostra estado ativo e 'Cancelar lembrete' chama o DELETE", async () => {
+  it("com lembrete ativo, o item cancela", async () => {
     deleteMock.mockResolvedValue(undefined);
-    const futureIso = new Date(Date.now() + 3_600_000).toISOString();
-
-    render(wrap(<SnoozeButton conversationId="conv-1" snoozeUntil={futureIso} />));
-
-    expect(screen.getByRole("button", { name: /lembrete ativo/i })).toBeInTheDocument();
-    openTrigger(screen.getByRole("button", { name: /lembrete ativo/i }));
-    fireEvent.click(await screen.findByText("Cancelar lembrete"));
-
-    await waitFor(() =>
-      expect(deleteMock).toHaveBeenCalledWith("/api/v1/conversations/conv-1/snooze"),
-    );
+    const futuro = new Date(Date.now() + 3_600_000).toISOString();
+    render(noMenu(<ItemLembrar conversationId="conv-1" snoozeUntil={futuro} onAbrir={() => {}} />));
+    fireEvent.click(screen.getByText("Cancelar lembrete"));
+    await waitFor(() => expect(deleteMock).toHaveBeenCalledWith("/api/v1/conversations/conv-1/snooze"));
   });
 
-  it("disabled prop desabilita o botão", () => {
-    render(wrap(<SnoozeButton conversationId="conv-1" snoozeUntil={null} disabled />));
-    expect(screen.getByRole("button", { name: /lembrar/i })).toBeDisabled();
+  it("amanhã cedo grava as 8h do dia seguinte e fecha", async () => {
+    postMock.mockResolvedValue({ data: { snooze_until: "" } });
+    const onFechar = vi.fn();
+    render(wrap(<DialogoLembrar conversationId="conv-1" onFechar={onFechar} />));
+    fireEvent.click(screen.getByRole("button", { name: /Amanhã cedo/ }));
+    await waitFor(() => expect(onFechar).toHaveBeenCalled());
+    const [url, corpo] = postMock.mock.calls[0] as [string, { until: string }];
+    expect(url).toBe("/api/v1/conversations/conv-1/snooze");
+    const amanha = new Date();
+    amanha.setDate(amanha.getDate() + 1);
+    amanha.setHours(8, 0, 0, 0);
+    expect(corpo.until).toBe(amanha.toISOString());
   });
 
-  it("erro na mutation chama showApiError", async () => {
+  it("data que já passou é recusada com explicação, sem chamar o servidor", () => {
+    render(wrap(<DialogoLembrar conversationId="conv-1" onFechar={() => {}} />));
+    fireEvent.change(screen.getByLabelText("Outro dia e hora"), { target: { value: "2020-01-01T08:00" } });
+    fireEvent.click(screen.getByRole("button", { name: "Lembrar" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("ainda não passaram");
+    expect(postMock).not.toHaveBeenCalled();
+  });
+
+  it("erro do servidor aparece e a janela continua aberta", async () => {
     postMock.mockRejectedValue(new Error("falhou"));
-
-    render(wrap(<SnoozeButton conversationId="conv-1" snoozeUntil={null} />));
-    openTrigger(screen.getByRole("button", { name: /lembrar/i }));
-    fireEvent.click(await screen.findByText("Em 1 hora"));
-
+    const onFechar = vi.fn();
+    render(wrap(<DialogoLembrar conversationId="conv-1" onFechar={onFechar} />));
+    fireEvent.click(screen.getByRole("button", { name: /Daqui a 1 hora/ }));
     await waitFor(() => expect(showApiErrorMock).toHaveBeenCalled());
+    expect(onFechar).not.toHaveBeenCalled();
+  });
+
+  it("'Hoje à tarde' dá lugar a 'Daqui a 3 horas' quando a tarde já começou", () => {
+    const rotulos = (h: number) => atalhosDeLembrete(new Date(2026, 5, 10, h)).map((a) => a.rotulo);
+    expect(rotulos(9)).toContain("Hoje à tarde");
+    expect(rotulos(15)).toEqual(["Daqui a 1 hora", "Daqui a 3 horas", "Amanhã cedo"]);
   });
 });

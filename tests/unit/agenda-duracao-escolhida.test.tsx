@@ -80,13 +80,12 @@ describe("a duração do serviço é o PADRÃO da marcação, não a única opç
     expect(campoDaDuracao().value).toBe("45");
   });
 
-  it("o serviço de agenda própria (sem escolha) mostra a duração, e não um campo", () => {
+  it("o serviço de agenda própria (sem escolha) não oferece o campo", () => {
     // Serviço não escolhe duração: a rota recusa `agenda_duracao_do_servico`,
     // porque o comprimento é o da agenda publicada. Oferecer o campo ali seria
     // oferecer um caminho que não existe. (A remarcação escolhe, desde #4450.)
     montar({ duracaoMin: 60, permiteEscolherDuracao: false });
     expect(screen.queryByTestId("duracao-do-atendimento")).not.toBeInTheDocument();
-    expect(screen.getByText("60 minutos")).toBeInTheDocument();
   });
 });
 
@@ -104,10 +103,10 @@ describe("mudar a duração avisa quem calcula os horários", () => {
     montar({ duracaoMin: 30 });
     fireEvent.click(screen.getByTestId("dia-2026-09-16"));
     fireEvent.click(screen.getByTestId("horario-10:00"));
-    expect(screen.getByTestId("confirmacao")).toBeInTheDocument();
+    expect(screen.getByTestId("confirmar-marcacao")).toBeEnabled();
 
     fireEvent.change(campoDaDuracao(), { target: { value: "90" } });
-    expect(screen.queryByTestId("confirmacao")).not.toBeInTheDocument();
+    expect(screen.getByTestId("confirmar-marcacao")).toBeDisabled();
     expect(screen.getByTestId("painel-de-marcacao")).toHaveAttribute("data-tempo", "escolhendo-horario");
   });
 
@@ -154,7 +153,7 @@ describe("valor fora de 5…1440 é barrado AQUI, não no banco", () => {
 
     // A troca já limpou a escolha (não há mais o que confirmar) e o botão, se
     // reaparecer por qualquer caminho, nasce desabilitado.
-    expect(screen.queryByTestId("confirmar-marcacao")).not.toBeInTheDocument();
+    expect(screen.getByTestId("confirmar-marcacao")).toBeDisabled();
     expect(onConfirmar).not.toHaveBeenCalled();
   });
 

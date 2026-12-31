@@ -2,6 +2,7 @@
  * Domain types for Contacts (EPIC-05).
  * Mirror the verified `contacts` schema (see CLAUDE.md / Spec 05).
  */
+import type { ResumoDoContato } from "@/lib/contacts/resumo-da-lista";
 import type { ContactType } from "@/lib/schemas/contacts";
 
 /** Vocabulários da Spec 31 (migration 9043): o banco recusa outro valor. */
@@ -68,6 +69,7 @@ export interface Contact {
   birthdate: string | null;
   is_blocked: boolean;
   blocked_reason: string | null;
+  blocked_at?: string | null;
   /** Spec 21: vida pessoal — escondido da operação e inutilizado para envio. */
   is_personal: boolean;
   /**
@@ -124,6 +126,8 @@ export interface Contact {
     last_message_at: string | null;
     unread: number;
   };
+  /** Derivado: situação, quem cuidou e compras. Só vem na lista pedida com `resumo=true`. */
+  resumo?: ResumoDoContato;
 }
 
 /**

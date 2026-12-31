@@ -116,7 +116,7 @@ export function ItemMoverParaFila({ onAbrir, encerrada }: ItemProps) {
         title={t("Classifica esta conversa em outra fila de atendimento.")}
         onSelect={() => onAbrir()}
       >
-        <span className="inline-flex items-center gap-2">{t("Mover para fila")}</span>
+        <span className="inline-flex items-center gap-2">{t("Transferir para uma fila")}</span>
       </DropdownMenuItem>
     </>
   );
@@ -177,9 +177,9 @@ export function DialogoMoverParaFila({
     <Dialog open={aberto} onOpenChange={onAbertoChange}>
       <DialogContent data-testid="dialogo-mover-para-fila">
         <DialogHeader>
-          <DialogTitle>{t("Mover para fila")}</DialogTitle>
+          <DialogTitle>{t("Transferir para uma fila")}</DialogTitle>
           <DialogDescription>
-            {t("Escolha a fila para onde esta conversa vai. Se ela estiver sem dono, volta para a distribuição.")}
+            {t("Qualquer pessoa da fila pode assumir.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -192,10 +192,10 @@ export function DialogoMoverParaFila({
               aria-pressed={escolhida === fila.id}
               onClick={() => setEscolhida(fila.id)}
               className={cn(
-                "flex w-full items-center gap-2 rounded-md border px-2 py-1.5 text-left text-xs transition-colors",
+                "flex w-full items-center gap-2 quina-p min-h-[50px] border px-4 text-left text-base transition-colors",
                 "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
                 escolhida === fila.id
-                  ? "border-accent bg-accent-soft text-accent"
+                  ? "border-accent bg-accent-soft text-cta-forte"
                   : "border-border bg-transparent hover:bg-surface-elevated",
               )}
             >
@@ -222,7 +222,7 @@ export function DialogoMoverParaFila({
             {t("Cancelar")}
           </Button>
           <Button disabled={escolhida === null || mover.isPending} onClick={() => void confirmar()}>
-            {mover.isPending ? t("Movendo…") : t("Mover")}
+            {mover.isPending ? t("Movendo…") : t("Mover para a fila")}
           </Button>
         </DialogFooter>
       </DialogContent>

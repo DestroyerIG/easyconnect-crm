@@ -57,7 +57,7 @@ export function AdminSidebar({ userEmail, variant = "desktop", modulosLigados = 
     >
       <div className="flex shrink-0 items-center px-2 pt-1 pb-3.5">
         {marcaEhADoProduto(marca) ? (
-          <LogotipoDoProduto nome={marca.name} className="h-[22px] w-auto max-w-[185px]" />
+          <LogotipoDoProduto nome={marca.name} className="h-8 w-auto max-w-[185px]" />
         ) : (
           <span className="min-w-0 truncate font-semibold tracking-tight text-text" title={marca.name}>
             {marca.name}

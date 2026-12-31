@@ -1,10 +1,10 @@
-<!-- traduzido-de: docs/white-label.md@12da76f969c0 -->
+<!-- traduzido-de: docs/white-label.md@622fcf023b4f -->
 
 [🇧🇷 Português](white-label.md) · [🇺🇸 English](white-label.en.md) · 🇪🇸 Español
 
 # Instalar para clientes (agencias y revendedores)
 
-Guía para quien instala ArvisX CRM **para otras empresas** — agencia, consultoría, revendedor — y cobra por ello.
+Guía para quien instala EasyConnect CRM **para otras empresas** — agencia, consultoría, revendedor — y cobra por ello.
 
 La licencia es MIT: puedes modificarlo, alojarlo para terceros, revenderlo y cobrar lo que quieras. No hay regalías, no hay cláusula que prohíba el alojamiento comercial y no existe una versión de pago que bloquee funciones a tu cliente.
 

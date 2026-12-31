@@ -13,7 +13,7 @@ import { PreviaDoModelo } from "@/components/channels/PreviaDoModelo";
 import { renderTemplatePreview } from "@/lib/channels/meta/render-template";
 import { fonteDeTemplates, rotaDeTemplates, telaDeModelos } from "@/lib/channels/templates-fonte";
 import Link from "next/link";
-import { Clock } from "@/lib/ui/icons";
+import { AvisoDoRodape } from "@/components/inbox/AvisoDoRodape";
 import { lerConteudo } from "@/lib/channels/template-conteudo";
 import { cn } from "@/lib/utils";
 
@@ -140,6 +140,7 @@ export function JanelaFechadaAviso({
 }) {
   const t = useT();
   const send = useSendMessage();
+  const [aberto, setAberto] = useState(false);
   const [escolhido, setEscolhido] = useState("");
   const [valores, setValores] = useState<Record<string, string>>({});
   /** Chaves cujo valor o operador pediu para salvar no modelo. */
@@ -262,24 +263,32 @@ export function JanelaFechadaAviso({
     );
   }
 
-  if (!fonte) return <p role="status" className="border-t px-4 py-3 text-sm text-muted-foreground">{motivo}</p>;
+  if (!fonte)
+    return (
+      <AvisoDoRodape tom="alerta" titulo={t("Passaram 24 horas da última mensagem do cliente")}>
+        {motivo}
+      </AvisoDoRodape>
+    );
 
   // Design "Órbita": o `.composer--window` do protótipo — faixa da superfície
   // com o aviso amarelo (`.notice--warning`): relógio, título, o motivo e, logo
   // abaixo, o caminho de volta (o modelo aprovado e "Ver modelos").
   return (
-    <div
-      role="region"
-      aria-label={t("Janela de 24 horas fechada")}
-      // No celular, o `.winbox` do protótipo `mobile-novo`: a caixa de aviso no
-      // lugar do compositor, sem o relógio, título de 15px e texto de 13px.
-      className="border-t border-border bg-surface px-4 py-3 max-md:px-3"
-    >
-      <div className="flex items-start gap-3 rounded-[10px] border border-warning/30 bg-warning-bg px-3.5 py-3 text-[13px] text-text max-md:rounded-[14px] max-md:border-transparent max-md:px-4 max-md:leading-[1.45]">
-        <Clock size={18} className="mt-px shrink-0 text-warning max-md:hidden" aria-hidden />
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold max-md:mb-1 max-md:text-[15px]">{t("A janela de 24 horas está fechada")}</p>
-          <p className="mb-2.5 text-text-muted">{motivo}</p>
+    <div role="region" aria-label={t("Janela de 24 horas fechada")}>
+      <AvisoDoRodape
+        tom="alerta"
+        titulo={t("Passaram 24 horas da última mensagem do cliente")}
+        acoes={
+          !aberto && (
+            <Button type="button" onClick={() => setAberto(true)}>
+              {t("Escolher modelo")}
+            </Button>
+          )
+        }
+      >
+        {motivo}
+        {aberto && (
+        <div className="mt-3 text-sm text-text">
 
           {aprovados.length === 0 ? (
             // Sem modelo aprovado não há saída por aqui, e dizer isso é melhor que
@@ -298,7 +307,7 @@ export function JanelaFechadaAviso({
                 className={cn(
                   // 16px e 44px no toque: o Safari do iPhone amplia a página ao
                   // focar campo com fonte menor (F2).
-                  "h-11 min-w-0 flex-1 basis-64 rounded-sm border border-border-control bg-surface px-2 text-base md:text-sm lg:h-8",
+                  "h-11 min-w-0 flex-1 basis-64 quina-p border-[1.5px] border-border-control bg-surface px-3 text-base text-text",
                   "focus:outline-hidden focus:ring-1 focus:ring-ring",
                 )}
               >
@@ -382,7 +391,8 @@ export function JanelaFechadaAviso({
             </div>
           )}
         </div>
-      </div>
+        )}
+      </AvisoDoRodape>
     </div>
   );
 }

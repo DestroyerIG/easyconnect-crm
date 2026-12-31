@@ -72,7 +72,7 @@ interface CopiaDoModelo {
 function copiaDoModelo(modelo: ModeloDeAcesso, marca: MarcaDeSaida, idioma: Idioma): CopiaDoModelo {
   const t = (texto: string) => preencher(traduzir(texto, idioma), { marca: marca.nome });
 
-  // A cópia é a do ArvisX (etiqueta, preheader e nota da casca nova); cada frase
+  // A cópia é a do EasyConnect (etiqueta, preheader e nota da casca nova); cada frase
   // passa pelo dicionário, e a que ainda não tem tradução sai em português.
   if (modelo === "confirmation") {
     return {
